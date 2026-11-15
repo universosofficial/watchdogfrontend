@@ -81,6 +81,23 @@ export class SettingsComponent implements OnInit {
 
   inviting = signal(false);
 
+  // --- PASSWORD & ACCOUNT SECURITY ---
+  changePasswordForm: FormGroup = this.fb.group({
+    current_password: ['', [Validators.required]],
+    new_password: ['', [Validators.required, Validators.minLength(8)]],
+    confirm_password: ['', [Validators.required]]
+  });
+  changingPassword = signal(false);
+  showPasswordCurrent = signal(false);
+  showPasswordNew = signal(false);
+  showPasswordConfirm = signal(false);
+
+  deleteAccountForm: FormGroup = this.fb.group({
+    password: ['', [Validators.required]]
+  });
+  showDeleteAccountModal = signal(false);
+  deletingAccount = signal(false);
+
   ngOnInit(): void {
     this.loadData();
   }
@@ -389,6 +406,64 @@ function verifyWatchdogWebhook(rawBody, signatureHeader, secret) {
       error: (err: any) => {
         this.inviting.set(false);
         this.notificationService.showError(err.error?.error?.message || 'Failed to send invitation');
+      }
+    });
+  }
+
+  // --- PASSWORD & SECURITY ACTIONS ---
+  onChangePassword(): void {
+    if (this.changePasswordForm.invalid) {
+      this.changePasswordForm.markAllAsTouched();
+      return;
+    }
+
+    const { current_password, new_password, confirm_password } = this.changePasswordForm.value;
+    if (new_password !== confirm_password) {
+      this.notificationService.showError('New passwords do not match');
+      return;
+    }
+
+    this.changingPassword.set(true);
+    this.authService.changePassword(current_password, new_password).subscribe({
+      next: () => {
+        this.changingPassword.set(false);
+        this.changePasswordForm.reset();
+        this.notificationService.showSuccess('Password updated successfully');
+      },
+      error: (err: any) => {
+        this.changingPassword.set(false);
+        this.notificationService.showError(err.error?.error?.message || err.message || 'Failed to update password');
+      }
+    });
+  }
+
+  openDeleteAccountModal(): void {
+    this.deleteAccountForm.reset();
+    this.showDeleteAccountModal.set(true);
+  }
+
+  closeDeleteAccountModal(): void {
+    this.showDeleteAccountModal.set(false);
+  }
+
+  onConfirmDeleteAccount(): void {
+    if (this.deleteAccountForm.invalid) {
+      this.deleteAccountForm.markAllAsTouched();
+      return;
+    }
+
+    const { password } = this.deleteAccountForm.value;
+    this.deletingAccount.set(true);
+    this.authService.deleteAccount(password).subscribe({
+      next: () => {
+        this.deletingAccount.set(false);
+        this.showDeleteAccountModal.set(false);
+        this.notificationService.showSuccess('Your account has been deactivated. You have been logged out.');
+        window.location.href = '/auth/login';
+      },
+      error: (err: any) => {
+        this.deletingAccount.set(false);
+        this.notificationService.showError(err.error?.error?.message || err.message || 'Failed to deactivate account');
       }
     });
   }

@@ -889,3 +889,263 @@
     }
   }
 }
+
+/* ==========================================================================
+   Deal Accountability Certificate & Receipt (Print & PDF)
+   ========================================================================== */
+.printable-certificate-sheet {
+  background: #ffffff;
+  color: #111827;
+  padding: 32px 36px;
+  border-radius: 8px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+}
+
+.cert-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 2px solid #0284C7;
+  padding-bottom: 16px;
+  margin-bottom: 20px;
+}
+
+.cert-logo-group {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.cert-logo-img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}
+
+.cert-title {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #0F172A;
+  margin: 0;
+  letter-spacing: 0.05em;
+}
+
+.cert-subtitle {
+  font-size: 0.75rem;
+  color: #64748B;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.cert-stamp-badge {
+  border: 2px dashed #0284C7;
+  border-radius: 50%;
+  width: 64px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.stamp-inner {
+  display: flex;
+  flex-direction: column;
+}
+
+.stamp-seal {
+  font-size: 0.625rem;
+  font-weight: 800;
+  color: #0284C7;
+  letter-spacing: 0.1em;
+}
+
+.stamp-org {
+  font-size: 0.5rem;
+  color: #64748B;
+  letter-spacing: 0.08em;
+}
+
+.cert-main-banner {
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 6px;
+  padding: 16px 20px;
+  margin-bottom: 20px;
+}
+
+.cert-label {
+  display: block;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: #0284C7;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 6px;
+}
+
+.cert-deal-title {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: #0F172A;
+  margin: 0 0 8px 0;
+}
+
+.cert-meta-row {
+  display: flex;
+  gap: 10px;
+  font-size: 0.8125rem;
+  color: #475569;
+  flex-wrap: wrap;
+}
+
+.cert-parties-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.cert-party-card {
+  border: 1px solid #E2E8F0;
+  border-radius: 6px;
+  padding: 14px 16px;
+  background: #FAFAFA;
+}
+
+.cert-party-name {
+  display: block;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: #0F172A;
+  margin-bottom: 6px;
+}
+
+.cert-party-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.8125rem;
+  color: #64748B;
+}
+
+.cert-section {
+  margin-bottom: 18px;
+}
+
+.cert-terms-box {
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 6px;
+  padding: 12px 14px;
+  font-size: 0.8125rem;
+  color: #334155;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.cert-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+  margin-top: 6px;
+}
+
+.cert-table th {
+  text-align: left;
+  padding: 8px 10px;
+  background: #F1F5F9;
+  color: #475569;
+  font-weight: 600;
+  border-bottom: 1px solid #CBD5E1;
+}
+
+.cert-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid #E2E8F0;
+  color: #334155;
+}
+
+.cert-empty-note {
+  font-size: 0.8125rem;
+  color: #94A3B8;
+  font-style: italic;
+  margin: 4px 0 0;
+}
+
+.cert-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 20px;
+  border-top: 2px solid #E2E8F0;
+  padding-top: 16px;
+  margin-top: 20px;
+}
+
+.cert-hash-block {
+  flex: 1;
+}
+
+.cert-hash {
+  display: block;
+  font-size: 0.75rem;
+  color: #0284C7;
+  margin-bottom: 4px;
+}
+
+.cert-fineprint {
+  display: block;
+  font-size: 0.6875rem;
+  color: #94A3B8;
+  line-height: 1.4;
+  max-width: 440px;
+}
+
+.cert-signature-blocks {
+  display: flex;
+  gap: 16px;
+}
+
+.cert-sig-box {
+  text-align: center;
+  border-top: 1px solid #94A3B8;
+  padding-top: 6px;
+  min-width: 120px;
+}
+
+.sig-line {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #10B981;
+}
+
+.sig-name {
+  display: block;
+  font-size: 0.6875rem;
+  color: #64748B;
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .no-print {
+    display: none !important;
+  }
+  #printable-deal-certificate, #printable-deal-certificate * {
+    visibility: visible;
+  }
+  #printable-deal-certificate {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    margin: 0;
+    padding: 24px;
+    box-shadow: none;
+    border: none;
+  }
+}

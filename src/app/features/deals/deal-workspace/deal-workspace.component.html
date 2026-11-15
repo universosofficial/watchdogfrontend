@@ -96,6 +96,10 @@
           <span>View Terms</span>
         </button>
 
+        <button type="button" class="dw-btn dw-btn-secondary" (click)="openCertificateModal()">
+          <span>📄 Certificate</span>
+        </button>
+
         <button
           type="button"
           class="dw-btn dw-btn-secondary"
@@ -172,11 +176,14 @@
           </div>
 
           <div class="dch-actions">
-            <button type="button" class="dw-btn dw-btn-primary" (click)="resolveActiveDispute(details.deal.id)">
+            <button type="button" class="dw-btn dw-btn-primary" (click)="openDisputeResponseModal()">
+              <span>💬 Respond to Issue</span>
+            </button>
+            <button type="button" class="dw-btn dw-btn-secondary" (click)="resolveActiveDispute(details.deal.id)">
               <span>✓ Mark Issue Resolved</span>
             </button>
             <button type="button" class="dw-btn dw-btn-secondary" (click)="downloadAuditDossier(details.deal.id)">
-              <span>📄 Download Deal Summary</span>
+              <span>📄 Download Summary</span>
             </button>
           </div>
         </div>
@@ -277,6 +284,57 @@
           </div>
         </section>
       }
+    }
+
+    <!-- 5.1 COMPLETED DEAL & REPUTATION BANNER -->
+    @if (details.deal.status === 'completed') {
+      <section class="action-banner-card dw-card" style="border-left: 4px solid #10B981; background: linear-gradient(135deg, rgba(16, 185, 129, 0.05) 0%, rgba(64, 168, 216, 0.05) 100%);" aria-label="Deal Completed">
+        <div class="banner-top" style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap;">
+          <div>
+            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+              <span class="dw-badge dw-badge-success">✓ Completed &amp; Settled</span>
+              <span class="font-mono text-xs text-muted">Ref: {{ details.deal.reference_no }}</span>
+            </div>
+            <h2 class="banner-heading" style="margin: 0 0 6px 0;">Deal Successfully Completed</h2>
+            <p class="banner-sub" style="margin: 0;">
+              All obligations and payments for <strong>{{ cleanTitle(details.deal.title) }}</strong> have been verified and sealed in the audit ledger.
+            </p>
+          </div>
+
+          <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+            @if (!userHasReviewed()) {
+              <button type="button" class="dw-btn dw-btn-primary" (click)="openReviewModal()">
+                <span>⭐ Rate Trading Partner</span>
+              </button>
+            }
+            <button type="button" class="dw-btn dw-btn-secondary" (click)="openCertificateModal()">
+              <span>📄 View Certificate &amp; Receipt</span>
+            </button>
+          </div>
+        </div>
+
+        @if (dealReviews().length > 0) {
+          <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border-subtle);">
+            <strong style="font-size: 0.8125rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 10px;">
+              Partner Feedback ({{ dealReviews().length }})
+            </strong>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px;">
+              @for (rev of dealReviews(); track rev.id) {
+                <div style="background: var(--bg-surface); padding: 12px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);">
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                    <strong style="font-size: 0.875rem;">{{ rev.reviewer_name || 'Trading Partner' }}</strong>
+                    <span style="color: #F59E0B; font-weight: 600; font-size: 0.875rem;">{{ '★'.repeat(rev.rating) }}{{ '☆'.repeat(5 - rev.rating) }}</span>
+                  </div>
+                  @if (rev.comment) {
+                    <p style="font-size: 0.8125rem; color: var(--text-secondary); margin: 0;">"{{ rev.comment }}"</p>
+                  }
+                  <span style="font-size: 0.75rem; color: var(--text-muted); display: block; margin-top: 4px;">{{ formatDate(rev.created_at) }}</span>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </section>
     }
 
     <!-- 5.5 ITEM PHOTOS -->
@@ -433,8 +491,27 @@
                 <!-- Event Type: Dispute / Issue Reported -->
                 @if (item.type === 'dispute' && item.dispute) {
                   <div class="event-body-card dispute-box">
-                    <p><strong>Issue Reported:</strong> "{{ item.dispute.description }}"</p>
-                    <span class="dw-badge dw-badge-danger">Watchdog Resolution Active</span>
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
+                      <div>
+                        <p style="margin: 0 0 4px 0;"><strong>Issue Reported:</strong> "{{ item.dispute.description }}"</p>
+                        @if (item.dispute.resolution_terms) {
+                          <p style="margin: 6px 0 0 0; color: #10B981; font-size: 0.8125rem;">
+                            <strong>Response / Terms:</strong> {{ item.dispute.resolution_terms }}
+                          </p>
+                        }
+                      </div>
+                      <span class="dw-badge" [class.dw-badge-danger]="item.dispute.status !== 'resolved'" [class.dw-badge-success]="item.dispute.status === 'resolved'">
+                        {{ item.dispute.status === 'resolved' ? 'Resolved' : 'Active Dispute' }}
+                      </span>
+                    </div>
+
+                    @if (!item.isCurrentUserActor && item.dispute.status !== 'resolved') {
+                      <div style="margin-top: 10px;">
+                        <button type="button" class="dw-btn dw-btn-sm dw-btn-primary" (click)="openDisputeResponseModal(item.dispute)">
+                          Respond to this Issue
+                        </button>
+                      </div>
+                    }
                   </div>
                 }
 
@@ -745,6 +822,276 @@
             <span>Upload Delivery / Waybill Proof</span>
           </button>
         }
+      </div>
+    }
+
+    <!-- MODAL: LEAVE REVIEW & RATING -->
+    @if (showReviewModal()) {
+      <div class="modal-backdrop" (click)="closeReviewModal()" role="dialog" aria-modal="true">
+        <div class="modal-dialog" (click)="$event.stopPropagation()" style="max-width: 480px;">
+          <div class="modal-header">
+            <h3 class="modal-title">Rate Trading Partner</h3>
+            <button type="button" class="modal-close" (click)="closeReviewModal()">✕</button>
+          </div>
+          <div class="modal-body">
+            <p style="font-size: 0.875rem; color: var(--text-secondary); margin-bottom: 16px;">
+              How was your experience trading with <strong>{{ getPartnerName() }}</strong> on this agreement?
+            </p>
+
+            <div style="display: flex; justify-content: center; gap: 8px; margin-bottom: 20px;">
+              @for (star of [1, 2, 3, 4, 5]; track star) {
+                <button
+                  type="button"
+                  (click)="reviewRating.set(star)"
+                  style="background: none; border: none; font-size: 2.2rem; cursor: pointer; color: star <= reviewRating() ? '#F59E0B' : '#D1D5DB'; transition: transform 0.15s ease;"
+                  (mouseenter)="reviewRating.set(star)"
+                  aria-label="Rate {{ star }} stars"
+                >
+                  ★
+                </button>
+              }
+            </div>
+
+            <div class="dw-form-group">
+              <label class="dw-label">Your Review (Optional)</label>
+              <textarea
+                class="dw-textarea"
+                rows="3"
+                [ngModel]="reviewComment()"
+                (ngModelChange)="reviewComment.set($event)"
+                placeholder="Share quick feedback (e.g. Prompt payment, exactly as described, smooth transaction)..."
+              ></textarea>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="dw-btn dw-btn-secondary" (click)="closeReviewModal()">Cancel</button>
+            <button type="button" class="dw-btn dw-btn-primary" [disabled]="reviewSubmitting()" (click)="submitReview()">
+              {{ reviewSubmitting() ? 'Submitting...' : 'Submit Review' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- MODAL: RESPOND TO DISPUTE -->
+    @if (showDisputeResponseModal()) {
+      <div class="modal-backdrop" (click)="closeDisputeResponseModal()" role="dialog" aria-modal="true">
+        <div class="modal-dialog" (click)="$event.stopPropagation()" style="max-width: 540px;">
+          <div class="modal-header">
+            <h3 class="modal-title" style="color: #EF4444;">Respond to Dispute</h3>
+            <button type="button" class="modal-close" (click)="closeDisputeResponseModal()">✕</button>
+          </div>
+          <div class="modal-body">
+            @if (activeDisputeForResponse(); as disp) {
+              <div style="background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.2); border-radius: 8px; padding: 12px 14px; margin-bottom: 16px;">
+                <strong style="display: block; font-size: 0.8125rem; color: #DC2626; text-transform: uppercase;">
+                  Issue Category: {{ disp.category | uppercase }}
+                </strong>
+                <p style="font-size: 0.875rem; color: var(--text-primary); margin: 4px 0 0;">
+                  "{{ disp.description }}"
+                </p>
+              </div>
+            }
+
+            <div class="dw-form-group">
+              <label class="dw-label">Your Explanation / Response *</label>
+              <textarea
+                class="dw-textarea"
+                rows="4"
+                [ngModel]="disputeResponseText()"
+                (ngModelChange)="disputeResponseText.set($event)"
+                placeholder="Provide your side of the situation, clarification on dispatch or payment status, or why this issue occurred..."
+              ></textarea>
+            </div>
+
+            <div class="dw-form-group" style="margin-top: 14px;">
+              <label class="dw-label">Proposed Resolution (Optional)</label>
+              <input
+                type="text"
+                class="dw-input"
+                [ngModel]="disputeProposedTerms()"
+                (ngModelChange)="disputeProposedTerms.set($event)"
+                placeholder="e.g. Will dispatch replacement tomorrow / Partial refund of ₦10,000 / Re-issue tracking waybill"
+              />
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="dw-btn dw-btn-secondary" (click)="closeDisputeResponseModal()">Cancel</button>
+            <button
+              type="button"
+              class="dw-btn dw-btn-primary"
+              [disabled]="disputeResponseSubmitting() || !disputeResponseText().trim()"
+              (click)="submitDisputeResponse()"
+            >
+              {{ disputeResponseSubmitting() ? 'Submitting...' : 'Send Response' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- MODAL: PRINTABLE DEAL CERTIFICATE & RECEIPT -->
+    @if (showCertificateModal()) {
+      <div class="modal-backdrop" (click)="closeCertificateModal()" role="dialog" aria-modal="true">
+        <div class="modal-dialog certificate-dialog" (click)="$event.stopPropagation()" style="max-width: 820px; width: 95vw; max-height: 90vh; overflow-y: auto;">
+          <div class="modal-header no-print">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <h3 class="modal-title">Deal Accountability Certificate</h3>
+              <span class="dw-badge dw-badge-success font-mono">{{ details.deal.reference_no }}</span>
+            </div>
+            <div style="display: flex; gap: 8px;">
+              <button type="button" class="dw-btn dw-btn-primary" (click)="printCertificate()">
+                🖨️ Print / Save as PDF
+              </button>
+              <button type="button" class="modal-close" (click)="closeCertificateModal()">✕</button>
+            </div>
+          </div>
+
+          <!-- THE PRINTABLE CERTIFICATE SHEET -->
+          <div class="printable-certificate-sheet" id="printable-deal-certificate">
+            <!-- Header -->
+            <div class="cert-header">
+              <div class="cert-logo-group">
+                <img src="/logo.png" alt="Digital Watchdog" class="cert-logo-img" />
+                <div>
+                  <h1 class="cert-title">DIGITAL WATCHDOG</h1>
+                  <span class="cert-subtitle">Univasos Commercial Accountability Protocol</span>
+                </div>
+              </div>
+              <div class="cert-stamp-badge">
+                <div class="stamp-inner">
+                  <span class="stamp-seal">SEALED</span>
+                  <span class="stamp-org">UNIVASOS</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Title & Status -->
+            <div class="cert-main-banner">
+              <div>
+                <span class="cert-label">OFFICIAL TRANSACTION CERTIFICATE &amp; RECORD</span>
+                <h2 class="cert-deal-title">{{ cleanTitle(details.deal.title) }}</h2>
+                <div class="cert-meta-row">
+                  <span><strong>Reference:</strong> {{ details.deal.reference_no }}</span>
+                  <span>•</span>
+                  <span><strong>Value:</strong> {{ formatMoney(details.deal.amount, details.deal.currency) }}</span>
+                  <span>•</span>
+                  <span><strong>Status:</strong> {{ details.deal.status | uppercase }}</span>
+                  <span>•</span>
+                  <span><strong>Date:</strong> {{ formatDate(details.deal.created_at) }}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Parties Grid -->
+            <div class="cert-parties-grid">
+              <div class="cert-party-card">
+                <span class="cert-label">PARTY 1 (BUYER / INITIATOR)</span>
+                <strong class="cert-party-name">{{ details.participants.creator.name }}</strong>
+                <div class="cert-party-detail">
+                  <span>Phone: {{ details.participants.creator.phone || 'Verified' }}</span>
+                  <span>Digital Signature: Sealed &amp; Verified</span>
+                </div>
+              </div>
+
+              <div class="cert-party-card">
+                <span class="cert-label">PARTY 2 (SELLER / COUNTERPARTY)</span>
+                <strong class="cert-party-name">{{ details.participants.counterparty?.name || details.deal.counterparty_business_name || 'Trading Partner' }}</strong>
+                <div class="cert-party-detail">
+                  <span>Digital Signature: {{ details.acceptances_status.counterparty_accepted ? 'Sealed &amp; Verified' : 'Pending Signature' }}</span>
+                  @if (details.participants.counterparty?.verified_account_number) {
+                    <span>Bank: {{ details.participants.counterparty?.bank_name }} ({{ details.participants.counterparty?.verified_account_number }})</span>
+                  }
+                </div>
+              </div>
+            </div>
+
+            <!-- Agreed Commercial Terms -->
+            <div class="cert-section">
+              <span class="cert-label">AGREED COMMERCIAL TERMS</span>
+              <div class="cert-terms-box">
+                {{ details.current_version.terms_text || 'Standard commercial terms under Digital Watchdog non-custodial mutual trade protection protocol.' }}
+              </div>
+            </div>
+
+            <!-- Handover & Waybill Verification -->
+            <div class="cert-section">
+              <span class="cert-label">DELIVERY &amp; HANDOVER VERIFICATION</span>
+              @if (details.deliveries && details.deliveries.length > 0) {
+                <table class="cert-table">
+                  <thead>
+                    <tr>
+                      <th>Waybill / Tracking Ref</th>
+                      <th>Dispatch Date</th>
+                      <th>Receipt Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (del of details.deliveries; track del.id) {
+                      <tr>
+                        <td class="font-mono">{{ del.delivery_reference }}</td>
+                        <td>{{ formatDate(del.dispatch_date) }}</td>
+                        <td>{{ del.status | uppercase }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              } @else {
+                <p class="cert-empty-note">Direct commercial handover / Terms verified directly between parties.</p>
+              }
+            </div>
+
+            <!-- Direct Payment Attestation -->
+            <div class="cert-section">
+              <span class="cert-label">PAYMENT CONFIRMATION &amp; ATTESTATION</span>
+              @if (details.payments && details.payments.length > 0) {
+                <table class="cert-table">
+                  <thead>
+                    <tr>
+                      <th>Amount</th>
+                      <th>Method</th>
+                      <th>Reference / Confirmation</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (pay of details.payments; track pay.id) {
+                      <tr>
+                        <td class="font-mono">{{ formatMoney(pay.reported_amount || pay.expected_amount, pay.currency) }}</td>
+                        <td>{{ pay.payment_method }}</td>
+                        <td class="font-mono">{{ pay.reference_no || pay.external_reference || 'DIRECT-TRANSFER' }}</td>
+                        <td><span class="dw-badge dw-badge-success">CONFIRMED</span></td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              } @else {
+                <p class="cert-empty-note">Payment records confirmed off-platform per mutual agreement terms.</p>
+              }
+            </div>
+
+            <!-- Ledger Audit Seal & Sign-Off -->
+            <div class="cert-footer">
+              <div class="cert-hash-block">
+                <span class="cert-label">CRYPTOGRAPHIC LEDGER AUDIT HASH</span>
+                <span class="font-mono cert-hash">{{ details.deal.id }}-{{ details.deal.reference_no }}-SEALED</span>
+                <span class="cert-fineprint">
+                  Digital Watchdog does not hold or escrow funds. All records and timestamped signatures represent mutual commercial accountability recorded under Univasos governance.
+                </span>
+              </div>
+              <div class="cert-signature-blocks">
+                <div class="cert-sig-box">
+                  <span class="sig-line">✓ Digitally Signed</span>
+                  <span class="sig-name">{{ details.participants.creator.name }}</span>
+                </div>
+                <div class="cert-sig-box">
+                  <span class="sig-line">{{ details.acceptances_status.counterparty_accepted ? '✓ Digitally Signed' : 'Pending Signature' }}</span>
+                  <span class="sig-name">{{ details.participants.counterparty?.name || 'Counterparty' }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     }
 

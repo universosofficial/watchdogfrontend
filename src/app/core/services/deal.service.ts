@@ -421,4 +421,23 @@ export class DealService {
       })
     );
   }
+
+  // --- Reviews & Reputation ---
+  createDealReview(dealId: string, rating: number, comment?: string): Observable<any> {
+    return this.http.post<ApiResponse<any>>(`${this.apiUrl}/${dealId}/reviews`, { rating, comment }).pipe(
+      map(res => {
+        if (!res.success) throw new Error(res.error?.message || 'Failed submitting review');
+        return res.data;
+      })
+    );
+  }
+
+  getDealReviews(dealId: string): Observable<any[]> {
+    return this.http.get<ApiResponse<any[]>>(`${this.apiUrl}/${dealId}/reviews`).pipe(
+      map(res => {
+        if (!res.success) throw new Error(res.error?.message || 'Failed loading reviews');
+        return res.data || [];
+      })
+    );
+  }
 }

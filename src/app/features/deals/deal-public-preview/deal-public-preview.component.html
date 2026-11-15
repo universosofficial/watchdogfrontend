@@ -98,6 +98,14 @@
             <span class="creator-meta">
               Transaction Initiator &bull; Tier: {{ data.creator.tier?.toUpperCase() || 'TIER 1' }}
             </span>
+            @if (data.creator.reputation) {
+              <div class="creator-reputation-row" style="display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 0.8125rem;">
+                <span style="color: #F59E0B; font-weight: 700;">★ {{ data.creator.reputation.average_rating > 0 ? (data.creator.reputation.average_rating | number:'1.1-1') : 'New' }}</span>
+                <span style="color: var(--text-muted);">({{ data.creator.reputation.total_reviews }} review{{ data.creator.reputation.total_reviews === 1 ? '' : 's' }})</span>
+                <span style="color: var(--text-muted);">&bull;</span>
+                <span class="dw-badge dw-badge-success" style="font-size: 0.75rem; padding: 2px 6px;">{{ data.creator.reputation.completed_deals }} Deals Completed</span>
+              </div>
+            }
           </div>
         </div>
 

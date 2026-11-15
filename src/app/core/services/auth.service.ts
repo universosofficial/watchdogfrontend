@@ -365,6 +365,31 @@ export class AuthService {
     }
   }
 
+  changePassword(current_password: string, new_password: string): Observable<any> {
+    return this.http.post<ApiResponse<any>>(`${this.apiUrl}/change-password`, { current_password, new_password }).pipe(
+      map(res => {
+        if (!res.success) {
+          throw new Error(res.error?.message || 'Failed to change password');
+        }
+        return res.data;
+      })
+    );
+  }
+
+  deleteAccount(password: string): Observable<any> {
+    return this.http.post<ApiResponse<any>>(`${this.apiUrl}/delete-account`, { password }).pipe(
+      map(res => {
+        if (!res.success) {
+          throw new Error(res.error?.message || 'Failed to delete account');
+        }
+        return res.data;
+      }),
+      tap(() => {
+        this.logout();
+      })
+    );
+  }
+
   private getStoredToken(): string | null {
     try {
       return localStorage.getItem(TOKEN_KEY);

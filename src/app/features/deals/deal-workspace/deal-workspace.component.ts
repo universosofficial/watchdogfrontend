@@ -202,6 +202,27 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
   discrepancyNotes = signal<string>('');
   discrepancySubmitting = signal<boolean>(false);
 
+  // --- Live Background Polling ---
+  private pollingTimer: any = null;
+
+  // --- Reputation & Review State ---
+  showReviewModal = signal(false);
+  reviewRating = signal(5);
+  reviewComment = signal('');
+  reviewSubmitting = signal(false);
+  dealReviews = signal<any[]>([]);
+  userHasReviewed = signal(false);
+
+  // --- Structured Dispute Response State ---
+  showDisputeResponseModal = signal(false);
+  activeDisputeForResponse = signal<DisputeRecord | null>(null);
+  disputeResponseText = signal('');
+  disputeProposedTerms = signal('');
+  disputeResponseSubmitting = signal(false);
+
+  // --- 1-Page Printable Certificate State ---
+  showCertificateModal = signal(false);
+
   ngOnInit(): void {
     this.route.paramMap.subscribe(params => {
       const id = params.get('dealId');
@@ -220,10 +241,31 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
         this.showDisputeDrawer.set(true);
       }
     });
+
+    // 12-second live background polling (only when page is visible)
+    this.pollingTimer = setInterval(() => {
+      const id = this.dealId();
+      if (id && typeof document !== 'undefined' && !document.hidden && !this.loading()) {
+        this.dealService.getDealById(id).subscribe({
+          next: (details) => {
+            this.activeDealDetails.set(details);
+            this.assembleSocialFeed(details);
+            if (details.deal.status === 'completed') {
+              this.loadReviews(id);
+            }
+          },
+          error: () => {}
+        });
+      }
+    }, 12000);
   }
 
   ngOnDestroy(): void {
     this.stopStepUpCamera();
+    if (this.pollingTimer) {
+      clearInterval(this.pollingTimer);
+      this.pollingTimer = null;
+    }
   }
 
   backToDeals(): void {
@@ -238,6 +280,9 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
         this.activeDealDetails.set(details);
         this.assembleSocialFeed(details);
         this.loading.set(false);
+        if (details.deal.status === 'completed') {
+          this.loadReviews(dealId);
+        }
       },
       error: (err) => {
         this.loading.set(false);
@@ -1073,5 +1118,102 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
     if (!isoStr) return '';
     const d = new Date(isoStr);
     return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  }
+
+  // --- REPUTATION & REVIEWS ---
+  loadReviews(dealId: string): void {
+    this.dealService.getDealReviews(dealId).subscribe({
+      next: (reviews) => {
+        this.dealReviews.set(reviews || []);
+        const myBizId = this.authService.activeBusiness()?.id;
+        const alreadyReviewed = (reviews || []).some((r: any) => r.reviewer_business_id === myBizId);
+        this.userHasReviewed.set(alreadyReviewed);
+      },
+      error: () => {}
+    });
+  }
+
+  openReviewModal(): void {
+    this.reviewRating.set(5);
+    this.reviewComment.set('');
+    this.showReviewModal.set(true);
+  }
+
+  closeReviewModal(): void {
+    this.showReviewModal.set(false);
+  }
+
+  submitReview(): void {
+    const dealId = this.dealId();
+    if (!dealId) return;
+
+    this.reviewSubmitting.set(true);
+    this.dealService.createDealReview(dealId, this.reviewRating(), this.reviewComment().trim()).subscribe({
+      next: () => {
+        this.reviewSubmitting.set(false);
+        this.showReviewModal.set(false);
+        this.notificationService.showSuccess('Thank you! Your rating and review have been recorded.');
+        this.loadReviews(dealId);
+      },
+      error: (err: any) => {
+        this.reviewSubmitting.set(false);
+        this.notificationService.showError(err.error?.error?.message || err.message || 'Failed to submit review');
+      }
+    });
+  }
+
+  // --- STRUCTURED DISPUTE RESPONSE ---
+  openDisputeResponseModal(dispute?: DisputeRecord): void {
+    const targetDispute = dispute || this.activeDealDetails()?.disputes?.find(d => d.status !== 'resolved') || null;
+    this.activeDisputeForResponse.set(targetDispute);
+    this.disputeResponseText.set('');
+    this.disputeProposedTerms.set('');
+    this.showDisputeResponseModal.set(true);
+  }
+
+  closeDisputeResponseModal(): void {
+    this.showDisputeResponseModal.set(false);
+  }
+
+  submitDisputeResponse(): void {
+    const dealId = this.dealId();
+    const dispute = this.activeDisputeForResponse();
+    if (!dealId || !dispute) return;
+
+    const text = this.disputeResponseText().trim();
+    if (!text) {
+      this.notificationService.showError('Please enter your response explanation.');
+      return;
+    }
+
+    this.disputeResponseSubmitting.set(true);
+    this.dealService.respondToDispute(dealId, dispute.id, {
+      response_notes: text,
+      counter_proposals: this.disputeProposedTerms().trim() || undefined
+    }).subscribe({
+      next: () => {
+        this.disputeResponseSubmitting.set(false);
+        this.showDisputeResponseModal.set(false);
+        this.notificationService.showSuccess('Response submitted. Your counterparty and Watchdog have been updated.');
+        this.loadDealContext(dealId);
+      },
+      error: (err: any) => {
+        this.disputeResponseSubmitting.set(false);
+        this.notificationService.showError(err.error?.error?.message || err.message || 'Failed submitting response');
+      }
+    });
+  }
+
+  // --- 1-PAGE PRINTABLE DEAL CERTIFICATE ---
+  openCertificateModal(): void {
+    this.showCertificateModal.set(true);
+  }
+
+  closeCertificateModal(): void {
+    this.showCertificateModal.set(false);
+  }
+
+  printCertificate(): void {
+    window.print();
   }
 }

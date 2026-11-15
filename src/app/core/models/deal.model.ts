@@ -134,6 +134,8 @@ export interface PaymentRecord {
   beneficiary_match_confirmed?: boolean;
   status: 'reported' | 'acknowledged' | 'confirmed' | 'disputed';
   paid_at: string;
+  payment_method?: string | null;
+  external_reference?: string | null;
   payer_notes?: string | null;
   confirmation_notes?: string | null;
   created_at: string;
@@ -185,6 +187,7 @@ export interface DisputeRecord {
   status: 'open' | 'awaiting_response' | 'under_review' | 'resolution_proposed' | 'resolved' | 'unresolved';
   response_notes?: string | null;
   resolution_notes?: string | null;
+  resolution_terms?: string | null;
   wws_case_reference?: string | null;
   wws_escalated_at?: string | null;
   wws_escalated_by?: string | null;
@@ -212,6 +215,9 @@ export interface DealDetailsResponse {
       tier_badge?: string;
       is_bank_verified?: boolean;
       is_biometric_verified?: boolean;
+      verified_account_number?: string | null;
+      bank_name?: string | null;
+      verified_account_name?: string | null;
     };
     counterparty: {
       id: string;
@@ -224,6 +230,9 @@ export interface DealDetailsResponse {
       tier_badge?: string;
       is_bank_verified?: boolean;
       is_biometric_verified?: boolean;
+      verified_account_number?: string | null;
+      bank_name?: string | null;
+      verified_account_name?: string | null;
     } | null;
     caller_role: 'creator' | 'counterparty';
     has_unverified_party?: boolean;
