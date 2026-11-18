@@ -18,6 +18,7 @@ import {
   DisputeRecord 
 } from '../../../core/models/deal.model';
 import { formatMoneyAmount } from '../../../shared/utils/money.util';
+import { triggerHapticFeedback } from '../../../shared/utils/haptics.util';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 
 export type FeedEventType = 'payment' | 'delivery' | 'invitation' | 'dispute' | 'milestone' | 'terms';
@@ -416,10 +417,12 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
 
     service$.subscribe({
       next: () => {
+        triggerHapticFeedback('success');
         this.notificationService.showSuccess('Agreement digitally accepted! Deal is now active and protected.');
         this.loadDealContext(dealId);
       },
       error: (err: any) => {
+        triggerHapticFeedback('warning');
         const code = err.error?.error?.code || err.error?.code;
         const msg = err.error?.error?.message || err.error?.message || 'Failed signing agreement';
         if (code === 'TIER_LIMIT_EXCEEDED' || code === 'VERIFICATION_REQUIRED') {
@@ -484,12 +487,14 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
   }
 
   executeConfirmedPayment(dealId: string, paymentId: string): void {
-    this.dealService.updatePaymentStatus(dealId, paymentId, 'confirmed', 'Funds verified on bank account').subscribe({
+    this.dealService.updatePaymentStatus(dealId, paymentId, 'confirmed', 'Direct transfer verified on bank account').subscribe({
       next: () => {
-        this.notificationService.showSuccess('Payment receipt confirmed! Funds verified on ledger.');
+        triggerHapticFeedback('success');
+        this.notificationService.showSuccess('Payment receipt confirmed! Direct transfer marked verified on ledger.');
         this.loadDealContext(dealId);
       },
       error: (err: any) => {
+        triggerHapticFeedback('warning');
         this.notificationService.showError(err.error?.error?.message || 'Failed confirming payment');
       }
     });
@@ -779,12 +784,14 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
       return;
     }
 
+    triggerHapticFeedback('warning');
     this.dealService.openDispute(dealId, {
       category: this.disputeCategory(),
       description: desc
     }).subscribe({
       next: () => {
-        this.notificationService.showWarning('Issue reported for review. Trade funds paused pending resolution.');
+        triggerHapticFeedback('warning');
+        this.notificationService.showWarning('Issue reported for review. Accountability status updated on ledger.');
         this.showDisputeDrawer.set(false);
         this.loadDealContext(dealId);
       },
@@ -1134,9 +1141,15 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
   }
 
   openReviewModal(): void {
+    triggerHapticFeedback('selection');
     this.reviewRating.set(5);
     this.reviewComment.set('');
     this.showReviewModal.set(true);
+  }
+
+  setReviewRating(rating: number): void {
+    this.reviewRating.set(rating);
+    triggerHapticFeedback('selection');
   }
 
   closeReviewModal(): void {
@@ -1150,12 +1163,14 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
     this.reviewSubmitting.set(true);
     this.dealService.createDealReview(dealId, this.reviewRating(), this.reviewComment().trim()).subscribe({
       next: () => {
+        triggerHapticFeedback('success');
         this.reviewSubmitting.set(false);
         this.showReviewModal.set(false);
         this.notificationService.showSuccess('Thank you! Your rating and review have been recorded.');
         this.loadReviews(dealId);
       },
       error: (err: any) => {
+        triggerHapticFeedback('warning');
         this.reviewSubmitting.set(false);
         this.notificationService.showError(err.error?.error?.message || err.message || 'Failed to submit review');
       }
@@ -1164,6 +1179,7 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
 
   // --- STRUCTURED DISPUTE RESPONSE ---
   openDisputeResponseModal(dispute?: DisputeRecord): void {
+    triggerHapticFeedback('warning');
     const targetDispute = dispute || this.activeDealDetails()?.disputes?.find(d => d.status !== 'resolved') || null;
     this.activeDisputeForResponse.set(targetDispute);
     this.disputeResponseText.set('');
@@ -1192,12 +1208,14 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
       counter_proposals: this.disputeProposedTerms().trim() || undefined
     }).subscribe({
       next: () => {
+        triggerHapticFeedback('success');
         this.disputeResponseSubmitting.set(false);
         this.showDisputeResponseModal.set(false);
         this.notificationService.showSuccess('Response submitted. Your counterparty and Watchdog have been updated.');
         this.loadDealContext(dealId);
       },
       error: (err: any) => {
+        triggerHapticFeedback('warning');
         this.disputeResponseSubmitting.set(false);
         this.notificationService.showError(err.error?.error?.message || err.message || 'Failed submitting response');
       }
@@ -1206,6 +1224,7 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
 
   // --- 1-PAGE PRINTABLE DEAL CERTIFICATE ---
   openCertificateModal(): void {
+    triggerHapticFeedback('selection');
     this.showCertificateModal.set(true);
   }
 

@@ -290,3 +290,111 @@
   background: var(--bg-elevated);
   border: 1px solid var(--border-subtle);
 }
+
+/* ==========================================================================
+   Security, Password & Danger Zone Styling
+   ========================================================================== */
+.settings-card-mb {
+  margin-bottom: 20px;
+}
+
+.password-form {
+  margin-top: 16px;
+}
+
+.input-with-action {
+  position: relative;
+}
+
+.password-reveal-btn {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 0.75rem;
+  padding: 4px 8px;
+}
+
+.password-grid-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+@media (max-width: 640px) {
+  .password-grid-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.settings-danger-card {
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  background: rgba(239, 68, 68, 0.02);
+  margin-bottom: 20px;
+}
+
+.danger-zone-header {
+  border-bottom-color: rgba(239, 68, 68, 0.2);
+}
+
+.danger-zone-title {
+  color: #EF4444;
+}
+
+.danger-zone-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+
+.danger-zone-info strong {
+  display: block;
+  font-size: 0.875rem;
+  color: var(--text-primary);
+}
+
+.danger-zone-info p {
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+  margin: 4px 0 0;
+}
+
+.danger-zone-btn {
+  background: #EF4444;
+  color: white;
+  border: none;
+  padding: 8px 16px;
+  border-radius: var(--radius-sm);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s var(--dw-ease-out), transform 0.15s var(--dw-ease-spring);
+}
+
+.danger-zone-btn:hover {
+  background: #DC2626;
+  transform: translateY(-1px);
+}
+
+.deactivation-warning-callout {
+  background: rgba(239, 68, 68, 0.08);
+  border: 1px solid rgba(239, 68, 68, 0.2);
+  border-radius: var(--radius-sm);
+  padding: 12px 16px;
+  margin-bottom: 16px;
+}
+
+.deactivation-warning-callout strong {
+  display: block;
+  font-size: 0.875rem;
+  color: #DC2626;
+  margin-bottom: 4px;
+}
+
+.deactivation-warning-callout p {
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+  margin: 0;
+}

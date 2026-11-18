@@ -891,15 +891,46 @@
 }
 
 /* ==========================================================================
-   Deal Accountability Certificate & Receipt (Print & PDF)
+   Deal Accountability Certificate & Receipt (Print & PDF) - Luxury Institutional
    ========================================================================== */
+.header-cert-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.header-cert-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
 .printable-certificate-sheet {
-  background: #ffffff;
-  color: #111827;
-  padding: 32px 36px;
-  border-radius: 8px;
+  background: radial-gradient(circle at center, rgba(2, 132, 199, 0.035) 0%, rgba(255, 255, 255, 0) 70%), #ffffff;
+  color: #0F172A;
+  padding: 36px 40px;
+  border-radius: 10px;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  border: 2px solid #0284C7;
+  box-shadow: inset 0 0 0 3px #F8FAFC, inset 0 0 0 4px #BAE6FD, 0 16px 48px rgba(15, 23, 42, 0.12);
+  position: relative;
+  overflow: hidden;
+}
+
+.printable-certificate-sheet::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 280px;
+  height: 280px;
+  background-image: url('/logo.png');
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  opacity: 0.04;
+  pointer-events: none;
 }
 
 .cert-header {
@@ -907,46 +938,48 @@
   justify-content: space-between;
   align-items: center;
   border-bottom: 2px solid #0284C7;
-  padding-bottom: 16px;
-  margin-bottom: 20px;
+  padding-bottom: 18px;
+  margin-bottom: 22px;
 }
 
 .cert-logo-group {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
 }
 
 .cert-logo-img {
-  width: 48px;
-  height: 48px;
+  width: 52px;
+  height: 52px;
   object-fit: contain;
 }
 
 .cert-title {
-  font-size: 1.25rem;
+  font-size: 1.35rem;
   font-weight: 800;
   color: #0F172A;
   margin: 0;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
 }
 
 .cert-subtitle {
   font-size: 0.75rem;
   color: #64748B;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
+  font-weight: 500;
 }
 
 .cert-stamp-badge {
   border: 2px dashed #0284C7;
   border-radius: 50%;
-  width: 64px;
-  height: 64px;
+  width: 72px;
+  height: 72px;
   display: flex;
   align-items: center;
   justify-content: center;
   text-align: center;
+  background: rgba(2, 132, 199, 0.04);
 }
 
 .stamp-inner {
@@ -955,24 +988,25 @@
 }
 
 .stamp-seal {
-  font-size: 0.625rem;
+  font-size: 0.6875rem;
   font-weight: 800;
   color: #0284C7;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.12em;
 }
 
 .stamp-org {
   font-size: 0.5rem;
   color: #64748B;
   letter-spacing: 0.08em;
+  font-weight: 600;
 }
 
 .cert-main-banner {
   background: #F8FAFC;
   border: 1px solid #E2E8F0;
-  border-radius: 6px;
-  padding: 16px 20px;
-  margin-bottom: 20px;
+  border-radius: 8px;
+  padding: 16px 22px;
+  margin-bottom: 22px;
 }
 
 .cert-label {
@@ -986,7 +1020,7 @@
 }
 
 .cert-deal-title {
-  font-size: 1.125rem;
+  font-size: 1.1875rem;
   font-weight: 700;
   color: #0F172A;
   margin: 0 0 8px 0;
@@ -994,7 +1028,7 @@
 
 .cert-meta-row {
   display: flex;
-  gap: 10px;
+  gap: 12px;
   font-size: 0.8125rem;
   color: #475569;
   flex-wrap: wrap;
@@ -1003,14 +1037,14 @@
 .cert-parties-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 16px;
-  margin-bottom: 20px;
+  gap: 18px;
+  margin-bottom: 22px;
 }
 
 .cert-party-card {
   border: 1px solid #E2E8F0;
-  border-radius: 6px;
-  padding: 14px 16px;
+  border-radius: 8px;
+  padding: 14px 18px;
   background: #FAFAFA;
 }
 
@@ -1031,14 +1065,14 @@
 }
 
 .cert-section {
-  margin-bottom: 18px;
+  margin-bottom: 20px;
 }
 
 .cert-terms-box {
   background: #F8FAFC;
   border: 1px solid #E2E8F0;
-  border-radius: 6px;
-  padding: 12px 14px;
+  border-radius: 8px;
+  padding: 12px 16px;
   font-size: 0.8125rem;
   color: #334155;
   line-height: 1.5;
@@ -1054,7 +1088,7 @@
 
 .cert-table th {
   text-align: left;
-  padding: 8px 10px;
+  padding: 8px 12px;
   background: #F1F5F9;
   color: #475569;
   font-weight: 600;
@@ -1062,7 +1096,7 @@
 }
 
 .cert-table td {
-  padding: 8px 10px;
+  padding: 8px 12px;
   border-bottom: 1px solid #E2E8F0;
   color: #334155;
 }
@@ -1080,19 +1114,35 @@
   align-items: flex-end;
   gap: 20px;
   border-top: 2px solid #E2E8F0;
-  padding-top: 16px;
-  margin-top: 20px;
+  padding-top: 18px;
+  margin-top: 22px;
+}
+
+.cert-dual-hashes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
 }
 
 .cert-hash-block {
-  flex: 1;
+  margin-bottom: 4px;
+}
+
+.cert-hash-label {
+  display: block;
+  font-size: 0.625rem;
+  color: #64748B;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 
 .cert-hash {
   display: block;
-  font-size: 0.75rem;
+  font-size: 0.6875rem;
   color: #0284C7;
-  margin-bottom: 4px;
+  word-break: break-all;
 }
 
 .cert-fineprint {
@@ -1100,19 +1150,20 @@
   font-size: 0.6875rem;
   color: #94A3B8;
   line-height: 1.4;
-  max-width: 440px;
+  max-width: 460px;
+  margin-top: 6px;
 }
 
 .cert-signature-blocks {
   display: flex;
-  gap: 16px;
+  gap: 18px;
 }
 
 .cert-sig-box {
   text-align: center;
   border-top: 1px solid #94A3B8;
-  padding-top: 6px;
-  min-width: 120px;
+  padding-top: 8px;
+  min-width: 130px;
 }
 
 .sig-line {
@@ -1126,6 +1177,7 @@
   display: block;
   font-size: 0.6875rem;
   color: #64748B;
+  margin-top: 2px;
 }
 
 @media print {
@@ -1148,4 +1200,196 @@
     box-shadow: none;
     border: none;
   }
+}
+
+/* ==========================================================================
+   FAANG/Linear Spatial & Tactile Elements
+   ========================================================================== */
+
+/* Sealed & Protected Badge */
+.hx-sealed-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--dw-radius-full);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: rgba(64, 168, 216, 0.12);
+  color: var(--dw-primary);
+  border: 1px solid rgba(64, 168, 216, 0.35);
+  animation: hx-badge-seal 0.32s var(--dw-ease-spring);
+  vertical-align: middle;
+}
+
+.hx-sealed-badge .hx-lock-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.hx-sealed-badge .hx-shackle {
+  animation: hx-lock-shackle 0.4s var(--dw-ease-spring) 0.1s forwards;
+  transform-origin: bottom center;
+}
+
+.hx-sealed-badge.completed {
+  background: rgba(16, 185, 129, 0.12);
+  color: #10B981;
+  border-color: rgba(16, 185, 129, 0.35);
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.15);
+}
+
+/* Completed Deal Banner & Feedback Styles */
+.completed-deal-card {
+  border-left: 4px solid #10B981;
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.06) 0%, rgba(64, 168, 216, 0.04) 100%);
+}
+
+.completed-deal-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.completed-deal-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.completed-deal-heading {
+  margin: 0 0 6px 0;
+}
+
+.completed-deal-sub {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.completed-deal-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.completed-reviews-section {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.completed-reviews-title {
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  display: block;
+  margin-bottom: 10px;
+}
+
+.reviews-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px;
+}
+
+.review-card {
+  background: var(--bg-surface);
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  transition: transform 0.16s var(--dw-ease-out), box-shadow 0.16s var(--dw-ease-out);
+}
+
+.review-card:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.review-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.review-user-name {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.review-stars-display {
+  color: #F59E0B;
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.review-comment-text {
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.review-date-text {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  display: block;
+  margin-top: 4px;
+}
+
+/* Interactive Star Rating Selector */
+.star-rating-row {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.star-rating-btn {
+  background: none;
+  border: none;
+  font-size: 2.25rem;
+  line-height: 1;
+  cursor: pointer;
+  color: #D1D5DB;
+  transition: transform 0.15s var(--dw-ease-spring), color 0.15s ease;
+  padding: 2px 4px;
+}
+
+.star-rating-btn:hover {
+  transform: scale(1.18);
+}
+
+.star-rating-btn.active {
+  color: #F59E0B;
+  text-shadow: 0 0 12px rgba(245, 158, 11, 0.35);
+}
+
+/* Dispute Callout inside Response Modal */
+.dispute-context-callout {
+  background: rgba(239, 68, 68, 0.08);
+  border: 1px solid rgba(239, 68, 68, 0.2);
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+}
+
+.dispute-callout-cat {
+  display: block;
+  font-size: 0.8125rem;
+  color: #DC2626;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.dispute-callout-desc {
+  font-size: 0.875rem;
+  color: var(--text-primary);
+  margin: 4px 0 0;
 }

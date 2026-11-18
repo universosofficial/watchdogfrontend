@@ -69,6 +69,16 @@
           <span class="crumb-sep">/</span>
           <span class="font-mono text-xs text-muted">{{ details.deal.reference_no }}</span>
           <dw-status-badge [status]="details.deal.status"></dw-status-badge>
+          @if (details.deal.status === 'active' || details.deal.status === 'completed') {
+            <span class="hx-sealed-badge" [class.completed]="details.deal.status === 'completed'" title="Digital Watchdog Protocol Active">
+              <svg class="hx-lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path class="hx-shackle" d="M7 11V7a5 5 0 0 1 10 0v4" stroke-linecap="round" stroke-linejoin="round"/>
+                <rect x="4" y="11" width="16" height="11" rx="3" ry="3" fill="currentColor" fill-opacity="0.15"/>
+                <circle cx="12" cy="16.5" r="1.5" fill="currentColor"/>
+              </svg>
+              <span>{{ details.deal.status === 'completed' ? 'Sealed & Settled' : 'Watchdog Protected' }}</span>
+            </span>
+          }
         </div>
 
         <h1 class="deal-title-heading">{{ cleanTitle(details.deal.title) }}</h1>
@@ -288,20 +298,20 @@
 
     <!-- 5.1 COMPLETED DEAL & REPUTATION BANNER -->
     @if (details.deal.status === 'completed') {
-      <section class="action-banner-card dw-card" style="border-left: 4px solid #10B981; background: linear-gradient(135deg, rgba(16, 185, 129, 0.05) 0%, rgba(64, 168, 216, 0.05) 100%);" aria-label="Deal Completed">
-        <div class="banner-top" style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap;">
+      <section class="action-banner-card dw-card completed-deal-card" aria-label="Deal Completed">
+        <div class="completed-deal-top">
           <div>
-            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
+            <div class="completed-deal-meta">
               <span class="dw-badge dw-badge-success">✓ Completed &amp; Settled</span>
               <span class="font-mono text-xs text-muted">Ref: {{ details.deal.reference_no }}</span>
             </div>
-            <h2 class="banner-heading" style="margin: 0 0 6px 0;">Deal Successfully Completed</h2>
-            <p class="banner-sub" style="margin: 0;">
+            <h2 class="banner-heading completed-deal-heading">Deal Successfully Completed</h2>
+            <p class="banner-sub completed-deal-sub">
               All obligations and payments for <strong>{{ cleanTitle(details.deal.title) }}</strong> have been verified and sealed in the audit ledger.
             </p>
           </div>
 
-          <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+          <div class="completed-deal-actions">
             @if (!userHasReviewed()) {
               <button type="button" class="dw-btn dw-btn-primary" (click)="openReviewModal()">
                 <span>⭐ Rate Trading Partner</span>
@@ -314,21 +324,21 @@
         </div>
 
         @if (dealReviews().length > 0) {
-          <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border-subtle);">
-            <strong style="font-size: 0.8125rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 10px;">
+          <div class="completed-reviews-section">
+            <strong class="completed-reviews-title">
               Partner Feedback ({{ dealReviews().length }})
             </strong>
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px;">
+            <div class="reviews-grid">
               @for (rev of dealReviews(); track rev.id) {
-                <div style="background: var(--bg-surface); padding: 12px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);">
-                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                    <strong style="font-size: 0.875rem;">{{ rev.reviewer_name || 'Trading Partner' }}</strong>
-                    <span style="color: #F59E0B; font-weight: 600; font-size: 0.875rem;">{{ '★'.repeat(rev.rating) }}{{ '☆'.repeat(5 - rev.rating) }}</span>
+                <div class="review-card">
+                  <div class="review-header">
+                    <strong class="review-user-name">{{ rev.reviewer_name || 'Trading Partner' }}</strong>
+                    <span class="review-stars-display">{{ '★'.repeat(rev.rating) }}{{ '☆'.repeat(5 - rev.rating) }}</span>
                   </div>
                   @if (rev.comment) {
-                    <p style="font-size: 0.8125rem; color: var(--text-secondary); margin: 0;">"{{ rev.comment }}"</p>
+                    <p class="review-comment-text">"{{ rev.comment }}"</p>
                   }
-                  <span style="font-size: 0.75rem; color: var(--text-muted); display: block; margin-top: 4px;">{{ formatDate(rev.created_at) }}</span>
+                  <span class="review-date-text">{{ formatDate(rev.created_at) }}</span>
                 </div>
               }
             </div>
@@ -828,22 +838,23 @@
     <!-- MODAL: LEAVE REVIEW & RATING -->
     @if (showReviewModal()) {
       <div class="modal-backdrop" (click)="closeReviewModal()" role="dialog" aria-modal="true">
-        <div class="modal-dialog" (click)="$event.stopPropagation()" style="max-width: 480px;">
+        <div class="modal-dialog" (click)="$event.stopPropagation()">
           <div class="modal-header">
             <h3 class="modal-title">Rate Trading Partner</h3>
             <button type="button" class="modal-close" (click)="closeReviewModal()">✕</button>
           </div>
           <div class="modal-body">
-            <p style="font-size: 0.875rem; color: var(--text-secondary); margin-bottom: 16px;">
+            <p class="text-sm text-secondary mb-3">
               How was your experience trading with <strong>{{ getPartnerName() }}</strong> on this agreement?
             </p>
 
-            <div style="display: flex; justify-content: center; gap: 8px; margin-bottom: 20px;">
+            <div class="star-rating-row">
               @for (star of [1, 2, 3, 4, 5]; track star) {
                 <button
                   type="button"
-                  (click)="reviewRating.set(star)"
-                  style="background: none; border: none; font-size: 2.2rem; cursor: pointer; color: star <= reviewRating() ? '#F59E0B' : '#D1D5DB'; transition: transform 0.15s ease;"
+                  class="star-rating-btn"
+                  [class.active]="star <= reviewRating()"
+                  (click)="setReviewRating(star)"
                   (mouseenter)="reviewRating.set(star)"
                   aria-label="Rate {{ star }} stars"
                 >
@@ -876,18 +887,18 @@
     <!-- MODAL: RESPOND TO DISPUTE -->
     @if (showDisputeResponseModal()) {
       <div class="modal-backdrop" (click)="closeDisputeResponseModal()" role="dialog" aria-modal="true">
-        <div class="modal-dialog" (click)="$event.stopPropagation()" style="max-width: 540px;">
+        <div class="modal-dialog" (click)="$event.stopPropagation()">
           <div class="modal-header">
-            <h3 class="modal-title" style="color: #EF4444;">Respond to Dispute</h3>
+            <h3 class="modal-title text-danger">Respond to Dispute</h3>
             <button type="button" class="modal-close" (click)="closeDisputeResponseModal()">✕</button>
           </div>
           <div class="modal-body">
             @if (activeDisputeForResponse(); as disp) {
-              <div style="background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.2); border-radius: 8px; padding: 12px 14px; margin-bottom: 16px;">
-                <strong style="display: block; font-size: 0.8125rem; color: #DC2626; text-transform: uppercase;">
+              <div class="dispute-context-callout">
+                <strong class="dispute-callout-cat">
                   Issue Category: {{ disp.category | uppercase }}
                 </strong>
-                <p style="font-size: 0.875rem; color: var(--text-primary); margin: 4px 0 0;">
+                <p class="dispute-callout-desc">
                   "{{ disp.description }}"
                 </p>
               </div>
@@ -904,14 +915,14 @@
               ></textarea>
             </div>
 
-            <div class="dw-form-group" style="margin-top: 14px;">
+            <div class="dw-form-group mt-3">
               <label class="dw-label">Proposed Resolution (Optional)</label>
               <input
                 type="text"
                 class="dw-input"
                 [ngModel]="disputeProposedTerms()"
                 (ngModelChange)="disputeProposedTerms.set($event)"
-                placeholder="e.g. Will dispatch replacement tomorrow / Partial refund of ₦10,000 / Re-issue tracking waybill"
+                placeholder="e.g. Will dispatch replacement tomorrow / Partial refund / Re-issue tracking waybill"
               />
             </div>
           </div>
@@ -933,13 +944,13 @@
     <!-- MODAL: PRINTABLE DEAL CERTIFICATE & RECEIPT -->
     @if (showCertificateModal()) {
       <div class="modal-backdrop" (click)="closeCertificateModal()" role="dialog" aria-modal="true">
-        <div class="modal-dialog certificate-dialog" (click)="$event.stopPropagation()" style="max-width: 820px; width: 95vw; max-height: 90vh; overflow-y: auto;">
+        <div class="modal-dialog modal-lg certificate-dialog" (click)="$event.stopPropagation()">
           <div class="modal-header no-print">
-            <div style="display: flex; align-items: center; gap: 8px;">
+            <div class="header-cert-title-row">
               <h3 class="modal-title">Deal Accountability Certificate</h3>
               <span class="dw-badge dw-badge-success font-mono">{{ details.deal.reference_no }}</span>
             </div>
-            <div style="display: flex; gap: 8px;">
+            <div class="header-cert-actions">
               <button type="button" class="dw-btn dw-btn-primary" (click)="printCertificate()">
                 🖨️ Print / Save as PDF
               </button>
@@ -1072,11 +1083,17 @@
 
             <!-- Ledger Audit Seal & Sign-Off -->
             <div class="cert-footer">
-              <div class="cert-hash-block">
-                <span class="cert-label">CRYPTOGRAPHIC LEDGER AUDIT HASH</span>
-                <span class="font-mono cert-hash">{{ details.deal.id }}-{{ details.deal.reference_no }}-SEALED</span>
+              <div class="cert-dual-hashes">
+                <div class="cert-hash-block">
+                  <span class="cert-hash-label">Genesis Agreement Hash:</span>
+                  <span class="font-mono cert-hash">SHA256:DW-{{ details.deal.id }}-{{ details.deal.reference_no }}-GENESIS</span>
+                </div>
+                <div class="cert-hash-block">
+                  <span class="cert-hash-label">Settlement Audit Hash:</span>
+                  <span class="font-mono cert-hash">SHA256:DW-{{ details.deal.id }}-{{ details.deal.reference_no }}-SEALED-{{ details.deal.status | uppercase }}</span>
+                </div>
                 <span class="cert-fineprint">
-                  Digital Watchdog does not hold or escrow funds. All records and timestamped signatures represent mutual commercial accountability recorded under Univasos governance.
+                  Digital Watchdog is a commercial accountability protocol powered by Univasos. It does not hold, escrow, or transmit money.
                 </span>
               </div>
               <div class="cert-signature-blocks">

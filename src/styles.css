@@ -157,8 +157,11 @@
   --dw-radius-full: var(--radius-full);
 
   --dw-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dw-ease-spring: cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  --dw-ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
   --dw-transition-fast: 0.14s var(--dw-ease-out);
   --dw-transition-normal: 0.22s var(--dw-ease-out);
+  --dw-transition-spring: 0.32s var(--dw-ease-spring);
 
   --neu-bg: var(--bg-elevated);
   --neu-surface: var(--bg-surface);
@@ -1210,27 +1213,27 @@ a:hover {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background-color: rgba(15, 23, 42, 0.65);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background-color: rgba(8, 19, 32, 0.72);
+  backdrop-filter: blur(14px) saturate(180%);
+  -webkit-backdrop-filter: blur(14px) saturate(180%);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 1000;
   padding: 1.5rem;
-  animation: fadeIn 0.18s var(--dw-ease-out);
+  animation: fadeIn 0.2s var(--dw-ease-out);
 }
 
 .modal-card, .modal-dialog {
   background-color: var(--dw-surface);
   border: 1px solid var(--dw-border);
   border-radius: var(--dw-radius-xl);
-  box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.25);
+  box-shadow: 0 32px 72px -16px rgba(8, 19, 32, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.08);
   max-width: 580px;
   width: 100%;
   max-height: 90vh;
   overflow-y: auto;
-  animation: modalScale 0.2s var(--dw-ease-out);
+  animation: modalSpring 0.28s var(--dw-ease-spring);
 }
 
 .modal-card.modal-lg, .modal-dialog.modal-lg {
@@ -1242,14 +1245,61 @@ a:hover {
   to { opacity: 1; }
 }
 
-@keyframes modalScale {
-  from {
+@keyframes modalSpring {
+  0% {
     opacity: 0;
-    transform: scale(0.96) translateY(8px);
+    transform: scale(0.95) translateY(12px);
   }
-  to {
+  65% {
+    transform: scale(1.008) translateY(-2px);
+  }
+  100% {
     opacity: 1;
     transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes hx-lock-shackle {
+  0% {
+    transform: translateY(-4px);
+  }
+  50% {
+    transform: translateY(1.5px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes hx-pulse-glow {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(64, 168, 216, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgba(64, 168, 216, 0);
+  }
+}
+
+@keyframes hx-badge-seal {
+  0% {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes hx-shimmer-sweep {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
   }
 }
 

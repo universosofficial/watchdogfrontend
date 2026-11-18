@@ -212,7 +212,7 @@
       <!-- TAB 3: SECURITY & PASSWORD -->
       @if (activeTab() === 'security') {
         <!-- Change Password Card -->
-        <div class="dw-card dw-card-padded settings-narrow-card" style="margin-bottom: 20px;">
+        <div class="dw-card dw-card-padded settings-narrow-card settings-card-mb">
           <div class="section-head">
             <div>
               <h2 class="dw-card-title">Change Password</h2>
@@ -220,10 +220,10 @@
             </div>
           </div>
 
-          <form [formGroup]="changePasswordForm" (ngSubmit)="onChangePassword()" class="dw-form" style="margin-top: 16px;">
+          <form [formGroup]="changePasswordForm" (ngSubmit)="onChangePassword()" class="dw-form password-form">
             <div class="dw-form-group">
               <label class="dw-label">Current Password *</label>
-              <div class="input-with-action" style="position: relative;">
+              <div class="input-with-action">
                 <input
                   [type]="showPasswordCurrent() ? 'text' : 'password'"
                   class="dw-input"
@@ -233,18 +233,17 @@
                 <button
                   type="button"
                   (click)="showPasswordCurrent.set(!showPasswordCurrent())"
-                  class="dw-btn dw-btn-ghost dw-btn-sm"
-                  style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-size: 0.75rem; padding: 4px 8px;"
+                  class="dw-btn dw-btn-ghost dw-btn-sm password-reveal-btn"
                 >
                   {{ showPasswordCurrent() ? 'Hide' : 'Show' }}
                 </button>
               </div>
             </div>
 
-            <div class="dw-form-row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+            <div class="dw-form-row password-grid-row">
               <div class="dw-form-group">
                 <label class="dw-label">New Password *</label>
-                <div class="input-with-action" style="position: relative;">
+                <div class="input-with-action">
                   <input
                     [type]="showPasswordNew() ? 'text' : 'password'"
                     class="dw-input"
@@ -254,8 +253,7 @@
                   <button
                     type="button"
                     (click)="showPasswordNew.set(!showPasswordNew())"
-                    class="dw-btn dw-btn-ghost dw-btn-sm"
-                    style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-size: 0.75rem; padding: 4px 8px;"
+                    class="dw-btn dw-btn-ghost dw-btn-sm password-reveal-btn"
                   >
                     {{ showPasswordNew() ? 'Hide' : 'Show' }}
                   </button>
@@ -264,7 +262,7 @@
 
               <div class="dw-form-group">
                 <label class="dw-label">Confirm New Password *</label>
-                <div class="input-with-action" style="position: relative;">
+                <div class="input-with-action">
                   <input
                     [type]="showPasswordConfirm() ? 'text' : 'password'"
                     class="dw-input"
@@ -274,8 +272,7 @@
                   <button
                     type="button"
                     (click)="showPasswordConfirm.set(!showPasswordConfirm())"
-                    class="dw-btn dw-btn-ghost dw-btn-sm"
-                    style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-size: 0.75rem; padding: 4px 8px;"
+                    class="dw-btn dw-btn-ghost dw-btn-sm password-reveal-btn"
                   >
                     {{ showPasswordConfirm() ? 'Hide' : 'Show' }}
                   </button>
@@ -283,7 +280,7 @@
               </div>
             </div>
 
-            <div class="form-footer-right" style="margin-top: 8px;">
+            <div class="form-footer-right">
               <button
                 type="submit"
                 class="dw-btn dw-btn-primary"
@@ -296,7 +293,7 @@
         </div>
 
         <!-- Deal Protection Rules Card -->
-        <div class="dw-card dw-card-padded settings-narrow-card" style="margin-bottom: 20px;">
+        <div class="dw-card dw-card-padded settings-narrow-card settings-card-mb">
           <div class="section-head">
             <div>
               <h2 class="dw-card-title">Active Deal Protection Rules</h2>
@@ -347,24 +344,23 @@
         </div>
 
         <!-- Danger Zone Card -->
-        <div class="dw-card dw-card-padded settings-narrow-card" style="border: 1px solid rgba(239, 68, 68, 0.3); background: rgba(239, 68, 68, 0.02);">
-          <div class="section-head" style="border-bottom-color: rgba(239, 68, 68, 0.2);">
+        <div class="dw-card dw-card-padded settings-narrow-card settings-danger-card">
+          <div class="section-head danger-zone-header">
             <div>
-              <h2 class="dw-card-title" style="color: #EF4444;">Account Danger Zone</h2>
+              <h2 class="dw-card-title danger-zone-title">Account Danger Zone</h2>
               <p class="dw-card-subtitle">Deactivate your account and archive all workspace access.</p>
             </div>
           </div>
 
-          <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 16px; flex-wrap: wrap;">
-            <div>
-              <strong style="display: block; font-size: 0.875rem; color: var(--text-primary);">Deactivate Account</strong>
-              <p style="font-size: 0.8125rem; color: var(--text-secondary); margin: 4px 0 0;">This will log you out immediately and disable signing or creating deals on this profile.</p>
+          <div class="danger-zone-row">
+            <div class="danger-zone-info">
+              <strong>Deactivate Account</strong>
+              <p>This will log you out immediately and disable signing or creating deals on this profile.</p>
             </div>
             <button
               type="button"
               (click)="openDeleteAccountModal()"
-              class="dw-btn dw-btn-danger"
-              style="background: #EF4444; color: white; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 500; cursor: pointer;"
+              class="danger-zone-btn"
             >
               Deactivate Account
             </button>
@@ -626,14 +622,14 @@
         <div class="modal-backdrop" (click)="closeDeleteAccountModal()" role="dialog" aria-modal="true">
           <div class="modal-dialog" (click)="$event.stopPropagation()">
             <div class="modal-header">
-              <h3 class="modal-title" style="color: #EF4444;">Deactivate Account</h3>
+              <h3 class="modal-title text-danger">Deactivate Account</h3>
               <button type="button" class="modal-close" (click)="closeDeleteAccountModal()">✕</button>
             </div>
             <form [formGroup]="deleteAccountForm" (ngSubmit)="onConfirmDeleteAccount()">
               <div class="modal-body">
-                <div style="background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.2); border-radius: 8px; padding: 12px 16px; margin-bottom: 16px;">
-                  <strong style="display: block; font-size: 0.875rem; color: #DC2626; margin-bottom: 4px;">Warning: This action is immediate</strong>
-                  <p style="font-size: 0.8125rem; color: var(--text-secondary); margin: 0;">
+                <div class="deactivation-warning-callout">
+                  <strong>Warning: This action is immediate</strong>
+                  <p>
                     Deactivating your account will instantly log you out and revoke your company and deal access. Enter your password to confirm.
                   </p>
                 </div>
@@ -652,8 +648,7 @@
                 <button type="button" class="dw-btn dw-btn-secondary" (click)="closeDeleteAccountModal()">Cancel</button>
                 <button
                   type="submit"
-                  class="dw-btn dw-btn-danger"
-                  style="background: #EF4444; color: white; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 500;"
+                  class="dw-btn danger-zone-btn"
                   [disabled]="deleteAccountForm.invalid || deletingAccount()"
                 >
                   {{ deletingAccount() ? 'Deactivating...' : 'Confirm Deactivation' }}
