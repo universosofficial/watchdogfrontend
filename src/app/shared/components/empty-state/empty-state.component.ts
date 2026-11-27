@@ -8,12 +8,14 @@ import { RouterLink } from '@angular/router';
   imports: [CommonModule, RouterLink],
   template: `
     <div class="dw-empty-box">
-      <div class="dw-empty-icon-wrap" aria-hidden="true">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-          <polyline points="14 2 14 8 20 8"/>
-          <line x1="12" y1="18" x2="12" y2="12"/>
-          <line x1="9" y1="15" x2="15" y2="15"/>
+      <div class="dw-empty-illustration" aria-hidden="true">
+        <svg width="72" height="72" viewBox="0 0 72 72" fill="none">
+          <rect x="10" y="12" width="38" height="48" rx="6" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.5" fill="var(--bg-elevated)"/>
+          <line x1="18" y1="24" x2="36" y2="24" stroke="currentColor" stroke-opacity="0.3" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="18" y1="32" x2="40" y2="32" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="18" y1="40" x2="32" y2="40" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M48 31L59 35.5V44C59 51.2 54.3 57.5 48 60C41.7 57.5 37 51.2 37 44V35.5L48 31Z" fill="var(--bg-surface)" stroke="var(--watchdog-cerulean, #40A8D8)" stroke-width="1.75" stroke-linejoin="round"/>
+          <path d="M44 45.5L46.8 48.3L52.5 42.5" stroke="var(--watchdog-cerulean, #40A8D8)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
       </div>
       <h3 class="dw-empty-title">{{ title }}</h3>
@@ -42,38 +44,37 @@ import { RouterLink } from '@angular/router';
   `,
   styles: [`
     .dw-empty-box {
-      padding: 48px 24px;
+      padding: 60px 24px;
       text-align: center;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      gap: 10px;
     }
-    .dw-empty-icon-wrap {
-      width: 40px;
-      height: 40px;
-      border-radius: var(--radius-sm);
-      background: var(--bg-elevated);
-      border: 1px solid var(--border-subtle);
-      color: var(--text-muted);
+    .dw-empty-illustration {
+      width: 76px;
+      height: 76px;
       display: flex;
       align-items: center;
       justify-content: center;
-      margin-bottom: 4px;
+      color: var(--text-primary);
+      margin-bottom: 6px;
     }
     .dw-empty-title {
-      font-size: 0.9375rem;
+      font-family: var(--font-heading);
+      font-size: 1.15rem;
       font-weight: 600;
+      letter-spacing: -0.02em;
       color: var(--text-primary);
       margin: 0;
     }
     .dw-empty-desc {
-      font-size: 0.8125rem;
+      font-size: 0.84375rem;
       color: var(--text-secondary);
-      max-width: 380px;
-      margin: 0 0 12px;
-      line-height: 1.5;
+      max-width: 400px;
+      margin: 0 0 14px;
+      line-height: 1.55;
     }
     .dw-empty-actions {
       display: flex;
@@ -85,7 +86,7 @@ import { RouterLink } from '@angular/router';
   `]
 })
 export class EmptyStateComponent {
-  @Input() title: string = 'No deals found';
+  @Input() title: string = 'No agreements found';
   @Input() description: string = 'There are no records matching your current view.';
   @Input() actionLabel?: string;
   @Input() actionRoute?: string;

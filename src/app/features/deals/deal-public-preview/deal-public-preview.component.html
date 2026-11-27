@@ -1,236 +1,156 @@
-<div class="public-preview-shell">
+<div class="public-shell">
+  <img src="/assets/caku/ellipse-glow.svg" alt="" aria-hidden="true" class="caku-ambient-glow" />
 
-  <!-- Top Brand Navigation Bar -->
-  <header class="public-preview-nav">
-    <div class="nav-container">
-      <a routerLink="/" class="brand-link">
-        <img
-          src="watchdog-logo.png"
-          alt="Watchdog — Subsidiary of Univasos"
-          class="nav-logo"
-        />
+  <header class="public-nav">
+    <div class="public-nav-inner">
+      <a routerLink="/" class="public-brand">
+        <svg viewBox="0 0 28 28" aria-hidden="true" class="brand-emblem">
+          <defs>
+            <linearGradient id="wd-pub-grad" x1="2" y1="0" x2="26" y2="28" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stop-color="#5B31A1" />
+              <stop offset="1" stop-color="#754FBA" />
+            </linearGradient>
+          </defs>
+          <rect width="28" height="28" rx="9" fill="url(#wd-pub-grad)" />
+          <path d="M14 5.5L7.5 8.4V13.8C7.5 18.1 10.3 21.8 14 23C17.7 21.8 20.5 18.1 20.5 13.8V8.4L14 5.5Z" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round" />
+          <path d="M11.1 14.2L13.1 16.1L17.2 11.7" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span class="brand-wordmark">Watchdog</span>
       </a>
-      <div class="nav-trust-badge">
-        <span class="trust-shield">🛡️</span>
-        <span class="trust-text">Protected Deal Link</span>
-      </div>
+
+      <span class="dw-badge dw-badge-active">Protected deal</span>
     </div>
   </header>
 
-  <!-- Main Content Container -->
-  <main class="preview-main-content">
-
+  <main class="public-main">
     @if (loading()) {
-      <div class="preview-deal-card dw-card" aria-label="Loading agreement details">
-        <div class="skeleton-row-between">
-          <span class="dw-skeleton dw-skeleton-text skeleton-text-w140"></span>
-          <span class="dw-skeleton dw-skeleton-badge"></span>
-        </div>
-        <div class="skeleton-title-col">
-          <span class="dw-skeleton dw-skeleton-title skeleton-title-w70"></span>
-          <span class="dw-skeleton dw-skeleton-text skeleton-text-w45"></span>
-        </div>
-        <div class="dw-skeleton skeleton-banner-block"></div>
-        <div class="skeleton-thumbs-row">
-          <span class="dw-skeleton skeleton-thumb-item"></span>
-          <span class="dw-skeleton skeleton-thumb-item"></span>
-          <span class="dw-skeleton skeleton-thumb-item"></span>
-        </div>
-        <div class="skeleton-actions-col">
-          <span class="dw-skeleton dw-skeleton-btn skeleton-btn-full"></span>
-          <span class="dw-skeleton dw-skeleton-btn skeleton-btn-full"></span>
-        </div>
+      <div class="dw-card dw-card-padded public-card" aria-label="Loading deal">
+        <span class="dw-skeleton dw-skeleton-text" style="width:120px;"></span>
+        <span class="dw-skeleton dw-skeleton-title mt-3" style="width:65%;height:30px;"></span>
+        <span class="dw-skeleton mt-4" style="width:100%;height:110px;border-radius:14px;"></span>
+        <span class="dw-skeleton dw-skeleton-btn mt-4" style="width:100%;"></span>
       </div>
     } @else if (error()) {
-      <div class="error-state-card dw-card">
-        <div class="error-icon">⚠️</div>
-        <h1 class="error-title">Agreement Not Accessible</h1>
-        <p class="error-desc">{{ error() }}</p>
-        <div class="error-actions">
-          <a routerLink="/" class="dw-btn dw-btn-primary">Go to Watchdog Home</a>
+      <div class="dw-card dw-card-padded public-card text-center">
+        <h1 class="dw-page-title">Deal not accessible</h1>
+        <p class="dw-page-subtitle" style="margin:8px auto 0;">{{ error() }}</p>
+        <div class="mt-4">
+          <a routerLink="/" class="dw-btn dw-btn-primary">Go to Watchdog</a>
         </div>
       </div>
     } @else if (previewData(); as data) {
+      <article class="dw-card dw-card-padded public-card">
 
-      <div class="preview-deal-card dw-card">
-
-        <!-- Header Ribbon: Reference & Status -->
-        <div class="preview-deal-header">
-          <div class="deal-ref-group">
-            <span class="ref-label">TRANSACTION AGREEMENT</span>
-            <span class="ref-code font-mono">{{ data.deal.reference_no }}</span>
-          </div>
-
-          <div class="deal-status-pill">
-            <span class="status-dot"></span>
-            <span>{{ data.deal.status === 'active' ? 'Active Agreement' : 'Awaiting Review & Signature' }}</span>
-          </div>
+        <div class="card-meta-row">
+          <span class="font-mono text-xs text-muted">{{ data.deal.reference_no }}</span>
+          <span class="dw-badge" [ngClass]="data.deal.status === 'active' ? 'dw-badge-success' : 'dw-badge-warning'">
+            <span class="dw-badge-dot"></span>
+            <span>{{ data.deal.status === 'active' ? 'Active deal' : 'Waiting for signature' }}</span>
+          </span>
         </div>
 
-        <!-- Deal Hero Title & Price -->
-        <div class="deal-hero-section">
-          <h1 class="deal-hero-title">{{ data.deal.title }}</h1>
-          @if (data.deal.description) {
-            <p class="deal-hero-desc">{{ data.deal.description }}</p>
-          }
+        <h1 class="public-deal-title">{{ data.deal.title }}</h1>
+        @if (data.deal.description) {
+          <p class="public-deal-desc">{{ data.deal.description }}</p>
+        }
 
-          <div class="deal-price-banner">
-            <div class="price-label">Agreed Deal Price</div>
-            <div class="price-val font-mono">{{ formatPrice(data.deal.amount, data.deal.currency) }}</div>
-            <div class="price-protection-note">
-              🔒 Terms, condition photos, and accountability are protected under Digital Watchdog.
-            </div>
-          </div>
+        <!-- Quiet Warm-Stone Price Block -->
+        <div class="price-panel">
+          <span class="price-label">Agreed price</span>
+          <strong class="price-figure">{{ formatPrice(data.deal.amount, data.deal.currency) }}</strong>
+          <span class="price-note">Direct bank transfer &middot; 0% escrow fee &middot; Watchdog records the proof</span>
         </div>
 
-        <!-- Verified Initiator / Seller Profile -->
-        <div class="creator-profile-card">
-          <div class="creator-avatar">
-            <span>{{ (data.creator.name || 'P').charAt(0) }}</span>
-          </div>
-          <div class="creator-info">
-            <div class="creator-title-row">
-              <strong class="creator-name">{{ data.creator.name }}</strong>
-              @if (data.creator.is_bank_verified) {
-                <span class="verified-tag">✓ Verified Identity</span>
+        <!-- Initiator Verification Card -->
+        <div class="creator-row">
+          <div class="creator-avatar">{{ (data.creator.name || 'P').charAt(0).toUpperCase() }}</div>
+          <div class="creator-details">
+            <div class="creator-name-line">
+              <strong>{{ data.creator.name }}</strong>
+              @if (data.creator.is_id_verified || data.creator.is_verified || data.creator.is_bank_verified) {
+                <span class="verified-pill">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="20 6 9 17 4 12"/>
+                  </svg>
+                  <span>Verified ID</span>
+                </span>
+              } @else {
+                <span class="unverified-pill">Unverified ID</span>
               }
             </div>
-            <span class="creator-meta">
-              Transaction Initiator &bull; Tier: {{ data.creator.tier?.toUpperCase() || 'TIER 1' }}
+            <span class="creator-sub">
+              Deal initiator
+              @if (data.creator.reputation) {
+                &middot; ★ {{ data.creator.reputation.average_rating > 0 ? (data.creator.reputation.average_rating | number:'1.1-1') : 'New' }}
+                ({{ data.creator.reputation.completed_deals }} completed)
+              }
             </span>
-            @if (data.creator.reputation) {
-              <div class="creator-reputation-row">
-                <span class="rep-rating-val">★ {{ data.creator.reputation.average_rating > 0 ? (data.creator.reputation.average_rating | number:'1.1-1') : 'New' }}</span>
-                <span class="rep-reviews-count">({{ data.creator.reputation.total_reviews }} review{{ data.creator.reputation.total_reviews === 1 ? '' : 's' }})</span>
-                <span class="rep-separator">&bull;</span>
-                <span class="dw-badge dw-badge-success rep-deals-badge">{{ data.creator.reputation.completed_deals }} Deals Completed</span>
-              </div>
-            }
           </div>
         </div>
 
-        <!-- Item Photos Section -->
-        <section class="prepayment-photos-section">
+        <!-- Condition Photos -->
+        <section class="public-section">
+          <h2 class="section-heading">Item photos</h2>
           @if (data.evidence && data.evidence.length > 0) {
-            <div class="section-title-row">
-              <div>
-                <h2 class="sub-heading">📸 Item Photos</h2>
-                <p class="sub-sub">
-                  Photos uploaded for this deal. Check these closely before agreeing.
-                </p>
-              </div>
-              <span class="ledger-pill">Photos Saved</span>
-            </div>
-
-            <div class="evidence-grid">
+            <div class="photos-grid">
               @for (photo of data.evidence; track photo.id; let idx = $index) {
-                <div class="evidence-photo-box" (click)="openLightbox(photo.url)">
-                  <img [src]="photo.url" [alt]="photo.file_name" class="evidence-img" />
-                  <div class="photo-overlay">
-                    <span class="photo-click-hint">🔍 Tap to Zoom</span>
-                  </div>
-                  <span class="photo-tag">Photo #{{ idx + 1 }}</span>
+                <div class="photo-box" (click)="openLightbox(photo.url)">
+                  <img [src]="photo.url" [alt]="photo.file_name" />
+                  <span class="photo-num">#{{ idx + 1 }}</span>
                 </div>
               }
             </div>
           } @else {
-            <div class="section-title-row">
-              <div>
-                <h2 class="sub-heading">📸 Item Photos</h2>
-                <p class="sub-sub">
-                  No photos uploaded yet. Photos will be uploaded by the seller before payment.
-                </p>
-              </div>
-            </div>
+            <p class="text-sm text-muted">No photos uploaded yet. The seller will upload condition photos before payment.</p>
           }
         </section>
 
-        <!-- Terms & Agreement -->
-        <section class="terms-section">
-          <h2 class="sub-heading">Agreed Terms</h2>
-          <div class="terms-block font-mono">
-            {{ data.current_version?.terms_text || 'Standard Digital Watchdog protected transaction terms apply.' }}
-          </div>
+        <!-- Agreed Terms -->
+        <section class="public-section">
+          <h2 class="section-heading">Agreed terms</h2>
+          <div class="terms-box">{{ data.current_version?.terms_text || 'Standard Watchdog direct-payment protection terms apply.' }}</div>
         </section>
 
-        <!-- 3 Pillars of Protection -->
-        <div class="protection-callout-grid">
-          <div class="callout-item">
-            <span class="callout-icon">🔐</span>
-            <strong>1. Locked Details</strong>
-            <p>Photos and terms cannot be changed after you sign.</p>
-          </div>
-          <div class="callout-item">
-            <span class="callout-icon">📦</span>
-            <strong>2. Physical Check</strong>
-            <p>Inspect the item at delivery against these exact photos before making payment.</p>
-          </div>
-          <div class="callout-item">
-            <span class="callout-icon">⚖️</span>
-            <strong>3. Dispute Support</strong>
-            <p>If the item is broken, missing, or swapped, Watchdog provides a clear record of the agreement.</p>
-          </div>
-        </div>
-
-        <!-- Primary Action Area -->
-        <div class="preview-actions-footer">
-          <button
-            type="button"
-            class="dw-btn dw-btn-primary dw-btn-lg btn-full-mobile"
-            (click)="onAcceptAndClaim()"
-          >
-            <span>Review & Accept Agreement &rarr;</span>
+        <!-- Actions -->
+        <div class="public-actions">
+          <button type="button" class="dw-btn dw-btn-primary dw-btn-lg w-100" (click)="onAcceptAndClaim()">
+            Accept &amp; sign deal &rarr;
           </button>
 
-          <p class="conversion-legal-note">
-            By proceeding, both parties agree to these terms and the item photos. View <a routerLink="/terms" target="_blank">Terms</a>.
+          <div class="secondary-actions">
+            <button type="button" class="dw-btn dw-btn-secondary flex-1" (click)="openWhatsAppWithCreator()">
+              Ask on WhatsApp
+            </button>
+            <button type="button" class="dw-btn dw-btn-ghost flex-1" (click)="copyLink()">
+              Copy link
+            </button>
+          </div>
+
+          <p class="legal-note">
+            By signing, both sides lock these terms and photos. View <a routerLink="/terms" target="_blank">Terms</a>.
           </p>
-
-          <button
-            type="button"
-            class="dw-btn dw-btn-secondary dw-btn-lg btn-full-mobile"
-            (click)="openWhatsAppWithCreator()"
-          >
-            <span>💬 Ask Question on WhatsApp</span>
-          </button>
-
-          <button
-            type="button"
-            class="dw-btn dw-btn-ghost btn-copy"
-            (click)="copyLink()"
-          >
-            <span>🔗 Copy Agreement Link</span>
-          </button>
         </div>
 
-      </div>
-
+      </article>
     }
-
   </main>
 
-  <!-- Photo Lightbox Modal -->
+  <!-- Photo Lightbox -->
   @if (lightboxPhotoUrl(); as photoUrl) {
-    <div class="lightbox-backdrop" (click)="closeLightbox()">
-      <div class="lightbox-dialog" (click)="$event.stopPropagation()">
-        <button type="button" class="lightbox-close-btn" (click)="closeLightbox()">&times;</button>
-        <img [src]="photoUrl" alt="Pre-Payment Evidence Zoom" class="lightbox-img" />
-        <div class="lightbox-caption">
-          Agreed Item Photo
-        </div>
+    <div class="modal-backdrop" (click)="closeLightbox()">
+      <div class="lightbox-wrap" (click)="$event.stopPropagation()">
+        <button type="button" class="modal-close lightbox-close" (click)="closeLightbox()">&times;</button>
+        <img [src]="photoUrl" alt="Item photo" class="lightbox-img" />
       </div>
     </div>
   }
 
-  <!-- Minimal Brand Footer -->
-  <footer class="public-preview-footer">
-    <p>&copy; 2026 Digital Watchdog — Subsidiary of Univasos. All rights reserved.</p>
+  <footer class="public-footer">
+    <span>&copy; 2026 Watchdog &middot; Univasos</span>
     <div class="footer-links">
-      <a routerLink="/terms">Terms of Protection</a>
-      <span class="sep">&bull;</span>
-      <a routerLink="/privacy">Privacy Notice</a>
-      <span class="sep">&bull;</span>
-      <a routerLink="/how-it-works">How It Works</a>
+      <a routerLink="/terms">Terms</a>
+      <a routerLink="/privacy">Privacy</a>
+      <a [href]="websiteUrl + '/how-it-works'" target="_blank" rel="noopener">How it works</a>
     </div>
   </footer>
 

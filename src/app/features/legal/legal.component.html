@@ -1,204 +1,104 @@
-<div class="legal-page-wrapper" [attr.data-theme]="themeService.currentTheme()">
+<div class="legal-shell">
+  <img src="/assets/caku/ellipse-glow.svg" alt="" aria-hidden="true" class="caku-ambient-glow" />
 
-  <!-- Top Header Navigation -->
-  <header class="legal-top-bar">
-    <a routerLink="/" class="legal-brand-link" title="Watchdog — Subsidiary of Univasos">
-      <img 
-        src="watchdog-logo.png" 
-        alt="Watchdog — Subsidiary of Univasos" 
-        class="legal-logo-img" 
-      />
-      <span class="dw-badge dw-badge-neutral">Legal</span>
-    </a>
-
-    <div class="legal-top-actions">
-      <button
-        type="button"
-        class="dw-btn dw-btn-sm dw-btn-secondary"
-        (click)="themeService.toggleTheme()"
-      >
-        {{ themeService.isDark() ? 'Light Mode' : 'Dark Mode' }}
-      </button>
-
-      <a routerLink="/auth/register" class="dw-btn dw-btn-sm dw-btn-primary">
-        &larr; Back to Account Setup
+  <header class="legal-nav">
+    <div class="legal-nav-inner">
+      <a routerLink="/" class="legal-brand">
+        <svg viewBox="0 0 28 28" aria-hidden="true" class="brand-emblem">
+          <defs>
+            <linearGradient id="wd-leg-grad" x1="2" y1="0" x2="26" y2="28" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stop-color="#5B31A1" />
+              <stop offset="1" stop-color="#754FBA" />
+            </linearGradient>
+          </defs>
+          <rect width="28" height="28" rx="9" fill="url(#wd-leg-grad)" />
+          <path d="M14 5.5L7.5 8.4V13.8C7.5 18.1 10.3 21.8 14 23C17.7 21.8 20.5 18.1 20.5 13.8V8.4L14 5.5Z" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round" />
+          <path d="M11.1 14.2L13.1 16.1L17.2 11.7" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span class="brand-wordmark">Watchdog</span>
       </a>
+
+      <div class="legal-nav-actions">
+        <a routerLink="/auth/register" class="dw-btn dw-btn-sm dw-btn-primary">
+          &larr; Back
+        </a>
+      </div>
     </div>
   </header>
 
-  <!-- Legal Container -->
-  <main class="legal-container">
+  <main class="legal-main">
+    <div class="legal-head">
+      <h1 class="dw-page-title">{{ activeTab() === 'terms' ? 'Terms of Service' : 'Privacy Policy' }}</h1>
+      <p class="dw-page-subtitle">Updated October 28, 2026 &middot; Plain-language summary of how Watchdog protects deals.</p>
 
-    <!-- Header Banner -->
-    <div class="legal-header-banner">
-      <h1 class="legal-main-title">
-        {{ activeTab() === 'terms' ? 'Commercial Terms of Service' : 'Platform Privacy Policy' }}
-      </h1>
-      <p class="legal-subtitle">
-        Effective Date: October 28, 2026 • Bilateral Agreement & Data Protection Standards
-      </p>
-
-      <!-- Tab Switcher -->
-      <div class="dw-tabs mt-2">
-        <button
-          type="button"
-          class="dw-tab-btn"
-          [class.active]="activeTab() === 'terms'"
-          (click)="setTab('terms')"
-        >
-          Terms of Service
-        </button>
-        <button
-          type="button"
-          class="dw-tab-btn"
-          [class.active]="activeTab() === 'privacy'"
-          (click)="setTab('privacy')"
-        >
-          Privacy Policy
-        </button>
+      <div class="dw-tabs mt-3">
+        <button type="button" class="dw-tab-btn" [class.active]="activeTab() === 'terms'" (click)="setTab('terms')">Terms</button>
+        <button type="button" class="dw-tab-btn" [class.active]="activeTab() === 'privacy'" (click)="setTab('privacy')">Privacy</button>
       </div>
     </div>
 
-    <!-- CONTENT SECTION: TERMS OF SERVICE -->
     @if (activeTab() === 'terms') {
-      <article class="dw-card legal-document-card">
-        <div class="legal-section">
-          <h2>1. Introduction & Non-Custodial Neutral Protocol</h2>
+      <article class="dw-card dw-card-padded legal-doc">
+        <section class="legal-sec">
+          <h2>1. Direct payments, never escrow</h2>
           <p>
-            Welcome to <strong>Digital Watchdog</strong> ("the Platform", "we", "our"). Digital Watchdog is an independent transaction accountability ledger and bilateral agreement facilitation platform.
+            Watchdog by Univasos records signed deals, item photos, delivery proof, and transfer receipts. Watchdog does not hold, store, or move money. Every payment transfers directly between buyer and seller with 0% escrow fees.
           </p>
-          <div class="legal-highlight-box">
-            <strong>Non-Custodial Accountability Disclosure</strong>
-            <span>Digital Watchdog does not hold, store, or escrow funds. Watchdog does not check bank accounts or process payments. All payments occur directly peer-to-peer between buyer and seller. Watchdog exists solely to maintain a tamper-proof record of agreements, condition photos, inspection milestones, and mutual attestations. Bank information is strictly used during KYC identity verification to confirm real legal names.</span>
-          </div>
-        </div>
+        </section>
 
-        <div class="legal-section">
-          <h2>2. User Accounts & Verification</h2>
-          <p>
-            By creating an account, you confirm that you are an individual or authorized business representative conducting legitimate transactions.
-          </p>
+        <section class="legal-sec">
+          <h2>2. Accounts &amp; identity verification</h2>
           <ul>
-            <li><strong>Phone Verification:</strong> Buyers and sellers register and sign agreements using verified mobile phone authentication (OTP).</li>
-            <li><strong>Identity Verification:</strong> Users can complete bank identity verification to confirm their registered legal name and display a verified badge.</li>
-            <li><strong>Accurate Representation:</strong> Registering with false identity details or directing payments to unauthorized third-party accounts will result in immediate account suspension.</li>
+            <li><strong>Phone verification:</strong> Accounts register and sign deals using verified mobile phone numbers.</li>
+            <li><strong>Verified badge:</strong> Users complete a quick live face check and upload one Government ID to display a Verified badge.</li>
+            <li><strong>Honest identity:</strong> Submitting false ID documents or misrepresenting your identity results in account suspension.</li>
           </ul>
-        </div>
+        </section>
 
-        <div class="legal-section">
-          <h2>3. Bilateral Agreements & Version Locking</h2>
+        <section class="legal-sec">
+          <h2>3. Mutual sign-off</h2>
           <p>
-            Deal terms proposed within the platform become binding once digitally accepted by both parties:
+            Item descriptions, prices, condition photos, and terms lock once both parties review and sign. Any revision requires mutual sign-off to take effect.
           </p>
+        </section>
+
+        <section class="legal-sec">
+          <h2>4. Delivery, payment proof &amp; disputes</h2>
           <ul>
-            <li><strong>Agreement Locking:</strong> Digital acceptance locks the agreed item description, condition disclosures, delivery expectations, and price (Version 1.0).</li>
-            <li><strong>Terms Revisions:</strong> Either party may propose updated terms prior to completion. Submitting a revision creates a new version (e.g. Version 2.0) that requires mutual sign-off to take effect.</li>
+            <li><strong>Handover proof:</strong> Sellers upload item photos and courier or handover details.</li>
+            <li><strong>Payment receipts:</strong> Buyers upload their direct transfer reference and receipt for seller confirmation.</li>
+            <li><strong>Dispute support:</strong> If an item arrives damaged or does not match the locked photos, either side can open a resolution window using the full signed deal record.</li>
           </ul>
-        </div>
-
-        <div class="legal-section">
-          <h2>4. Handover, Delivery Proof & Inspection</h2>
-          <p>
-            Both parties agree to document fulfillment transparently:
-          </p>
-          <ul>
-            <li><strong>Delivery & Handover Proof:</strong> Sellers attach handover photos, serial numbers, or courier tracking information before or during delivery.</li>
-            <li><strong>Inspection Window:</strong> Upon delivery, the buyer is granted the agreed inspection window (default 48 hours) to verify that the item or service matches the locked agreement.</li>
-          </ul>
-        </div>
-
-        <div class="legal-section">
-          <h2>5. Direct Payment Records</h2>
-          <p>
-            When a buyer records a payment on the platform:
-          </p>
-          <ul>
-            <li>The buyer provides the transfer reference and attaches the payment receipt or screenshot.</li>
-            <li>The seller confirms receipt of funds in the Deal Room once credited.</li>
-            <li>Submitting fabricated receipts or refusing to acknowledge verified payments negatively impacts account standing.</li>
-          </ul>
-        </div>
-
-        <div class="legal-section">
-          <h2>6. Case Resolution & Enforcement</h2>
-          <p>
-            If an item arrives damaged, differs from the locked description, or a party refuses to honor the agreement:
-          </p>
-          <ul>
-            <li><strong>72-Hour Direct Cure Window:</strong> Flagging an issue opens a structured resolution window so both sides can arrange a replacement, repair, or refund directly.</li>
-            <li><strong>Watchdog Case Takeover:</strong> If the issue is not resolved within the cure window, Digital Watchdog compiles the signed agreement, timestamped photos, and payment records to assist with formal recovery and dispute enforcement.</li>
-          </ul>
-        </div>
-
-        <div class="legal-section">
-          <h2>7. Limitation of Liability</h2>
-          <p>
-            Digital Watchdog provides an evidentiary agreement ledger, identity verification workflow, and structured case resolution support. Our aggregate liability is limited to platform fees paid by the user in the preceding 12 months.
-          </p>
-        </div>
+        </section>
       </article>
     }
 
-    <!-- CONTENT SECTION: PRIVACY POLICY -->
     @if (activeTab() === 'privacy') {
-      <article class="dw-card legal-document-card">
-        <div class="legal-section">
-          <h2>1. Commitment to Data Privacy</h2>
-          <p>
-            Digital Watchdog respects your personal and commercial privacy. This Privacy Policy explains how we collect, use, and protect your data in accordance with international data protection regulations (including GDPR and NDPA standards).
-          </p>
-        </div>
-
-        <div class="legal-section">
-          <h2>2. Information We Collect</h2>
-          <p>We collect only the information needed to secure your agreements and verify counterparties:</p>
+      <article class="dw-card dw-card-padded legal-doc">
+        <section class="legal-sec">
+          <h2>1. What we collect</h2>
           <ul>
-            <li><strong>Account Information:</strong> Full name, mobile phone number, email address (optional), and encrypted password credentials.</li>
-            <li><strong>Business Details:</strong> Optional shop or company registration details provided for business verification.</li>
-            <li><strong>Bank Identity Details:</strong> Bank name and account name verified during KYC to confirm the user’s real legal identity. Watchdog does not check bank accounts or process payments.</li>
-            <li><strong>Deal Evidence:</strong> Item photos, delivery proofs, payment receipts, and agreement messages uploaded to a Deal Room.</li>
+            <li><strong>Account details:</strong> Full name, phone number, optional email, and encrypted password.</li>
+            <li><strong>Verification data:</strong> Live face check and Government ID upload used strictly to verify identity and prevent impersonation.</li>
+            <li><strong>Deal records:</strong> Item photos, delivery proofs, payment receipts, and messages saved inside your Deal Rooms.</li>
           </ul>
-        </div>
+        </section>
 
-        <div class="legal-section">
-          <h2>3. Biometric & Identity Verification Safeguards</h2>
-          <div class="legal-highlight-box">
-            <strong>Encrypted Identity Verification</strong>
-            <span>Camera liveness checks are used solely to confirm that an account holder is a real person and prevent impersonation. We never sell or share biometric data with advertisers or third-party marketers.</span>
-          </div>
-        </div>
-
-        <div class="legal-section">
-          <h2>4. How We Use Your Information</h2>
-          <p>Your information is used strictly to:</p>
-          <ul>
-            <li>Generate tamper-proof bilateral agreements between buyers and sellers.</li>
-            <li>Verify account ownership and display accurate verification badges.</li>
-            <li>Send real-time deal notifications via SMS, WhatsApp, or Telegram.</li>
-            <li>Provide certified PDF receipts and audit logs when resolving a disputed transaction.</li>
-          </ul>
-        </div>
-
-        <div class="legal-section">
-          <h2>5. Data Sharing & Confidentiality</h2>
+        <section class="legal-sec">
+          <h2>2. How we use your data</h2>
           <p>
-            We do <strong>not</strong> sell your personal or transaction data. Information is shared only with:
+            We never sell your personal or deal data. Information is used strictly to generate signed deal records, show accurate verification badges, deliver deal alerts, and provide printable receipts or summaries during disputes.
           </p>
-          <ul>
-            <li><strong>Your Deal Counterparty:</strong> The specific buyer or seller in your active deal receives access to the shared Deal Room and payment details needed to complete the transaction.</li>
-            <li><strong>Verification Infrastructure:</strong> Regulated identity and banking verification partners used to validate account ownership.</li>
-            <li><strong>Legal & Dispute Authorities:</strong> When required by law or authorized by a party during formal dispute recovery.</li>
-          </ul>
-        </div>
+        </section>
 
-        <div class="legal-section">
-          <h2>6. Security & Contact</h2>
+        <section class="legal-sec">
+          <h2>3. Security &amp; contact</h2>
           <p>
-            All data in transit is encrypted via TLS 1.3 and stored with AES-256 encryption at rest. For privacy inquiries, data export requests, or account deletion, contact our Data Protection Team at <strong class="font-mono">privacy&#64;digitalwatchdog.io</strong>.
+            All data is encrypted in transit and at rest. For privacy questions, data exports, or account deletion, email <strong class="font-mono">privacy&#64;digitalwatchdog.io</strong>.
           </p>
-        </div>
+        </section>
       </article>
     }
-
   </main>
+
 </div>

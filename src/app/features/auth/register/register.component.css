@@ -1,48 +1,239 @@
 /* ==========================================================================
-   Digital Watchdog — Registration Page (register.component.css)
+   Watchdog Auth (Register) — Exact Caku Finance Visual System
    ========================================================================== */
 
-@import '../login/login.component.css';
+.auth-shell {
+  position: relative;
+  min-height: 100dvh;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+}
 
-.reg-steps-row {
+.auth-bar {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  height: 72px;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.auth-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.auth-emblem {
+  width: 32px;
+  height: 32px;
+}
+
+.auth-wordmark {
+  font-weight: 800;
+  font-size: 1.25rem;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
+}
+
+.auth-bar-right {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-.reg-step-pill {
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--text-muted);
-}
-
-.reg-step-pill.active {
-  color: var(--text-primary);
-  font-weight: 600;
-}
-
-.justify-center {
+.auth-center {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   justify-content: center;
+  padding: 20px 16px 48px;
+  gap: 18px;
+}
+
+.auth-paper-card {
+  width: 100%;
+  max-width: 440px;
+  background: var(--bg-surface);
+  border: none;
+  border-radius: 32px;
+  padding: 36px 32px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+@media (max-width: 520px) {
+  .auth-paper-card {
+    padding: 28px 22px;
+    border-radius: 28px;
+  }
+}
+
+.auth-header {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.auth-title {
+  font-weight: 800;
+  font-size: 1.65rem;
+  line-height: 1.2;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.auth-subtitle {
+  font-size: 0.90625rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+}
+
+.phone-unified-field {
+  display: flex;
+  align-items: center;
+  height: 52px;
+  background: var(--bg-input);
+  border: 2px solid transparent;
+  border-radius: 16px;
+  overflow: hidden;
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.phone-unified-field:focus-within {
+  background: var(--bg-surface);
+  border-color: var(--border-focus);
+  box-shadow: 0 0 0 3px rgba(117, 79, 186, 0.14);
+}
+
+.phone-unified-select {
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  padding: 0 8px 0 14px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  outline: none;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.phone-unified-select option {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+.phone-unified-divider {
+  width: 1px;
+  height: 22px;
+  background: var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.phone-unified-input {
+  flex: 1;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  padding: 0 14px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  outline: none;
+  min-width: 0;
+}
+
+.password-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.pr-toggle {
+  padding-right: 60px;
+}
+
+.btn-pw-toggle {
+  position: absolute;
+  right: 12px;
+  background: transparent;
+  border: none;
+  color: var(--caku-purple-start);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  padding: 4px 6px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.link-btn {
+  background: transparent;
+  border: none;
+  color: var(--caku-purple-start);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0;
+}
+
+.auth-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.875rem;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.auth-link {
+  font-weight: 700;
+  color: var(--caku-purple-start);
+}
+
+.reg-step-note {
+  font-size: 0.78125rem;
+  font-weight: 700;
+  color: var(--caku-purple-start);
 }
 
 .consent-label {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
-  font-size: 0.75rem;
+  gap: 10px;
+  font-size: 0.84375rem;
   color: var(--text-secondary);
-  line-height: 1.45;
+  line-height: 1.5;
   cursor: pointer;
 }
 
 .consent-label input {
-  margin-top: 2px;
+  margin-top: 4px;
+  accent-color: var(--caku-purple-start);
 }
 
 .otp-box-input {
-  font-size: 1.25rem;
-  letter-spacing: 0.25em;
-  height: 44px;
+  font-size: 1.45rem;
+  letter-spacing: 0.35em;
+  height: 56px;
 }
 
 .otp-meta-row {
@@ -54,12 +245,8 @@
 .legal-copy-stack {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  font-size: 0.8125rem;
+  gap: 12px;
+  font-size: 0.875rem;
+  line-height: 1.65;
   color: var(--text-secondary);
-  line-height: 1.55;
-}
-
-.legal-copy-stack p {
-  margin: 0;
 }

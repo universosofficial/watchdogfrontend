@@ -31,6 +31,7 @@ export class DealListComponent implements OnInit {
   // Filters
   selectedStatus = signal<string>('all');
   selectedRole = signal<'all' | 'buying' | 'selling'>('all');
+  filterTrust = signal<'all' | 'verified' | 'unverified'>('all');
   searchQuery = signal<string>('');
 
   statusTabs = [
@@ -64,19 +65,33 @@ export class DealListComponent implements OnInit {
   });
 
   getDealRole(deal: Deal): 'buying' | 'selling' {
+    const currentBizId = this.authService.activeBusiness()?.id;
+    if (deal.creator_role === 'buyer' || deal.creator_role === 'seller') {
+      const isCreator = !!currentBizId && deal.creator_business_id === currentBizId;
+      const myRole = isCreator
+        ? deal.creator_role
+        : (deal.creator_role === 'buyer' ? 'seller' : 'buyer');
+      return myRole === 'seller' ? 'selling' : 'buying';
+    }
     if (this.authService.isSeller()) return 'selling';
     if (this.authService.isBuyer()) return 'buying';
-    const currentBizId = this.authService.activeBusiness()?.id;
     return deal.creator_business_id === currentBizId ? 'buying' : 'selling';
   }
 
   filteredDeals = computed(() => {
     const query = this.searchQuery().toLowerCase().trim();
     const roleFilter = this.selectedRole();
+    const trust = this.filterTrust();
     let list = this.deals();
 
     if (roleFilter !== 'all') {
       list = list.filter(d => this.getDealRole(d) === roleFilter);
+    }
+
+    if (trust === 'verified') {
+      list = list.filter(d => Boolean(d.is_counterparty_verified || d.counterparty_verified || d.is_partner_verified));
+    } else if (trust === 'unverified') {
+      list = list.filter(d => !Boolean(d.is_counterparty_verified || d.counterparty_verified || d.is_partner_verified));
     }
 
     if (!query) return list;
@@ -97,6 +112,14 @@ export class DealListComponent implements OnInit {
       } else if (!statusParam) {
         this.selectedStatus.set('all');
       }
+
+      const filterParam = params['filter'];
+      if (filterParam === 'verified' || filterParam === 'unverified') {
+        this.filterTrust.set(filterParam);
+      } else {
+        this.filterTrust.set('all');
+      }
+
       this.fetchDeals();
     });
   }
@@ -132,12 +155,18 @@ export class DealListComponent implements OnInit {
   }
 
   hasActiveFilters = computed(() => {
-    return this.selectedStatus() !== 'all' || this.selectedRole() !== 'all' || !!this.searchQuery().trim();
+    return this.selectedStatus() !== 'all' || this.selectedRole() !== 'all' || this.filterTrust() !== 'all' || !!this.searchQuery().trim();
   });
 
   resetAllFilters(): void {
     this.selectedRole.set('all');
     this.searchQuery.set('');
+    this.filterTrust.set('all');
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { status: null, filter: null },
+      queryParamsHandling: 'merge'
+    });
     this.onStatusChange('all');
   }
 

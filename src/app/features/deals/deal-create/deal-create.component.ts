@@ -1,4 +1,4 @@
-import { Component, inject, signal, computed, OnInit } from '@angular/core';
+import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -7,7 +7,6 @@ import { catchError } from 'rxjs/operators';
 import { DealService } from '../../../core/services/deal.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
-import { VerificationService } from '../../../core/services/verification.service';
 
 export interface PrePaymentPhoto {
   file: File;
@@ -27,19 +26,41 @@ export class DealCreateComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private dealService = inject(DealService);
   authService = inject(AuthService);
-  verificationService = inject(VerificationService);
   private router = inject(Router);
   private notificationService = inject(NotificationService);
 
   loading = signal(false);
   statusFeedback = signal<string>('Creating Protected Deal...');
   errorMessage = signal<string | null>(null);
-  showAdvancedOptions = signal(false);
   showDetailedFlawsAndSerial = signal(false);
-  selectedPreset = signal<'software' | 'procurement' | 'construction' | null>(null);
-  selectedInspectionWindow = signal<'24h' | '48h' | '7d'>('48h');
-  selectedArbitration = signal<'fast_track' | 'lca' | 'icc'>('fast_track');
-  selectedTranche = signal<'single' | 'two_stage' | 'three_stage'>('three_stage');
+
+  // Quick-add terms helpers (never prefilled — user taps to build terms effortlessly or types freely)
+  readonly quickTermClauses = [
+    {
+      label: 'Matches photos & condition',
+      text: 'Item or service must match the agreed description and condition photos.'
+    },
+    {
+      label: 'Inspect at handover',
+      text: 'Buyer inspects the item upon handover before confirming completion.'
+    },
+    {
+      label: 'Direct transfer (0% fee)',
+      text: 'Payment is made directly via bank transfer with the receipt uploaded to Watchdog.'
+    },
+    {
+      label: 'Refund if item differs',
+      text: 'If the delivered item differs from what was agreed, seller accepts return and refunds payment.'
+    },
+    {
+      label: 'Original box & accessories',
+      text: 'Includes original packaging and all agreed accessories.'
+    },
+    {
+      label: 'On-time delivery',
+      text: 'Seller delivers on or before the agreed delivery date.'
+    }
+  ];
 
   // Pre-Payment Condition & Photo Locking (Core USP)
   itemPhotos = signal<PrePaymentPhoto[]>([]);
@@ -76,10 +97,7 @@ export class DealCreateComponent implements OnInit {
     amount: ['', [Validators.required, Validators.min(0.01)]],
     currency: [this.authService.currentUser()?.default_currency || 'NGN', [Validators.required]],
     expected_end_date: [''],
-    terms_text: [
-      `1. ITEM & CONDITION: Seller agrees to deliver the item or service exactly as described above.\n2. HANDOVER & PHOTOS: Seller uploads delivery or dispatch photos; Buyer inspects upon handover.\n3. ACCOUNTABILITY: Both parties must confirm completion. If either side breaks the agreement, Digital Watchdog steps in with the recorded evidence.`,
-      [Validators.required]
-    ]
+    terms_text: ['', [Validators.required, Validators.minLength(10)]]
   });
 
   get f() {
@@ -88,6 +106,9 @@ export class DealCreateComponent implements OnInit {
 
   ngOnInit(): void {
     this.route.queryParams.subscribe(params => {
+      if (params['role'] === 'buyer' || params['role'] === 'seller') {
+        this.setInitiatorRole(params['role']);
+      }
       if (params['partner']) {
         const partnerName = String(params['partner']).trim();
         this.dealForm.patchValue({
@@ -96,6 +117,24 @@ export class DealCreateComponent implements OnInit {
         });
       }
     });
+  }
+
+  adjustAmount(delta: number): void {
+    const current = Number(this.dealForm.get('amount')?.value) || 0;
+    const step = this.dealForm.get('currency')?.value === 'NGN' ? 5000 : 10;
+    const next = Math.max(0, current + (delta * step));
+    this.dealForm.patchValue({ amount: next > 0 ? next : '' });
+  }
+
+  getCurrencySymbol(): string {
+    const code = this.dealForm.get('currency')?.value || 'NGN';
+    return this.currencies.find(c => c.code === code)?.symbol || '₦';
+  }
+
+  getAmountInputWidthCh(): number {
+    const raw = this.dealForm.get('amount')?.value;
+    const str = raw !== null && raw !== undefined && String(raw).length > 0 ? String(raw) : '0';
+    return Math.min(9.5, Math.max(1.4, str.length + 0.45));
   }
 
   setInitiatorRole(role: 'seller' | 'buyer'): void {
@@ -108,105 +147,33 @@ export class DealCreateComponent implements OnInit {
         error: (e) => console.warn('Could not sync persona preference:', e)
       });
     }
-
-    if (role === 'seller') {
-      this.dealForm.patchValue({
-        terms_text: `1. ITEM & CONDITION: Seller agrees to deliver the item or service exactly as described above.\n2. HANDOVER & PHOTOS: Seller uploads delivery or dispatch photos; Buyer inspects upon handover.\n3. ACCOUNTABILITY: Both parties must confirm completion. If either side breaks the agreement, Digital Watchdog steps in with the recorded evidence.`
-      });
-    } else {
-      this.dealForm.patchValue({
-        terms_text: `1. DELIVERABLES: Seller provides the agreed item or service matching the stated condition.\n2. PAYMENT & RECEIPT: Buyer pays via verified transfer and attaches payment confirmation.\n3. INSPECTION: Buyer inspects the item within the agreed inspection window before final sign-off.`
-      });
-    }
-  }
-
-  toggleAdvanced(): void {
-    this.showAdvancedOptions.update(v => !v);
   }
 
   toggleDetailedFlaws(): void {
     this.showDetailedFlawsAndSerial.update(v => !v);
   }
 
-  setInspectionWindow(val: '24h' | '48h' | '7d'): void {
-    this.selectedInspectionWindow.set(val);
-    const windowText = val === '24h' ? '24 hours' : val === '48h' ? '48 hours (standard)' : '7 calendar days';
-    this.appendOrReplaceCovenant('INSPECTION WINDOW', `Buyer shall have a mandatory inspection window of ${windowText} upon delivery notification.`);
+  isClauseSelected(clauseText: string): boolean {
+    const current = String(this.dealForm.get('terms_text')?.value || '');
+    return current.includes(clauseText);
   }
 
-  setArbitration(val: 'fast_track' | 'lca' | 'icc'): void {
-    this.selectedArbitration.set(val);
-    const tribunal = val === 'fast_track' 
-      ? 'Digital Watchdog Expedited Mediation & Automated Smart Ledger Enforcement' 
-      : val === 'lca' 
-        ? 'Lagos Court of Arbitration (LCA Rules)' 
-        : 'International Chamber of Commerce (ICC Rules)';
-    this.appendOrReplaceCovenant('ARBITRATION VENUE', `Unresolved disputes shall be submitted exclusively to ${tribunal}.`);
-  }
+  toggleQuickClause(clauseText: string): void {
+    const ctrl = this.dealForm.get('terms_text');
+    if (!ctrl) return;
+    const current = String(ctrl.value || '').trim();
+    const lines = current ? current.split('\n').map(l => l.trim()).filter(Boolean) : [];
 
-  setTranche(val: 'single' | 'two_stage' | 'three_stage'): void {
-    this.selectedTranche.set(val);
-    const schedule = val === 'single'
-      ? '100% direct payment between parties upon final verified delivery inspection.'
-      : val === 'two_stage'
-        ? '50% initial advance direct transfer; 50% upon verified delivery sign-off.'
-        : '30% direct advance; 40% intermediate verified milestone; 30% final sign-off.';
-    this.appendOrReplaceCovenant('DIRECT PAYMENT SCHEDULE', schedule);
-  }
-
-  private appendOrReplaceCovenant(title: string, content: string): void {
-    let current = this.dealForm.get('terms_text')?.value || '';
-    const regex = new RegExp(`(?:\\[|\n|^)(${title}:.*?)(?:\n|$)`, 'i');
-    const newEntry = `\n[${title}]: ${content}`;
-    if (regex.test(current)) {
-      current = current.replace(regex, `\n[${title}]: ${content}`);
+    const existingIdx = lines.findIndex(line => line.includes(clauseText));
+    if (existingIdx >= 0) {
+      lines.splice(existingIdx, 1);
     } else {
-      current = current.trim() + newEntry;
+      lines.push(`• ${clauseText}`);
     }
-    this.dealForm.patchValue({ terms_text: current });
-  }
 
-  applyTemplate(type: 'software' | 'procurement' | 'construction'): void {
-    this.selectedPreset.set(type);
-    const isSeller = this.initiatorRole() === 'seller';
-
-    if (type === 'software') {
-      this.dealForm.patchValue({
-        title: isSeller 
-          ? 'Web Application & Design Handover' 
-          : 'Freelance Website & App Milestone',
-        description: isSeller
-          ? 'Complete design and source-code delivery with 48-hour client review window.'
-          : 'Delivery of agreed project milestones and source files with review sign-off.',
-        amount: 1200,
-        currency: 'USD',
-        terms_text: `1. DELIVERABLES: Complete design files, working deployment, and source code handover.\n2. REVIEW WINDOW: Buyer has 48 hours to test and verify all features.\n3. SUPPORT: 14 days of bug-fix support included after handover.`
-      });
-    } else if (type === 'procurement') {
-      this.dealForm.patchValue({
-        title: isSeller
-          ? 'iPhone 15 Pro 256GB (Unlocked, Factory Sealed)'
-          : 'MacBook Pro 16" M3 Max (Mint Condition)',
-        description: isSeller
-          ? 'Factory unlocked, 94%+ battery health, original box and charging cable included.'
-          : 'No screen scratches, original charger included, serial number verified before dispatch.',
-        amount: 850,
-        currency: 'USD',
-        terms_text: `1. CONDITION CHECK: Seller uploads clear photos of serial number, screen condition, and packaging before dispatch.\n2. HANDOVER: Buyer inspects the item upon arrival to confirm it matches the photos.\n3. PROTECTION: Both sides sign off to complete the deal.`
-      });
-    } else {
-      this.dealForm.patchValue({
-        title: isSeller
-          ? 'Commercial Inventory & Equipment Supply'
-          : 'Wholesale Stock & Equipment Order',
-        description: isSeller
-          ? 'Batch supply of commercial equipment with dispatch manifest and delivery confirmation.'
-          : 'Staged delivery of wholesale inventory with inspection sign-off on arrival.',
-        amount: 4500,
-        currency: 'USD',
-        terms_text: `1. DISPATCH PROOF: Seller uploads packing list and dispatch photos before transit.\n2. INSPECTION: Buyer verifies quantity and condition within 48 hours of delivery.`
-      });
-    }
+    ctrl.setValue(lines.join('\n'));
+    ctrl.markAsTouched();
+    ctrl.updateValueAndValidity();
   }
 
   toggleAccessory(acc: string): void {
@@ -269,24 +236,6 @@ export class DealCreateComponent implements OnInit {
     }
 
     const val = this.dealForm.value;
-    const amount = Number(val.amount) || 0;
-
-    // Enforce Tier Limit for Sellers: Tier 1 allows up to ₦500,000 without ID!
-    if (isSeller) {
-      const tier = this.verificationService.activeTier(); // 'tier_1', 'tier_2', 'tier_3'
-      const limits: Record<string, number> = { tier_1: 500000, tier_2: 5000000, tier_3: Infinity };
-      const max = limits[tier] ?? 500000;
-
-      if (val.currency === 'NGN' && amount > max) {
-        this.verificationService.openWarningModal({
-          title: 'Deal Exceeds Account Limit',
-          message: `This deal value (₦${amount.toLocaleString()}) exceeds your current ${tier.toUpperCase()} limit (₦${max.toLocaleString()}). Complete your bank or face verification to unlock higher deal limits.`,
-          currentTier: tier,
-          requiredTier: amount > 5000000 ? 'tier_3' : 'tier_2'
-        });
-        return;
-      }
-    }
 
     this.loading.set(true);
     this.statusFeedback.set('Creating deal...');
@@ -332,7 +281,7 @@ export class DealCreateComponent implements OnInit {
         if (photosToUpload.length === 0) {
           this.loading.set(false);
           this.notificationService.showSuccess(`Deal created! Share the link with the ${recipient.toLowerCase()}. Ref: ${created.reference_no}`);
-          this.router.navigate(['/deals', created.id]);
+          this.router.navigate(['/deals', created.id], { queryParams: { share: 'true' } });
           return;
         }
 
@@ -357,11 +306,11 @@ export class DealCreateComponent implements OnInit {
             this.notificationService.showSuccess(
               `Deal created with ${photosToUpload.length} locked photos & dispatched to ${recipient}! Ref: ${created.reference_no}`
             );
-            this.router.navigate(['/deals', created.id]);
+            this.router.navigate(['/deals', created.id], { queryParams: { share: 'true' } });
           },
           error: () => {
             this.loading.set(false);
-            this.router.navigate(['/deals', created.id]);
+            this.router.navigate(['/deals', created.id], { queryParams: { share: 'true' } });
           }
         });
       },

@@ -28,7 +28,7 @@ export class VerificationComponent implements OnInit, OnDestroy {
 
   private querySub?: Subscription;
 
-  // Active Tab: 1 = Biometric Face Verification, 2 = Bank Settlement Anchor
+  // Active Tab: 1 = Biometric Face Verification, 2 = Government ID Upload
   currentStep = computed(() => this.verificationService.activeStep());
 
   // WebRTC Biometric Liveness State
@@ -48,6 +48,165 @@ export class VerificationComponent implements OnInit, OnDestroy {
   isBiometricVerified = computed(() => {
     return this.verificationService.isBiometricVerified() || this.livenessPassed();
   });
+
+  // Sovereign Government ID State
+  idTypes = [
+    { value: 'nin', label: 'National ID / NIN Slip', placeholder: 'Enter 11-digit National ID Number (NIN)', hint: 'Official 11-digit NIN issued by NIMC' },
+    { value: 'drivers_license', label: "Driver's License", placeholder: 'Enter Driver\'s License Number (e.g. AAA00000AA00)', hint: 'Federal Road Safety Corps issued license' },
+    { value: 'voters_card', label: "Voter's Card (INEC PVC)", placeholder: 'Enter 19-character Voter Identification Number (VIN)', hint: 'Independent National Electoral Commission PVC' },
+    { value: 'passport', label: 'International Passport', placeholder: 'Enter Passport Number (e.g. A01234567)', hint: 'Standard Nigerian Immigration Passport' }
+  ];
+
+  selectedIdType = signal<'nin' | 'drivers_license' | 'voters_card' | 'passport'>('nin');
+  idNumber = signal<string>('');
+  idDocumentPreview = signal<string | null>(null);
+  idDocumentFile = signal<File | null>(null);
+  idUploading = signal<boolean>(false);
+  idVerificationError = signal<string | null>(null);
+  isEditingId = signal<boolean>(false);
+
+  isIdVerified = computed(() => {
+    return this.verificationService.isIdVerified();
+  });
+
+  currentIdTypeMeta = computed(() => {
+    const type = this.selectedIdType();
+    return this.idTypes.find(t => t.value === type) || this.idTypes[0];
+  });
+
+  verifiedIdDetails = computed(() => {
+    const s = this.verificationService.status();
+    const user = (s?.user || this.authService.currentUser()) as any;
+    const biz = (s?.business || this.authService.activeBusiness()) as any;
+    const isVer = user?.id_status === 'verified' || biz?.id_status === 'verified';
+    if (!isVer) return null;
+    const rawType = user?.id_type || biz?.id_type || 'nin';
+    const rawNumber = user?.id_number || biz?.id_number || '';
+    const matchType = this.idTypes.find(t => t.value === rawType);
+    return {
+      type: rawType,
+      typeLabel: matchType ? matchType.label : (rawType.toUpperCase()),
+      maskedNumber: rawNumber.length > 5 
+        ? `${rawNumber.slice(0, 3)}••••${rawNumber.slice(-3)}` 
+        : (rawNumber || 'Verified Sovereign ID'),
+      verifiedAt: user?.id_verified_at || biz?.id_verified_at,
+      documentUrl: user?.id_document_url || biz?.id_document_url
+    };
+  });
+
+  selectIdType(type: string | 'nin' | 'drivers_license' | 'voters_card' | 'passport'): void {
+    this.selectedIdType.set(type as any);
+    this.idVerificationError.set(null);
+  }
+
+  onIdFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (!input.files || input.files.length === 0) return;
+    const file = input.files[0];
+
+    if (file.size > 5 * 1024 * 1024) {
+      this.notificationService.showError('ID Document image must be under 5MB.');
+      return;
+    }
+
+    this.idDocumentFile.set(file);
+    this.idVerificationError.set(null);
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      this.idDocumentPreview.set(reader.result as string);
+      this.notificationService.showSuccess('Document attached. Ready to verify.');
+    };
+    reader.readAsDataURL(file);
+  }
+
+  clearIdDocument(): void {
+    this.idDocumentPreview.set(null);
+    this.idDocumentFile.set(null);
+  }
+
+  fillTestId(): void {
+    const type = this.selectedIdType();
+    if (type === 'nin') {
+      this.idNumber.set('12345678901');
+    } else if (type === 'drivers_license') {
+      this.idNumber.set('ABC123456789');
+    } else if (type === 'voters_card') {
+      this.idNumber.set('90F1A12345678901234');
+    } else {
+      this.idNumber.set('A12345678');
+    }
+    // Also set simulated document preview
+    const canvas = document.createElement('canvas');
+    canvas.width = 400;
+    canvas.height = 250;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(0, 0, 400, 250);
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = 'bold 16px sans-serif';
+      ctx.fillText('SOVEREIGN GOVERNMENT ID', 20, 40);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '12px sans-serif';
+      ctx.fillText(`TYPE: ${type.toUpperCase()}`, 20, 80);
+      ctx.fillText(`NUMBER: ${this.idNumber()}`, 20, 110);
+    }
+    this.idDocumentPreview.set(canvas.toDataURL('image/jpeg', 0.8));
+    this.notificationService.showInfo('Filled test ID credentials.');
+  }
+
+  startEditingId(): void {
+    this.isEditingId.set(true);
+  }
+
+  cancelEditingId(): void {
+    this.isEditingId.set(false);
+    this.idVerificationError.set(null);
+  }
+
+  submitGovernmentId(): void {
+    const num = this.idNumber().trim();
+    const type = this.selectedIdType();
+
+    if (!num) {
+      this.idVerificationError.set('Please enter your Government ID number.');
+      return;
+    }
+
+    if (type === 'nin' && !/^\d{11}$/.test(num)) {
+      this.idVerificationError.set('NIN must be exactly 11 numeric digits.');
+      return;
+    }
+
+    if (!this.idDocumentFile() && !this.idDocumentPreview()) {
+      this.idVerificationError.set('Please attach a clear photo or PDF scan of your official Government ID.');
+      return;
+    }
+
+    this.idUploading.set(true);
+    this.idVerificationError.set(null);
+
+    this.verificationService.uploadGovernmentId({
+      id_type: type,
+      id_number: num,
+      file: this.idDocumentFile(),
+      id_document_url: this.idDocumentFile() ? undefined : (this.idDocumentPreview() || undefined)
+    }).subscribe({
+      next: () => {
+        this.idUploading.set(false);
+        this.isEditingId.set(false);
+        this.loadTrustRadar();
+        this.authService.getMe().subscribe({ error: () => {} });
+        this.verificationService.fetchStatus().subscribe({ error: () => {} });
+      },
+      error: (err) => {
+        this.idUploading.set(false);
+        const errorMsg = err.error?.error?.message || err.message || 'Government ID verification failed';
+        this.idVerificationError.set(errorMsg);
+      }
+    });
+  }
 
   // Bank Identity Anchor (NUBAN) State
   supportedBanks = signal<Array<{ name: string; code: string; slug?: string }>>([]);
@@ -353,9 +512,9 @@ export class VerificationComponent implements OnInit, OnDestroy {
         this.authService.getMe().subscribe({ error: () => {} });
         this.verificationService.fetchStatus().subscribe({ error: () => {} });
 
-        // Auto-navigate to step 2 after brief celebration if bank is not yet verified
+        // Auto-navigate to step 2 after brief celebration if Government ID is not yet verified
         setTimeout(() => {
-          if (this.currentStep() === 1 && !this.isBankVerified()) {
+          if (this.currentStep() === 1 && !this.isIdVerified()) {
             this.setStep(2);
           }
         }, 1800);

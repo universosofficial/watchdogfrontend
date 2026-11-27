@@ -1,4 +1,4 @@
-import { Component, inject, signal, HostListener, OnInit } from '@angular/core';
+import { Component, inject, signal, computed, HostListener, OnInit } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet, NavigationEnd } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -7,9 +7,30 @@ import { NotificationService } from '../core/services/notification.service';
 import { ThemeService } from '../core/services/theme.service';
 import { VerificationService } from '../core/services/verification.service';
 import { DealService } from '../core/services/deal.service';
+import { Deal } from '../core/models/deal.model';
 import { TierWarningModalComponent } from '../shared/components/tier-warning-modal/tier-warning-modal.component';
 import { environment } from '../../environments/environment';
 import { filter } from 'rxjs';
+
+interface ActivityAlert {
+  id: string;
+  dealId: string;
+  title: string;
+  subtitle: string;
+  ref: string;
+  time: string;
+  type: 'success' | 'warning' | 'danger' | 'info';
+}
+
+interface PaletteAction {
+  id: string;
+  title: string;
+  subtitle: string;
+  keywords: string;
+  icon: 'plus' | 'dashboard' | 'deals' | 'shield' | 'user' | 'settings' | 'theme';
+}
+
+const READ_NOTIFS_STORAGE_KEY = 'dw_read_notification_ids';
 
 @Component({
   selector: 'app-main-layout',
@@ -33,6 +54,7 @@ export class MainLayoutComponent implements OnInit {
   dealService = inject(DealService);
   private router = inject(Router);
   readonly websiteUrl = environment.websiteUrl;
+  readonly isProduction = environment.production;
 
   sidebarCollapsed = signal(false);
   mobileMenuOpen = signal(false);
@@ -42,6 +64,93 @@ export class MainLayoutComponent implements OnInit {
   devToolsOpen = signal(false);
   dealsCount = signal(0);
   currentUrl = signal('/dashboard');
+
+  isDashboardRoute = computed(() => {
+    const clean = this.currentUrl().split('?')[0].split('#')[0];
+    return clean === '/' || clean === '/dashboard';
+  });
+
+  // Interactive Command Palette Search State
+  commandSearch = signal('');
+  cachedDeals = signal<Deal[]>([]);
+
+  private readonly baseCommands: PaletteAction[] = [
+    { id: 'new-deal', title: 'Start New Deal', subtitle: 'Create a new buyer/seller protected agreement', keywords: 'create new deal agreement contract', icon: 'plus' },
+    { id: 'dashboard', title: 'Go to Overview', subtitle: 'View signed volume, alerts, and recent deals', keywords: 'dashboard overview home summary', icon: 'dashboard' },
+    { id: 'deals', title: 'Browse All Deals', subtitle: 'Filter and search your complete deals ledger', keywords: 'deals ledger table list all', icon: 'deals' },
+    { id: 'profile', title: 'My Profile', subtitle: 'Personal contact details and verification status', keywords: 'profile account avatar name phone', icon: 'user' },
+    { id: 'settings', title: 'Account Settings', subtitle: 'Team members, password, messaging alerts, API', keywords: 'settings password team api webhooks', icon: 'settings' }
+  ];
+
+  filteredCommands = computed(() => {
+    const q = this.commandSearch().trim().toLowerCase();
+    if (!q) return this.baseCommands;
+    return this.baseCommands.filter(
+      cmd =>
+        cmd.title.toLowerCase().includes(q) ||
+        cmd.subtitle.toLowerCase().includes(q) ||
+        cmd.keywords.includes(q)
+    );
+  });
+
+  filteredPaletteDeals = computed(() => {
+    const q = this.commandSearch().trim().toLowerCase();
+    if (!q) return [];
+    return this.cachedDeals()
+      .filter(d =>
+        (d.title || '').toLowerCase().includes(q) ||
+        (d.reference_no || '').toLowerCase().includes(q) ||
+        (d.counterparty_business_name || '').toLowerCase().includes(q) ||
+        (d.creator_business_name || '').toLowerCase().includes(q)
+      )
+      .slice(0, 5);
+  });
+
+  // Notification Center with Persistent Read/Unread State
+  recentNotifications = signal<ActivityAlert[]>([]);
+  readNotificationIds = signal<Set<string>>(this.loadReadIds());
+
+  unreadCount = computed(() => {
+    const read = this.readNotificationIds();
+    return this.recentNotifications().filter(n => !read.has(n.id)).length;
+  });
+
+  private loadReadIds(): Set<string> {
+    if (typeof window === 'undefined') return new Set();
+    try {
+      const raw = localStorage.getItem(READ_NOTIFS_STORAGE_KEY);
+      return raw ? new Set(JSON.parse(raw)) : new Set();
+    } catch {
+      return new Set();
+    }
+  }
+
+  private persistReadIds(set: Set<string>): void {
+    if (typeof window === 'undefined') return;
+    try {
+      localStorage.setItem(READ_NOTIFS_STORAGE_KEY, JSON.stringify(Array.from(set).slice(-100)));
+    } catch {}
+  }
+
+  isNotificationRead(id: string): boolean {
+    return this.readNotificationIds().has(id);
+  }
+
+  markNotificationRead(id: string): void {
+    const next = new Set(this.readNotificationIds());
+    next.add(id);
+    this.readNotificationIds.set(next);
+    this.persistReadIds(next);
+  }
+
+  markAllNotificationsRead(): void {
+    const next = new Set(this.readNotificationIds());
+    for (const n of this.recentNotifications()) {
+      next.add(n.id);
+    }
+    this.readNotificationIds.set(next);
+    this.persistReadIds(next);
+  }
 
   toggleDevTools(): void {
     this.devToolsOpen.update(v => !v);
@@ -56,8 +165,6 @@ export class MainLayoutComponent implements OnInit {
       });
     }
   }
-
-  recentNotifications = signal<Array<{ id: string; title: string; ref: string; time: string; icon: string; type: string }>>([]);
 
   ngOnInit(): void {
     this.currentUrl.set(this.router.url);
@@ -78,23 +185,74 @@ export class MainLayoutComponent implements OnInit {
           this.dealsCount.set(summary.metrics.active_deals);
         }
       },
-      error: () => {
-        // Fallback default
-      }
+      error: () => {}
     });
 
-    this.dealService.listDeals({ limit: 4 }).subscribe({
+    this.dealService.listDeals({ limit: 30 }).subscribe({
       next: (res) => {
         const list = res.deals || [];
-        const notifs = list.map(d => ({
-          id: d.id,
-          title: d.status === 'active' ? 'Active Protected Deal' : (d.status === 'draft' ? 'Awaiting Partner Signature' : 'Deal Completed'),
-          ref: `REF: ${d.reference_no}`,
-          time: d.created_at ? new Date(d.created_at).toLocaleDateString() : 'Recent',
-          icon: d.status === 'active' ? '⚡' : (d.status === 'draft' ? '📨' : '✓'),
-          type: d.status === 'active' ? 'success' : 'info'
-        }));
-        this.recentNotifications.set(notifs);
+        this.cachedDeals.set(list);
+
+        const alerts: ActivityAlert[] = [];
+        for (const d of list.slice(0, 8)) {
+          const isPartnerVerified = Boolean(d.is_counterparty_verified || d.counterparty_verified || d.is_partner_verified);
+          const timeStr = d.updated_at || d.created_at
+            ? new Date(d.updated_at || d.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+            : 'Recent';
+
+          if (d.status === 'disputed') {
+            alerts.push({
+              id: `dispute-${d.id}-${d.updated_at || ''}`,
+              dealId: d.id,
+              title: 'Dispute Resolution Active',
+              subtitle: d.title,
+              ref: d.reference_no,
+              time: timeStr,
+              type: 'danger'
+            });
+          } else if ((d.status === 'draft' || d.status === 'awaiting_acceptance') && !isPartnerVerified) {
+            alerts.push({
+              id: `unverified-${d.id}-${d.status}`,
+              dealId: d.id,
+              title: 'Counterparty Unverified & Pending',
+              subtitle: d.title,
+              ref: d.reference_no,
+              time: timeStr,
+              type: 'warning'
+            });
+          } else if (d.status === 'draft' || d.status === 'awaiting_acceptance') {
+            alerts.push({
+              id: `pending-${d.id}`,
+              dealId: d.id,
+              title: 'Awaiting Mutual Signature',
+              subtitle: d.title,
+              ref: d.reference_no,
+              time: timeStr,
+              type: 'info'
+            });
+          } else if (d.status === 'active') {
+            alerts.push({
+              id: `active-${d.id}-${isPartnerVerified ? 'v' : 'u'}`,
+              dealId: d.id,
+              title: isPartnerVerified ? 'Verified Deal In Progress' : 'In Progress — Partner Unverified',
+              subtitle: d.title,
+              ref: d.reference_no,
+              time: timeStr,
+              type: isPartnerVerified ? 'success' : 'warning'
+            });
+          } else if (d.status === 'completed') {
+            alerts.push({
+              id: `completed-${d.id}`,
+              dealId: d.id,
+              title: 'Agreement Completed & Sealed',
+              subtitle: d.title,
+              ref: d.reference_no,
+              time: timeStr,
+              type: 'success'
+            });
+          }
+        }
+        this.recentNotifications.set(alerts.slice(0, 6));
       },
       error: () => {}
     });
@@ -108,7 +266,11 @@ export class MainLayoutComponent implements OnInit {
     // Cmd+K or Ctrl+K -> Command Palette
     if ((event.metaKey || event.ctrlKey) && (event.key === 'k' || event.key === 'K')) {
       event.preventDefault();
-      this.showCommandPalette.update(v => !v);
+      if (this.showCommandPalette()) {
+        this.closeCommandPalette();
+      } else {
+        this.openCommandPalette();
+      }
       return;
     }
 
@@ -121,7 +283,7 @@ export class MainLayoutComponent implements OnInit {
 
     // Escape -> Close Command Palette & Menus
     if (event.key === 'Escape') {
-      this.showCommandPalette.set(false);
+      this.closeCommandPalette();
       this.userMenuOpen.set(false);
       this.notificationsOpen.set(false);
       this.mobileMenuOpen.set(false);
@@ -130,10 +292,7 @@ export class MainLayoutComponent implements OnInit {
 
     // Single-key shortcuts when NOT inside an input:
     if (!isInput && !event.metaKey && !event.ctrlKey && !event.altKey) {
-      if (event.key === 't' || event.key === 'T') {
-        event.preventDefault();
-        this.themeService.toggleTheme();
-      } else if (event.key === 'n' || event.key === 'N') {
+      if (event.key === 'n' || event.key === 'N') {
         event.preventDefault();
         this.navigateToNewDeal();
       }
@@ -150,10 +309,6 @@ export class MainLayoutComponent implements OnInit {
 
   closeMobileMenu(): void {
     this.mobileMenuOpen.set(false);
-  }
-
-  toggleTheme(): void {
-    this.themeService.toggleTheme();
   }
 
   toggleUserMenu(): void {
@@ -184,7 +339,7 @@ export class MainLayoutComponent implements OnInit {
     if (url.includes('/deals/new')) return 'New Deal';
     if (url.includes('/deals/')) return 'Deal Room';
     if (url.includes('/deals')) return 'All Deals';
-    if (url.includes('/verification')) return 'Verification';
+    if (url.includes('/profile')) return 'Profile';
     if (url.includes('/settings')) return 'Settings';
     return 'Overview';
   }
@@ -204,27 +359,59 @@ export class MainLayoutComponent implements OnInit {
   }
 
   openCommandPalette(): void {
+    this.commandSearch.set('');
     this.showCommandPalette.set(true);
   }
 
   closeCommandPalette(): void {
     this.showCommandPalette.set(false);
+    this.commandSearch.set('');
+  }
+
+  onPaletteEnter(): void {
+    const deals = this.filteredPaletteDeals();
+    if (deals.length > 0) {
+      this.openDealFromPalette(deals[0].id);
+      return;
+    }
+    const cmds = this.filteredCommands();
+    if (cmds.length > 0) {
+      this.runCommand(cmds[0].id);
+    }
+  }
+
+  openDealFromPalette(dealId: string): void {
+    this.closeCommandPalette();
+    this.router.navigate(['/deals', dealId]);
   }
 
   runCommand(action: string): void {
     this.closeCommandPalette();
-    if (action === 'new-deal') {
-      this.navigateToNewDeal();
-    } else if (action === 'attach-proof') {
-      this.router.navigate(['/dashboard'], { queryParams: { action: 'waybill' } });
-    } else if (action === 'log-transfer') {
-      this.router.navigate(['/dashboard'], { queryParams: { action: 'payment' } });
-    } else if (action === 'report-issue') {
-      this.router.navigate(['/dashboard'], { queryParams: { action: 'dispute' } });
-    } else if (action === 'toggle-theme') {
-      this.themeService.toggleTheme();
-    } else if (action === 'settings') {
-      this.router.navigate(['/settings']);
+    switch (action) {
+      case 'new-deal':
+        this.navigateToNewDeal();
+        break;
+      case 'dashboard':
+        this.router.navigate(['/dashboard']);
+        break;
+      case 'deals':
+        this.router.navigate(['/deals']);
+        break;
+      case 'profile':
+        this.router.navigate(['/profile']);
+        break;
+      case 'settings':
+        this.router.navigate(['/settings']);
+        break;
+      case 'attach-proof':
+        this.router.navigate(['/dashboard'], { queryParams: { action: 'waybill' } });
+        break;
+      case 'log-transfer':
+        this.router.navigate(['/dashboard'], { queryParams: { action: 'payment' } });
+        break;
+      case 'report-issue':
+        this.router.navigate(['/dashboard'], { queryParams: { action: 'dispute' } });
+        break;
     }
   }
 

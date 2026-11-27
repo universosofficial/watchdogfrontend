@@ -1,34 +1,14 @@
-<div class="dw-page-shell">
+<div class="dw-page-shell dw-narrow caku-transfer-shell">
 
-  <!-- 1. Header with Clean Role Switcher -->
-  <header class="create-header">
-    <div class="create-header-left">
-      <a routerLink="/deals" class="back-link">&larr; Back to Deals</a>
-      <h1 class="dw-page-title">Create Deal</h1>
-      <p class="dw-page-subtitle">
-        Agree on item details and photos before payment changes hands.
-      </p>
-    </div>
-
-    <!-- Sleek Segmented Role Pill Toggle (Apple/Linear standard) -->
-    <div class="role-segmented-pill" role="radiogroup" aria-label="Your Role">
-      <button
-        type="button"
-        class="role-segment-btn"
-        [class.active]="initiatorRole() === 'seller'"
-        (click)="setInitiatorRole('seller')"
-      >
-        I am Selling
-      </button>
-      <button
-        type="button"
-        class="role-segment-btn"
-        [class.active]="initiatorRole() === 'buyer'"
-        (click)="setInitiatorRole('buyer')"
-      >
-        I am Buying
-      </button>
-    </div>
+  <!-- Exact Caku Frame 2/3 Top Header -->
+  <header class="caku-page-top">
+    <a routerLink="/deals" class="caku-back-btn" aria-label="Back to deals">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="19" y1="12" x2="5" y2="12" /><polyline points="12 19 5 12 12 5" />
+      </svg>
+    </a>
+    <h1 class="caku-top-title">New Deal</h1>
+    <div style="width:40px;"></div>
   </header>
 
   @if (errorMessage()) {
@@ -37,400 +17,231 @@
     </div>
   }
 
-  <!-- 2. Split Form + Live Certificate Preview -->
-  <div class="create-split-grid">
+  <form [formGroup]="dealForm" (ngSubmit)="onSubmit()" novalidate class="caku-create-stack">
 
-    <!-- Left Column: Focused Deal Form -->
-    <form [formGroup]="dealForm" (ngSubmit)="onSubmit()" novalidate class="dw-card dw-card-padded create-form-card">
-
-      <!-- STEP 1: The Item & Agreed Price -->
-      <section class="form-step-block">
-        <div class="step-badge-row">
-          <span class="step-num-pill">1</span>
-          <h2 class="step-title">Item or Service Details</h2>
-        </div>
-
-        <div class="dw-form-group">
-          <label class="dw-label" for="deal-title">Item or Service Title *</label>
-          <input
-            type="text"
-            id="deal-title"
-            class="dw-input"
-            formControlName="title"
-            placeholder="e.g. iPhone 15 Pro 256GB, Web Design, etc."
-          />
-          @if (f['title'].touched && f['title'].invalid) {
-            <span class="dw-field-error">Please enter a clear title (at least 3 characters).</span>
+    <!-- Exact Caku Frame 3 Frosted-Lavender Amount Card with – / + Circular Steppers -->
+    <section class="caku-amount-card" aria-label="Agreed Deal Amount">
+      <div class="amount-head-row">
+        <span class="amount-lbl">Amount</span>
+        <select id="deal-currency" class="amount-currency-chip" formControlName="currency" aria-label="Currency">
+          @for (c of currencies; track c.code) {
+            <option [value]="c.code">{{ c.code }} ({{ c.symbol }})</option>
           }
+        </select>
+      </div>
+
+      <div class="amount-stepper-row">
+        <button type="button" class="amount-step-circle" (click)="adjustAmount(-1)" aria-label="Decrease amount">&minus;</button>
+
+        <label class="amount-center-input" for="deal-amount">
+          <span class="amount-symbol">{{ getCurrencySymbol() }}</span>
+          <input
+            type="number"
+            id="deal-amount"
+            class="amount-big-input"
+            formControlName="amount"
+            placeholder="0"
+            min="1"
+            step="any"
+            [style.width.ch]="getAmountInputWidthCh()"
+          />
+        </label>
+
+        <button type="button" class="amount-step-circle" (click)="adjustAmount(1)" aria-label="Increase amount">+</button>
+      </div>
+
+      @if (f['amount'].touched && f['amount'].invalid) {
+        <span class="dw-field-error text-center">Enter an agreed price greater than 0.</span>
+      }
+    </section>
+
+    <!-- Exact Caku Frame 3 White Details Card -->
+    <section class="dw-card dw-card-padded caku-details-card">
+
+      <!-- Role Pill Toggle -->
+      <div class="role-row">
+        <span class="caku-card-section-title">Deal details</span>
+        <div class="dw-tabs" role="radiogroup" aria-label="Your Role">
+          <button type="button" class="dw-tab-btn" [class.active]="initiatorRole() === 'seller'" (click)="setInitiatorRole('seller')">
+            Selling
+          </button>
+          <button type="button" class="dw-tab-btn" [class.active]="initiatorRole() === 'buyer'" (click)="setInitiatorRole('buyer')">
+            Buying
+          </button>
         </div>
+      </div>
 
-        <div class="form-row-2">
-          <div class="dw-form-group">
-            <label class="dw-label" for="deal-currency">Currency *</label>
-            <select id="deal-currency" class="dw-select font-mono" formControlName="currency">
-              @for (c of currencies; track c.code) {
-                <option [value]="c.code">{{ c.code }} ({{ c.symbol }}) &mdash; {{ c.name }}</option>
-              }
-            </select>
-          </div>
+      <div class="dw-form-group">
+        <label class="dw-label" for="deal-title">Item or service *</label>
+        <input
+          type="text"
+          id="deal-title"
+          class="dw-input"
+          formControlName="title"
+          placeholder="e.g. iPhone 15 Pro 256GB or Website Redesign"
+        />
+        @if (f['title'].touched && f['title'].invalid) {
+          <span class="dw-field-error">Enter a clear title (at least 3 characters).</span>
+        }
+      </div>
 
-          <div class="dw-form-group">
-            <label class="dw-label" for="deal-amount">Agreed Total Price *</label>
-            <input
-              type="number"
-              id="deal-amount"
-              class="dw-input font-mono"
-              formControlName="amount"
-              placeholder="e.g. 85000"
-              min="1"
-              step="any"
-            />
-            @if (f['amount'].touched && f['amount'].invalid) {
-              <span class="dw-field-error">Please enter a valid price greater than 0.</span>
-            }
-          </div>
-        </div>
+      <div class="dw-form-group">
+        <label class="dw-label" for="partner-phone">
+          {{ initiatorRole() === 'seller' ? "Buyer's phone *" : "Seller's phone *" }}
+        </label>
+        <input
+          type="tel"
+          id="partner-phone"
+          class="dw-input font-mono"
+          formControlName="counterparty_phone"
+          placeholder="e.g. 08012345678 or +1 555 234 5678"
+        />
+        @if (f['counterparty_phone'].touched && f['counterparty_phone'].invalid) {
+          <span class="dw-field-error">Enter a valid phone number.</span>
+        }
+      </div>
 
+      <div class="form-row-2">
         <div class="dw-form-group">
-          <label class="dw-label" for="deal-desc">Description (Optional)</label>
+          <label class="dw-label" for="deal-desc">Add note (optional)</label>
           <input
             type="text"
             id="deal-desc"
             class="dw-input"
             formControlName="description"
-            placeholder="e.g. Pristine condition, original box included, tested and working"
+            placeholder="Condition, box included, etc."
           />
         </div>
-      </section>
 
-      <hr class="form-divider" />
-
-      @if (initiatorRole() === 'seller') {
-        <!-- STEP 2: Item Photos (Sellers Only) -->
-        <section class="form-step-block">
-          <div class="step-badge-row">
-            <span class="step-num-pill">2</span>
-            <div class="step-title-group">
-              <h2 class="step-title">Item Photos</h2>
-            </div>
-          </div>
-          <p class="step-desc">
-            Upload photos so both parties agree on the item's condition before payment.
-          </p>
-
-          <!-- Photo Upload Dropzone / Gallery -->
-          <div class="photos-upload-container">
-            @if (itemPhotos().length > 0) {
-              <div class="photo-thumbnails-grid">
-                @for (photo of itemPhotos(); track photo.name; let idx = $index) {
-                  <div class="photo-thumb-card">
-                    <img [src]="photo.previewUrl" [alt]="photo.name" class="photo-thumb-img" />
-                    <button
-                      type="button"
-                      class="photo-thumb-remove"
-                      (click)="removePhoto(idx)"
-                      title="Remove photo"
-                      aria-label="Remove photo"
-                    >
-                      &times;
-                    </button>
-                    <span class="photo-thumb-badge">Photo #{{ idx + 1 }}</span>
-                  </div>
-                }
-                @if (itemPhotos().length < 8) {
-                  <label class="photo-add-card" for="item-photos-input">
-                    <span class="photo-add-icon">+</span>
-                    <span class="photo-add-text">Add More</span>
-                  </label>
-                }
-              </div>
-            } @else {
-              <label class="photo-dropzone" for="item-photos-input">
-                <div class="dropzone-icon-box">📸</div>
-                <div class="dropzone-text-group">
-                  <strong>Upload photos (up to 8)</strong>
-                  <span>Take clear photos of the item from different angles.</span>
-                </div>
-                <span class="dw-btn dw-btn-sm dw-btn-secondary">Upload Photos</span>
-              </label>
-            }
-
-            <input
-              type="file"
-              id="item-photos-input"
-              class="sr-only"
-              accept="image/*"
-              multiple
-              (change)="onPhotosSelected($event)"
-            />
-          </div>
-
-          <!-- Progressive Disclosure: Serial Number, IMEI & Flaws -->
-          <div class="progressive-disclosure-wrap">
-            <button
-              type="button"
-              class="progressive-toggle-btn"
-              (click)="toggleDetailedFlaws()"
-            >
-              <span>{{ showDetailedFlawsAndSerial() ? '− Hide Details' : '+ Add Serial Number or Flaws (Optional)' }}</span>
-            </button>
-
-            @if (showDetailedFlawsAndSerial() || serialNumber() || disclosedFlaws() || selectedAccessories().length > 0) {
-              <div class="progressive-box dw-reveal-scale">
-                <div class="dw-form-group">
-                  <label class="dw-label" for="deal-serial">Serial / IMEI / Model Number</label>
-                  <input
-                    type="text"
-                    id="deal-serial"
-                    class="dw-input font-mono"
-                    [value]="serialNumber()"
-                    (input)="serialNumber.set($any($event.target).value)"
-                    placeholder="e.g. Serial: F17LK0..., IMEI: 354928110928371, or Model No."
-                  />
-                  <span class="dw-field-hint">Helps confirm the exact item at delivery.</span>
-                </div>
-
-                <div class="dw-form-group">
-                  <label class="dw-label" for="deal-flaws">Any Known Scratches or Flaws</label>
-                  <input
-                    type="text"
-                    id="deal-flaws"
-                    class="dw-input"
-                    [value]="disclosedFlaws()"
-                    (input)="disclosedFlaws.set($any($event.target).value)"
-                    placeholder="e.g. Minor hairline scratch on corner; battery health 92%"
-                  />
-                  <span class="dw-field-hint">Noting flaws upfront prevents misunderstandings later.</span>
-                </div>
-
-                <div class="dw-form-group">
-                  <label class="dw-label">Included Accessories</label>
-                  <div class="accessory-chips-grid">
-                    @for (acc of availableAccessories; track acc) {
-                      <button
-                        type="button"
-                        class="accessory-chip"
-                        [class.selected]="selectedAccessories().includes(acc)"
-                        (click)="toggleAccessory(acc)"
-                      >
-                        <span class="chip-check">{{ selectedAccessories().includes(acc) ? '✓' : '+' }}</span>
-                        <span>{{ acc }}</span>
-                      </button>
-                    }
-                  </div>
-                </div>
-              </div>
-            }
-          </div>
-        </section>
-
-        <hr class="form-divider" />
-      } @else {
-        <!-- Note for Buyer: Seller will provide photos -->
-        <div class="buyer-photos-info-callout">
-          <div class="bpi-icon">📸</div>
-          <div class="bpi-text">
-            <strong>Photos will be provided by the seller</strong>
-            <span>As a buyer, you don't need to upload photos. The seller will upload photos of the item so you can review its condition before payment.</span>
-          </div>
+        <div class="dw-form-group">
+          <label class="dw-label" for="deal-date">Delivery date (optional)</label>
+          <input
+            type="date"
+            id="deal-date"
+            class="dw-input"
+            formControlName="expected_end_date"
+          />
         </div>
-
-        <hr class="form-divider" />
-      }
-
-      <!-- STEP: Trading Partner -->
-      <section class="form-step-block">
-        <div class="step-badge-row">
-          <span class="step-num-pill">{{ initiatorRole() === 'seller' ? '3' : '2' }}</span>
-          <h2 class="step-title">{{ initiatorRole() === 'seller' ? "Buyer's Contact" : "Seller's Contact" }}</h2>
-        </div>
-
-        <div class="form-row-2">
-          <div class="dw-form-group">
-            <label class="dw-label" for="partner-phone">
-              <span>{{ initiatorRole() === 'seller' ? "Buyer's Phone" : "Seller's Phone" }} *</span>
-            </label>
-            <input
-              type="tel"
-              id="partner-phone"
-              class="dw-input font-mono"
-              formControlName="counterparty_phone"
-              placeholder="e.g. +1 555 234 5678 or 08012345678"
-            />
-            @if (f['counterparty_phone'].touched && f['counterparty_phone'].invalid) {
-              <span class="dw-field-error">Please enter a valid phone number.</span>
-            }
-          </div>
-
-          <div class="dw-form-group">
-            <label class="dw-label" for="deal-date">Expected Delivery Date (Optional)</label>
-            <input
-              type="date"
-              id="deal-date"
-              class="dw-input font-mono"
-              formControlName="expected_end_date"
-            />
-          </div>
-        </div>
-
-        <!-- Intelligent Protection Defaults Card -->
-        <div class="smart-protection-card">
-          <div class="sp-left">
-            <span class="sp-shield">🛡️</span>
-            <div>
-              <strong>Default Terms</strong>
-              <span>48-hour inspection &bull; Direct payment between buyer and seller</span>
-            </div>
-          </div>
-          <button type="button" class="dw-btn dw-btn-sm dw-btn-ghost" (click)="toggleAdvanced()">
-            {{ showAdvancedOptions() ? 'Hide Options' : 'Customize' }}
-          </button>
-        </div>
-
-        @if (showAdvancedOptions()) {
-          <div class="advanced-options-box dw-reveal-scale">
-            <div class="adv-row">
-              <span class="adv-label">Inspection Window:</span>
-              <div class="adv-pills">
-                <button type="button" class="dw-btn dw-btn-sm" [ngClass]="selectedInspectionWindow() === '24h' ? 'dw-btn-primary' : 'dw-btn-secondary'" (click)="setInspectionWindow('24h')">24h</button>
-                <button type="button" class="dw-btn dw-btn-sm" [ngClass]="selectedInspectionWindow() === '48h' ? 'dw-btn-primary' : 'dw-btn-secondary'" (click)="setInspectionWindow('48h')">48h (Standard)</button>
-                <button type="button" class="dw-btn dw-btn-sm" [ngClass]="selectedInspectionWindow() === '7d' ? 'dw-btn-primary' : 'dw-btn-secondary'" (click)="setInspectionWindow('7d')">7 Days</button>
-              </div>
-            </div>
-
-            <div class="adv-row">
-              <span class="adv-label">Payment Schedule:</span>
-              <div class="adv-pills">
-                <button type="button" class="dw-btn dw-btn-sm" [ngClass]="selectedTranche() === 'single' ? 'dw-btn-primary' : 'dw-btn-secondary'" (click)="setTranche('single')">100% on Inspection</button>
-                <button type="button" class="dw-btn dw-btn-sm" [ngClass]="selectedTranche() === 'two_stage' ? 'dw-btn-primary' : 'dw-btn-secondary'" (click)="setTranche('two_stage')">50% Advance / 50% Final</button>
-              </div>
-            </div>
-
-            <div class="dw-form-group mt-2">
-              <label class="dw-label" for="deal-terms">Agreement Notes (Optional)</label>
-              <textarea
-                id="deal-terms"
-                class="dw-textarea font-mono text-xs"
-                rows="4"
-                formControlName="terms_text"
-              ></textarea>
-            </div>
-          </div>
-        }
-      </section>
-
-      <!-- Submit Footer -->
-      <div class="create-form-footer">
-        <a routerLink="/deals" class="dw-btn dw-btn-secondary">Cancel</a>
-        <button type="submit" class="dw-btn dw-btn-primary dw-btn-lg" [disabled]="loading()">
-          @if (loading()) {
-            <span class="spinner"></span>
-            <span>{{ statusFeedback() }}</span>
-          } @else {
-            <span>Create Deal & Get Link &rarr;</span>
-          }
-        </button>
       </div>
 
-    </form>
-
-    <!-- Right Column: Live Agreement Preview Card -->
-    <aside class="create-preview-col">
-      <div class="dw-card dw-card-padded preview-sticky-card">
-        <div class="preview-top-row">
-          <span class="font-mono text-xs text-muted">DEAL SUMMARY</span>
-          <span class="dw-badge dw-badge-active">
-            <span class="dw-badge-dot"></span>
-            <span>Draft</span>
-          </span>
-        </div>
-
-        <h3 class="preview-deal-title">
-          {{ f['title'].value || 'Untitled Deal' }}
-        </h3>
-        <p class="preview-deal-desc">
-          {{ f['description'].value || 'Details and photos will appear here.' }}
-        </p>
-
-        <div class="preview-price-box">
-          <span class="preview-price-lbl">Agreed Price</span>
-          <strong class="preview-price-val font-mono">
-            {{ f['currency'].value || 'USD' }} {{ (f['amount'].value || 0) | number:'1.0-2' }}
-          </strong>
-        </div>
-
-        @if (initiatorRole() === 'seller') {
-          @if (itemPhotos().length > 0 || serialNumber() || disclosedFlaws() || selectedAccessories().length > 0) {
-            <div class="preview-locked-specs-box">
-              <div class="pls-badge">
-                <span>📷 ITEM DETAILS & PHOTOS</span>
+      <!-- Seller Photos or Buyer Note -->
+      @if (initiatorRole() === 'seller') {
+        <div class="photos-section">
+          <span class="dw-label">Item photos</span>
+          @if (itemPhotos().length > 0) {
+            <div class="photo-thumbs-grid">
+              @for (photo of itemPhotos(); track photo.name; let idx = $index) {
+                <div class="photo-thumb-card">
+                  <img [src]="photo.previewUrl" [alt]="photo.name" class="photo-thumb-img" />
+                  <button type="button" class="photo-remove-btn" (click)="removePhoto(idx)" aria-label="Remove photo">&times;</button>
+                  <span class="photo-num-tag">#{{ idx + 1 }}</span>
+                </div>
+              }
+              @if (itemPhotos().length < 8) {
+                <label class="photo-add-tile" for="item-photos-input">
+                  <span>+</span>
+                  <small>Add</small>
+                </label>
+              }
+            </div>
+          } @else {
+            <label class="photo-dropzone" for="item-photos-input">
+              <div>
+                <strong>Upload item photos (up to 8)</strong>
+                <span>Locks condition before payment</span>
               </div>
+              <span class="caku-change-pill">Select</span>
+            </label>
+          }
 
-              @if (itemPhotos().length > 0) {
-                <div class="pls-photos-strip">
-                  @for (photo of itemPhotos(); track photo.name) {
-                    <img [src]="photo.previewUrl" [alt]="photo.name" class="pls-photo-thumb" />
+          <input type="file" id="item-photos-input" class="sr-only" accept="image/*" multiple (change)="onPhotosSelected($event)" />
+
+          <button type="button" class="text-toggle-btn" (click)="toggleDetailedFlaws()">
+            {{ showDetailedFlawsAndSerial() ? 'Hide serial & flaw details' : '+ Add serial number, flaws, or accessories' }}
+          </button>
+
+          @if (showDetailedFlawsAndSerial() || serialNumber() || disclosedFlaws() || selectedAccessories().length > 0) {
+            <div class="sub-panel">
+              <div class="dw-form-group">
+                <label class="dw-label" for="deal-serial">Serial / IMEI number</label>
+                <input type="text" id="deal-serial" class="dw-input font-mono" [value]="serialNumber()" (input)="serialNumber.set($any($event.target).value)" placeholder="e.g. IMEI 354928110928371" />
+              </div>
+              <div class="dw-form-group">
+                <label class="dw-label" for="deal-flaws">Known scratches or flaws</label>
+                <input type="text" id="deal-flaws" class="dw-input" [value]="disclosedFlaws()" (input)="disclosedFlaws.set($any($event.target).value)" placeholder="e.g. Minor scratch on corner" />
+              </div>
+              <div class="dw-form-group mb-0">
+                <label class="dw-label">Included accessories</label>
+                <div class="accessory-chips">
+                  @for (acc of availableAccessories; track acc) {
+                    <button type="button" class="acc-chip" [class.selected]="selectedAccessories().includes(acc)" (click)="toggleAccessory(acc)">
+                      <span>{{ selectedAccessories().includes(acc) ? '✓' : '+' }}</span>
+                      <span>{{ acc }}</span>
+                    </button>
                   }
                 </div>
-                <span class="pls-photo-count">{{ itemPhotos().length }} photo{{ itemPhotos().length > 1 ? 's' : '' }} ready</span>
-              }
-
-              @if (serialNumber()) {
-                <div class="pls-row">
-                  <span class="pls-lbl">Serial / IMEI:</span>
-                  <span class="pls-val font-mono">{{ serialNumber() }}</span>
-                </div>
-              }
-
-              @if (disclosedFlaws()) {
-                <div class="pls-row">
-                  <span class="pls-lbl">Disclosed Flaws:</span>
-                  <span class="pls-val">{{ disclosedFlaws() }}</span>
-                </div>
-              }
-
-              @if (selectedAccessories().length > 0) {
-                <div class="pls-row">
-                  <span class="pls-lbl">Accessories:</span>
-                  <span class="pls-val">{{ selectedAccessories().join(', ') }}</span>
-                </div>
-              }
+              </div>
             </div>
           }
-        } @else {
-          <div class="preview-buyer-photos-card">
-            <span class="preview-buyer-icon">📷</span>
-            <div class="preview-buyer-text">
-              <strong>Item Photos</strong>
-              <span>Seller will upload photos before you pay.</span>
-            </div>
-          </div>
+        </div>
+      } @else {
+        <div class="quiet-note-row">
+          <strong>Seller uploads photos</strong>
+          <span>Once you send the link, the seller uploads item photos for your check before paying.</span>
+        </div>
+      }
+
+      <!-- Required Deal Terms (Always visible, never prefilled, with 1-tap helper clauses) -->
+      <div class="dw-form-group mb-0">
+        <div class="dw-label">
+          <label for="deal-terms">Deal terms *</label>
+          <span class="terms-req-hint">Required</span>
+        </div>
+        <textarea
+          id="deal-terms"
+          class="dw-textarea terms-textarea"
+          rows="4"
+          formControlName="terms_text"
+          placeholder="Write what both sides agree on — condition, handover, refund rule — or tap quick clauses below."
+        ></textarea>
+        @if (f['terms_text'].touched && f['terms_text'].invalid) {
+          <span class="dw-field-error">Enter your deal terms (at least 10 characters), or tap a quick clause below.</span>
         }
 
-        <div class="preview-meta-list">
-          <div class="pm-row">
-            <span>Your Role</span>
-            <strong>{{ initiatorRole() === 'buyer' ? 'Buyer' : 'Seller' }}</strong>
+        <div class="quick-clauses-block" aria-label="Quick-add deal terms">
+          <span class="quick-clauses-label">Tap to add common terms:</span>
+          <div class="accessory-chips">
+            @for (clause of quickTermClauses; track clause.label) {
+              <button
+                type="button"
+                class="acc-chip clause-chip"
+                [class.selected]="isClauseSelected(clause.text)"
+                (click)="toggleQuickClause(clause.text)"
+              >
+                <span>{{ isClauseSelected(clause.text) ? '✓' : '+' }}</span>
+                <span>{{ clause.label }}</span>
+              </button>
+            }
           </div>
-          <div class="pm-row">
-            <span>Partner</span>
-            <strong class="font-mono">{{ f['counterparty_phone'].value || 'Pending phone number' }}</strong>
-          </div>
-          <div class="pm-row">
-            <span>Inspection</span>
-            <strong>{{ selectedInspectionWindow() }}</strong>
-          </div>
-        </div>
-
-        <div class="preview-guarantee-note">
-          <strong>How Watchdog Helps</strong>
-          <p>
-            Once both sides agree, terms and photos are saved. If there is an issue, Watchdog provides a clear record of what was promised.
-          </p>
         </div>
       </div>
-    </aside>
 
-  </div>
+      <!-- Exact Caku Frame 3 Signature Swipe / Confirm Submit Button -->
+      <button type="submit" class="caku-swipe-submit" [disabled]="loading()">
+        <span class="caku-swipe-handle" aria-hidden="true">
+          @if (loading()) {
+            <span class="spinner"></span>
+          } @else {
+            <img src="/assets/caku/icon-swipe-chevrons.svg" alt="" width="22" height="22" />
+          }
+        </span>
+        <span class="caku-swipe-label">
+          {{ loading() ? statusFeedback() : 'Create deal & get link' }}
+        </span>
+      </button>
+
+    </section>
+
+  </form>
 
 </div>

@@ -9,7 +9,6 @@ import { DealCreateComponent } from './features/deals/deal-create/deal-create.co
 import { DealWorkspaceComponent } from './features/deals/deal-workspace/deal-workspace.component';
 import { SettingsComponent } from './features/settings/settings.component';
 import { ProfileComponent } from './features/profile/profile.component';
-import { VerificationComponent } from './features/verification/verification.component';
 import { LegalComponent } from './features/legal/legal.component';
 import { DealPublicPreviewComponent } from './features/deals/deal-public-preview/deal-public-preview.component';
 
@@ -41,6 +40,7 @@ export const routes: Routes = [
   {
     path: '',
     component: MainLayoutComponent,
+    canActivate: [authGuard],
     canActivateChild: [authGuard],
     children: [
       {
@@ -74,7 +74,8 @@ export const routes: Routes = [
       },
       {
         path: 'verification',
-        component: VerificationComponent
+        redirectTo: 'deals',
+        pathMatch: 'full'
       },
       {
         path: 'registry',

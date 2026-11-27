@@ -128,14 +128,3 @@
   0% { transform: scale(1); opacity: 0.8; }
   100% { transform: scale(1.25); opacity: 1; }
 }
-
-/* Dual-Theme Dark/Light Adjustments */
-[data-theme="dark"] .tactile-hold-btn {
-  background: #065F46;
-  border-color: #059669;
-}
-
-[data-theme="dark"] .tactile-hold-btn.holding {
-  background: #047857;
-  box-shadow: 0 0 25px rgba(52, 211, 153, 0.5);
-}

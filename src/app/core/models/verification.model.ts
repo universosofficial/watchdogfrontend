@@ -31,6 +31,10 @@ export interface VerificationStatus {
     is_biometric_verified?: boolean;
     biometric_confidence?: number | null;
     biometric_verified_at?: string | null;
+    id_type?: string | null;
+    id_number?: string | null;
+    id_status?: string | null;
+    id_verified_at?: string | null;
     kyc_tier: VerificationTier;
   };
   business: {

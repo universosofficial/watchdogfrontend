@@ -24,7 +24,7 @@ export class AuthService {
 
   private apiUrl = `${environment.apiUrl}/auth`;
 
-  // Reactive state signals
+  // Reactive state signals (tab-scoped sessionStorage so entering the app never silently bypasses login)
   readonly token = signal<string | null>(this.getStoredToken());
   readonly currentUser = signal<User | null>(this.getStoredUser());
   readonly activeBusiness = signal<Business | null>(this.getStoredBusiness());
@@ -32,19 +32,90 @@ export class AuthService {
   readonly activePersona = signal<'buyer' | 'seller'>(this.getStoredPersona());
   readonly trustRadar = signal<TrustRadarResult | null>(null);
 
-  readonly isAuthenticated = computed(() => !!this.token() && !!this.currentUser());
+  readonly isAuthenticated = computed(() => this.isTokenValid(this.token()) && !!this.currentUser());
   readonly isBuyer = computed(() => this.activePersona() === 'buyer');
   readonly isSeller = computed(() => this.activePersona() === 'seller');
 
   constructor() {
-    // If token exists, sync profile on startup
-    if (this.token()) {
-      this.getMe().subscribe({
-        error: () => {
-          this.logout();
-        }
-      });
+    // Clear any legacy persistent tokens in localStorage so entering the app requires signing in
+    this.clearLegacyLocalStorage();
+
+    // If stored token is missing/expired/corrupted, wipe session immediately
+    if (this.token() && !this.isTokenValid(this.token())) {
+      this.clearSessionState();
+      return;
     }
+
+    // Defer profile sync until after DI construction completes so jwtInterceptor avoids NG0200 circular dependency
+    if (this.token()) {
+      setTimeout(() => {
+        if (this.token()) {
+          this.getMe().subscribe({
+            error: (err) => {
+              if (err?.status === 401 || err?.status === 403) {
+                this.logout();
+              }
+            }
+          });
+        }
+      }, 0);
+    }
+  }
+
+  hasValidSession(): boolean {
+    const tok = this.token();
+    if (!tok || !this.isTokenValid(tok) || !this.currentUser()) {
+      if (tok) {
+        this.clearSessionState();
+      }
+      return false;
+    }
+    return true;
+  }
+
+  private isTokenValid(token: string | null): boolean {
+    if (!token || typeof token !== 'string') return false;
+    const parts = token.split('.');
+    if (parts.length !== 3) return false;
+    try {
+      const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+      const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=');
+      const payload = JSON.parse(atob(padded));
+      if (typeof payload.exp === 'number' && payload.exp * 1000 <= Date.now()) {
+        return false;
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  private clearLegacyLocalStorage(): void {
+    try {
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(USER_KEY);
+      localStorage.removeItem(ACTIVE_BUSINESS_KEY);
+      localStorage.removeItem(AVAILABLE_BUSINESSES_KEY);
+      localStorage.removeItem(ACTIVE_PERSONA_KEY);
+    } catch {}
+  }
+
+  private clearSessionState(): void {
+    try {
+      sessionStorage.removeItem(TOKEN_KEY);
+      sessionStorage.removeItem(USER_KEY);
+      sessionStorage.removeItem(ACTIVE_BUSINESS_KEY);
+      sessionStorage.removeItem(AVAILABLE_BUSINESSES_KEY);
+      sessionStorage.removeItem(ACTIVE_PERSONA_KEY);
+    } catch {}
+    this.clearLegacyLocalStorage();
+
+    this.token.set(null);
+    this.currentUser.set(null);
+    this.activeBusiness.set(null);
+    this.availableBusinesses.set([]);
+    this.activePersona.set('buyer');
+    this.trustRadar.set(null);
   }
 
   /**
@@ -153,10 +224,10 @@ export class AuthService {
       }),
       tap(data => {
         this.activePersona.set(persona);
-        localStorage.setItem(ACTIVE_PERSONA_KEY, persona);
+        sessionStorage.setItem(ACTIVE_PERSONA_KEY, persona);
         if (data.token) {
           this.token.set(data.token);
-          localStorage.setItem(TOKEN_KEY, data.token);
+          sessionStorage.setItem(TOKEN_KEY, data.token);
         }
         if (data.trust_radar) {
           this.trustRadar.set(data.trust_radar);
@@ -165,7 +236,7 @@ export class AuthService {
         if (user) {
           const updatedUser = { ...user, active_persona: persona };
           this.currentUser.set(updatedUser);
-          localStorage.setItem(USER_KEY, JSON.stringify(updatedUser));
+          sessionStorage.setItem(USER_KEY, JSON.stringify(updatedUser));
         }
         this.notificationService.showSuccess(`Switched to ${persona === 'buyer' ? '🛒 Buyer Workspace' : '📦 Seller Command'}`);
       })
@@ -203,10 +274,10 @@ export class AuthService {
       tap(data => {
         if (data.user) {
           this.currentUser.set(data.user);
-          localStorage.setItem(USER_KEY, JSON.stringify(data.user));
+          sessionStorage.setItem(USER_KEY, JSON.stringify(data.user));
           if (data.user.active_persona) {
             this.activePersona.set(data.user.active_persona);
-            localStorage.setItem(ACTIVE_PERSONA_KEY, data.user.active_persona);
+            sessionStorage.setItem(ACTIVE_PERSONA_KEY, data.user.active_persona);
           }
         }
 
@@ -216,13 +287,13 @@ export class AuthService {
 
         const businesses: Business[] = data.businesses || [];
         this.availableBusinesses.set(businesses);
-        localStorage.setItem(AVAILABLE_BUSINESSES_KEY, JSON.stringify(businesses));
+        sessionStorage.setItem(AVAILABLE_BUSINESSES_KEY, JSON.stringify(businesses));
 
         if (data.active_business_id) {
           const matched = businesses.find(b => b.id === data.active_business_id);
           if (matched) {
             this.activeBusiness.set(matched);
-            localStorage.setItem(ACTIVE_BUSINESS_KEY, JSON.stringify(matched));
+            sessionStorage.setItem(ACTIVE_BUSINESS_KEY, JSON.stringify(matched));
           }
         }
       })
@@ -238,11 +309,11 @@ export class AuthService {
       tap(data => {
         if (data.token) {
           this.token.set(data.token);
-          localStorage.setItem(TOKEN_KEY, data.token);
+          sessionStorage.setItem(TOKEN_KEY, data.token);
         }
         if (data.business) {
           this.activeBusiness.set(data.business);
-          localStorage.setItem(ACTIVE_BUSINESS_KEY, JSON.stringify(data.business));
+          sessionStorage.setItem(ACTIVE_BUSINESS_KEY, JSON.stringify(data.business));
         }
         if (data.trust_radar) {
           this.trustRadar.set(data.trust_radar);
@@ -268,11 +339,11 @@ export class AuthService {
       tap(data => {
         if (data.user) {
           this.currentUser.set(data.user);
-          localStorage.setItem(USER_KEY, JSON.stringify(data.user));
+          sessionStorage.setItem(USER_KEY, JSON.stringify(data.user));
         }
         if (data.business) {
           this.activeBusiness.set(data.business);
-          localStorage.setItem(ACTIVE_BUSINESS_KEY, JSON.stringify(data.business));
+          sessionStorage.setItem(ACTIVE_BUSINESS_KEY, JSON.stringify(data.business));
         }
         this.notificationService.showSuccess('Profile information saved successfully');
       })
@@ -290,11 +361,11 @@ export class AuthService {
       tap(data => {
         if (data.user) {
           this.currentUser.set(data.user);
-          localStorage.setItem(USER_KEY, JSON.stringify(data.user));
+          sessionStorage.setItem(USER_KEY, JSON.stringify(data.user));
         } else if (data.avatar_url && this.currentUser()) {
           const updated = { ...this.currentUser()!, avatar_url: data.avatar_url };
           this.currentUser.set(updated);
-          localStorage.setItem(USER_KEY, JSON.stringify(updated));
+          sessionStorage.setItem(USER_KEY, JSON.stringify(updated));
         }
         this.notificationService.showSuccess('Profile photo uploaded to Cloudinary');
       })
@@ -310,11 +381,11 @@ export class AuthService {
       tap(data => {
         if (data?.user) {
           this.currentUser.set(data.user);
-          localStorage.setItem(USER_KEY, JSON.stringify(data.user));
+          sessionStorage.setItem(USER_KEY, JSON.stringify(data.user));
         } else if (this.currentUser()) {
           const updated = { ...this.currentUser()!, avatar_url: null };
           this.currentUser.set(updated);
-          localStorage.setItem(USER_KEY, JSON.stringify(updated));
+          sessionStorage.setItem(USER_KEY, JSON.stringify(updated));
         }
         this.notificationService.showSuccess('Profile photo removed');
       })
@@ -322,19 +393,7 @@ export class AuthService {
   }
 
   logout(): void {
-    localStorage.removeItem(TOKEN_KEY);
-    localStorage.removeItem(USER_KEY);
-    localStorage.removeItem(ACTIVE_BUSINESS_KEY);
-    localStorage.removeItem(AVAILABLE_BUSINESSES_KEY);
-    localStorage.removeItem(ACTIVE_PERSONA_KEY);
-
-    this.token.set(null);
-    this.currentUser.set(null);
-    this.activeBusiness.set(null);
-    this.availableBusinesses.set([]);
-    this.activePersona.set('buyer');
-    this.trustRadar.set(null);
-
+    this.clearSessionState();
     this.router.navigate(['/auth/login']);
   }
 
@@ -353,15 +412,15 @@ export class AuthService {
       this.trustRadar.set(session.trust_radar);
     }
 
-    localStorage.setItem(TOKEN_KEY, session.token);
-    localStorage.setItem(USER_KEY, JSON.stringify(session.user));
-    localStorage.setItem(ACTIVE_PERSONA_KEY, persona);
+    sessionStorage.setItem(TOKEN_KEY, session.token);
+    sessionStorage.setItem(USER_KEY, JSON.stringify(session.user));
+    sessionStorage.setItem(ACTIVE_PERSONA_KEY, persona);
 
     if (session.business) {
-      localStorage.setItem(ACTIVE_BUSINESS_KEY, JSON.stringify(session.business));
+      sessionStorage.setItem(ACTIVE_BUSINESS_KEY, JSON.stringify(session.business));
     }
     if (session.available_businesses) {
-      localStorage.setItem(AVAILABLE_BUSINESSES_KEY, JSON.stringify(session.available_businesses));
+      sessionStorage.setItem(AVAILABLE_BUSINESSES_KEY, JSON.stringify(session.available_businesses));
     }
   }
 
@@ -392,7 +451,8 @@ export class AuthService {
 
   private getStoredToken(): string | null {
     try {
-      return localStorage.getItem(TOKEN_KEY);
+      const tok = sessionStorage.getItem(TOKEN_KEY);
+      return this.isTokenValid(tok) ? tok : null;
     } catch {
       return null;
     }
@@ -400,7 +460,7 @@ export class AuthService {
 
   private getStoredUser(): User | null {
     try {
-      const data = localStorage.getItem(USER_KEY);
+      const data = sessionStorage.getItem(USER_KEY);
       return data ? JSON.parse(data) : null;
     } catch {
       return null;
@@ -409,7 +469,7 @@ export class AuthService {
 
   private getStoredBusiness(): Business | null {
     try {
-      const data = localStorage.getItem(ACTIVE_BUSINESS_KEY);
+      const data = sessionStorage.getItem(ACTIVE_BUSINESS_KEY);
       return data ? JSON.parse(data) : null;
     } catch {
       return null;
@@ -418,7 +478,7 @@ export class AuthService {
 
   private getStoredAvailableBusinesses(): Business[] {
     try {
-      const data = localStorage.getItem(AVAILABLE_BUSINESSES_KEY);
+      const data = sessionStorage.getItem(AVAILABLE_BUSINESSES_KEY);
       return data ? JSON.parse(data) : [];
     } catch {
       return [];
@@ -427,7 +487,7 @@ export class AuthService {
 
   private getStoredPersona(): 'buyer' | 'seller' {
     try {
-      const data = localStorage.getItem(ACTIVE_PERSONA_KEY);
+      const data = sessionStorage.getItem(ACTIVE_PERSONA_KEY);
       return data === 'seller' ? 'seller' : 'buyer';
     } catch {
       return 'buyer';

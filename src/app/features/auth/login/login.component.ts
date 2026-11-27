@@ -29,6 +29,7 @@ export class LoginComponent {
   private notificationService = inject(NotificationService);
   themeService = inject(ThemeService);
   readonly websiteUrl = environment.websiteUrl;
+  readonly isProduction = environment.production;
 
   countries: CountryOption[] = [
     { code: 'NG', dialCode: '+234', name: 'Nigeria', flag: '🇳🇬' },

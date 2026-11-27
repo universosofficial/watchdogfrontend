@@ -1,2 +1,57 @@
+@if (showPreloader()) {
+  <div
+    class="wd-curtain"
+    [class.stage-lockup]="preloaderStage() === 'lockup'"
+    [class.stage-lift]="preloaderStage() === 'lift'"
+    role="status"
+    aria-live="polite"
+    aria-label="Opening Watchdog"
+  >
+    <!-- Authentic Caku Figma Royal Violet Mesh + Tactile Film Grain -->
+    <img src="/assets/caku/card-purple-gradient.png" alt="" aria-hidden="true" class="wd-curtain-mesh" />
+    <img src="/assets/caku/card-noise.png" alt="" aria-hidden="true" class="wd-curtain-grain" />
+
+    <!-- Choreographed Vector Stroke-Draw + Masked Kinetic Wordmark Lockup -->
+    <div class="wd-lockup">
+      <div class="wd-mark-slot" aria-hidden="true">
+        <svg class="wd-shield-svg" width="46" height="46" viewBox="0 0 44 44" fill="none">
+          <!-- Faint ghost contour for editorial depth -->
+          <path
+            d="M22 4.5L8.5 10.4V21.4C8.5 30.2 14.2 37.8 22 40.2C29.8 37.8 35.5 30.2 35.5 21.4V10.4L22 4.5Z"
+            stroke="rgba(255,255,255,0.18)"
+            stroke-width="2.5"
+            stroke-linejoin="round"
+          />
+          <!-- Animated crisp white shield stroke -->
+          <path
+            class="wd-shield-stroke"
+            pathLength="100"
+            d="M22 4.5L8.5 10.4V21.4C8.5 30.2 14.2 37.8 22 40.2C29.8 37.8 35.5 30.2 35.5 21.4V10.4L22 4.5Z"
+            stroke="#FFFFFF"
+            stroke-width="2.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+          <!-- Animated verification checkmark stroke -->
+          <path
+            class="wd-check-stroke"
+            pathLength="100"
+            d="M15.8 22.4L20.1 26.6L28.6 17.6"
+            stroke="#FFFFFF"
+            stroke-width="2.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+        <span class="wd-mark-sheen"></span>
+      </div>
+
+      <div class="wd-wordmark-mask">
+        <span class="wd-wordmark-text">Watchdog</span>
+      </div>
+    </div>
+  </div>
+}
+
 <router-outlet></router-outlet>
 <app-toast-notification></app-toast-notification>

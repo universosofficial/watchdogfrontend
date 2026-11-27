@@ -1,4 +1,4 @@
-import { Injectable, inject, signal, computed } from '@angular/core';
+import { Injectable, inject, signal, computed, effect } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, tap, map, catchError, throwError } from 'rxjs';
@@ -72,29 +72,40 @@ export class VerificationService {
     return Boolean(biz?.is_bank_verified);
   });
 
+  readonly isIdVerified = computed<boolean>(() => {
+    const s = this.status();
+    if ((s as any)?.is_id_verified !== undefined) {
+      return Boolean((s as any).is_id_verified);
+    }
+    const user = this.authService.currentUser() as any;
+    const biz = this.authService.activeBusiness() as any;
+    return Boolean(user?.id_status === 'verified' || user?.is_id_verified || biz?.id_status === 'verified');
+  });
+
   readonly isVerified = computed<boolean>(() => {
-    return this.isBankVerified() || this.isBiometricVerified();
+    return this.isIdVerified() || this.isBiometricVerified() || this.isBankVerified();
   });
 
   readonly isCompleteDualVerified = computed<boolean>(() => {
-    return this.isBankVerified() && this.isBiometricVerified();
+    return (this.isIdVerified() || this.isBankVerified()) && this.isBiometricVerified();
   });
 
   readonly verificationChecklist = computed(() => {
     const phone = Boolean(this.status()?.user?.phone_verified || this.authService.currentUser()?.phone_verified);
     const bio = this.isBiometricVerified();
-    const bank = this.isBankVerified();
-    const complete = bio && bank;
+    const idOk = this.isIdVerified() || this.isBankVerified();
+    const complete = bio && idOk;
 
     let reqStep = 1;
     if (!bio) reqStep = 1;
-    else if (!bank) reqStep = 2;
+    else if (!idOk) reqStep = 2;
 
     return {
       account_type: this.status()?.account_type || 'individual',
       phone_verified: phone,
       biometric_verified: bio,
-      bank_verified: bank,
+      id_verified: this.isIdVerified(),
+      bank_verified: this.isBankVerified(),
       is_complete: complete,
       required_step: reqStep
     };
@@ -111,20 +122,20 @@ export class VerificationService {
 
     if (dual || tier === 'tier_3') {
       return {
-        label: 'TIER 3: DUAL-ANCHOR VERIFIED ✓',
-        shortLabel: 'Dual-Anchor Verified ✓',
+        label: 'TIER 3: DUAL-ANCHOR VERIFIED',
+        shortLabel: 'Dual-Anchor Verified',
         themeClass: 'tier-badge-tier3',
-        icon: '🛡️',
+        icon: '',
         unlocked: true,
         limitText: 'Unlimited Ceiling'
       };
     }
     if (single || tier === 'tier_2') {
       return {
-        label: this.isBankVerified() ? 'TIER 2: BANK ANCHORED ✓' : 'TIER 2: BIOMETRIC VERIFIED ✓',
-        shortLabel: 'Anchored ✓',
+        label: this.isIdVerified() ? 'TIER 2: GOVERNMENT ID VERIFIED' : (this.isBankVerified() ? 'TIER 2: BANK ANCHORED' : 'TIER 2: BIOMETRIC VERIFIED'),
+        shortLabel: 'Verified',
         themeClass: 'tier-badge-tier2',
-        icon: '🏦',
+        icon: '',
         unlocked: true,
         limitText: 'Up to ₦5,000,000'
       };
@@ -141,10 +152,15 @@ export class VerificationService {
   });
 
   constructor() {
-    // If user is logged in, automatically sync their verification status
-    if (this.authService.token()) {
-      this.fetchStatus().subscribe({ error: () => {} });
-    }
+    // Automatically sync verification status whenever a user logs in, and clear on logout
+    effect(() => {
+      const tok = this.authService.token();
+      if (tok) {
+        this.fetchStatus().subscribe({ error: () => {} });
+      } else {
+        this.status.set(null);
+      }
+    });
   }
 
   /**
@@ -247,7 +263,8 @@ export class VerificationService {
         if (data.trust_radar) {
           this.authService.trustRadar.set(data.trust_radar);
         }
-        this.fetchStatus().subscribe();
+        this.fetchStatus().subscribe({ error: () => {} });
+        this.authService.getMe().subscribe({ error: () => {} });
       })
     );
   }
@@ -343,6 +360,58 @@ export class VerificationService {
           throw new Error(res.error?.message || 'Failed to resolve bank account');
         }
         return res.data;
+      })
+    );
+  }
+
+  /**
+   * Upload and verify official Government ID (NIN, Driver's License, Voter's Card, Passport)
+   * Uses multipart/form-data whenever a File is attached so binary photos go straight to Cloudinary/Storage
+   */
+  uploadGovernmentId(payload: {
+    id_type: string;
+    id_number: string;
+    file?: File | null;
+    id_document_url?: string;
+    notes?: string;
+  }): Observable<any> {
+    this.loading.set(true);
+
+    let body: any = payload;
+    if (payload.file) {
+      const formData = new FormData();
+      formData.append('id_type', payload.id_type);
+      formData.append('id_number', payload.id_number);
+      formData.append('document', payload.file);
+      if (payload.notes) {
+        formData.append('notes', payload.notes);
+      }
+      body = formData;
+    }
+
+    return this.http.post<ApiResponse<any>>(`${this.apiUrl}/government-id`, body).pipe(
+      tap((res) => {
+        this.loading.set(false);
+        if (res.success) {
+          const isPending = res.data?.id_status === 'pending_review';
+          this.notificationService.showSuccess(
+            isPending
+              ? 'Government ID submitted for verification review.'
+              : 'Government ID verified successfully!'
+          );
+          this.fetchStatus().subscribe({ error: () => {} });
+          this.authService.getMe().subscribe({ error: () => {} });
+        }
+      }),
+      map((res) => {
+        if (!res.success) throw new Error(res.error?.message || 'Failed verifying Government ID');
+        return res.data;
+      }),
+      catchError((err) => {
+        this.loading.set(false);
+        const msg = err.error?.error?.message || err.error?.message || err.message || 'Failed verifying Government ID';
+        this.notificationService.showError(msg);
+        return throwError(() => err);
       })
     );
   }

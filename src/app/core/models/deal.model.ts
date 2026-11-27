@@ -28,9 +28,14 @@ export interface Deal {
   updated_at: string;
   creator_business_id: string;
   creator_business_name?: string;
+  creator_role?: 'buyer' | 'seller' | null;
   counterparty_business_id?: string | null;
   counterparty_business_name?: string | null;
   caller_role?: 'creator' | 'counterparty';
+  is_counterparty_verified?: boolean;
+  counterparty_verified?: boolean;
+  is_partner_verified?: boolean;
+  is_creator_verified?: boolean;
   agreement_version?: {
     id: string;
     version_number: number;

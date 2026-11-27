@@ -98,6 +98,18 @@ export class DealService {
     );
   }
 
+  claimDeal(dealId: string): Observable<{ deal_id: string; claimed: boolean; role: string; status: string }> {
+    return this.http.post<ApiResponse<{ deal_id: string; claimed: boolean; role: string; status: string }>>(
+      `${this.apiUrl}/${dealId}/claim`,
+      {}
+    ).pipe(
+      map(res => {
+        if (!res.success) throw new Error(res.error?.message || 'Failed claiming deal access');
+        return res.data;
+      })
+    );
+  }
+
   simulatePartnerAccept(dealId: string): Observable<any> {
     return this.http.post<ApiResponse<any>>(`${this.apiUrl}/${dealId}/simulate-accept`, {}).pipe(
       map(res => {
@@ -437,6 +449,25 @@ export class DealService {
       map(res => {
         if (!res.success) throw new Error(res.error?.message || 'Failed loading reviews');
         return res.data || [];
+      })
+    );
+  }
+
+  // --- Omnichannel Deal Sharing (Termii SMS & Email) ---
+  shareDealViaSms(dealId: string, phone: string): Observable<any> {
+    return this.http.post<ApiResponse<any>>(`${this.apiUrl}/${dealId}/share/sms`, { phone }).pipe(
+      map(res => {
+        if (!res.success) throw new Error(res.error?.message || 'Failed sending SMS invitation');
+        return res.data;
+      })
+    );
+  }
+
+  shareDealViaEmail(dealId: string, email: string): Observable<any> {
+    return this.http.post<ApiResponse<any>>(`${this.apiUrl}/${dealId}/share/email`, { email }).pipe(
+      map(res => {
+        if (!res.success) throw new Error(res.error?.message || 'Failed sending email invitation');
+        return res.data;
       })
     );
   }

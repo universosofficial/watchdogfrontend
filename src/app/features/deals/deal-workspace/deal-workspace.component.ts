@@ -1,7 +1,7 @@
 import { Component, inject, OnInit, OnDestroy, signal, computed, ViewChild, ElementRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { environment } from '../../../../environments/environment';
 import { DealService } from '../../../core/services/deal.service';
 import { AuthService } from '../../../core/services/auth.service';
@@ -48,7 +48,7 @@ export interface SocialFeedItem {
 @Component({
   selector: 'app-deal-workspace',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, StatusBadgeComponent],
+  imports: [CommonModule, FormsModule, StatusBadgeComponent],
   templateUrl: './deal-workspace.component.html',
   styleUrls: ['./deal-workspace.component.css']
 })
@@ -71,6 +71,27 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
   activeDealDetails = signal<DealDetailsResponse | null>(null);
   copiedInviteLink = signal<boolean>(false);
   copiedBankDetails = signal<boolean>(false);
+
+  // Omnichannel Share Modal State
+  showShareModal = signal<boolean>(false);
+  activeShareTab = signal<'link' | 'ref' | 'sms' | 'email'>('link');
+  sharePhoneNumber = signal<string>('');
+  shareEmailAddress = signal<string>('');
+  shareSmsLoading = signal<boolean>(false);
+  shareEmailLoading = signal<boolean>(false);
+  copiedDealRef = signal<boolean>(false);
+  copiedDealDirectUrl = signal<boolean>(false);
+
+  // Counterparty Verification status
+  isCounterpartyVerified = computed(() => {
+    const details = this.activeDealDetails();
+    if (!details) return false;
+    return Boolean(
+      (details.participants as any)?.is_counterparty_verified ||
+      (details.deal as any)?.is_counterparty_verified ||
+      (details.deal as any)?.counterparty_verified
+    );
+  });
 
   // Social feed & chat
   feedItems = signal<SocialFeedItem[]>([]);
@@ -103,23 +124,37 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
   isBuyer = computed(() => this.authService.isBuyer());
   isSeller = computed(() => this.authService.isSeller());
 
-  // Role resolution
+  // Per-deal Role resolution (deterministic via deal.creator_role first, fallback to activePersona for legacy deals)
   getDealRole(deal: Deal | undefined | null): 'buying' | 'supplying' {
+    const details = this.activeDealDetails();
+    const effectiveDeal = deal || details?.deal;
+    const currentBizId = this.authService.activeBusiness()?.id;
+    const creatorId = effectiveDeal?.creator_business_id || details?.participants?.creator?.id;
+
+    if (effectiveDeal?.creator_role === 'buyer' || effectiveDeal?.creator_role === 'seller') {
+      const isCreator = !!currentBizId && creatorId === currentBizId;
+      const myRole = isCreator
+        ? effectiveDeal.creator_role
+        : (effectiveDeal.creator_role === 'buyer' ? 'seller' : 'buyer');
+      return myRole === 'seller' ? 'supplying' : 'buying';
+    }
+
     if (this.authService.isSeller()) return 'supplying';
     if (this.authService.isBuyer()) return 'buying';
-    if (!deal) return 'buying';
-    const currentBizId = this.authService.activeBusiness()?.id;
-    const creatorIsVerified = this.activeDealDetails()?.participants?.creator?.is_bank_verified;
+    if (!effectiveDeal) return 'buying';
+    const creatorIsVerified = details?.participants?.creator?.is_bank_verified;
     if (creatorIsVerified) {
-      return deal.creator_business_id === currentBizId ? 'supplying' : 'buying';
+      return creatorId === currentBizId ? 'supplying' : 'buying';
     }
-    return deal.creator_business_id === currentBizId ? 'buying' : 'supplying';
+    return creatorId === currentBizId ? 'buying' : 'supplying';
   }
 
   isCurrentUserCreator(): boolean {
-    const deal = this.activeDealDetails()?.deal;
+    const details = this.activeDealDetails();
+    if (!details) return false;
     const currentBizId = this.authService.activeBusiness()?.id;
-    return !!deal && deal.creator_business_id === currentBizId;
+    const creatorId = details.deal.creator_business_id || details.participants?.creator?.id;
+    return !!currentBizId && creatorId === currentBizId;
   }
 
   hasCurrentUserAccepted(): boolean {
@@ -172,6 +207,41 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
   @ViewChild('stepUpVideo') stepUpVideo?: ElementRef<HTMLVideoElement>;
   @ViewChild('stepUpCanvas') stepUpCanvas?: ElementRef<HTMLCanvasElement>;
 
+  // --- One-Time Just-In-Time Verification Modal (Triggered strictly on first Deal Acceptance) ---
+  showAcceptVerifyModal = signal<boolean>(false);
+  acceptVerifyPendingDealId = signal<string | null>(null);
+  acceptVerifyStep = signal<'face' | 'id' | 'done'>('face');
+
+  // Step 1: Face Check
+  verifyCameraActive = signal<boolean>(false);
+  verifyCameraLoading = signal<boolean>(false);
+  verifyCameraError = signal<string | null>(null);
+  verifyCapturedSelfie = signal<string | null>(null);
+  verifyFaceSubmitting = signal<boolean>(false);
+  private verifyMediaStream: MediaStream | null = null;
+
+  @ViewChild('verifyVideo') verifyVideo?: ElementRef<HTMLVideoElement>;
+  @ViewChild('verifyCanvas') verifyCanvas?: ElementRef<HTMLCanvasElement>;
+
+  // Step 2: Government ID
+  readonly verifyIdTypes = [
+    { value: 'nin', label: 'NIN Slip', placeholder: '11-digit NIN number', hint: 'Official 11-digit National Identification Number' },
+    { value: 'drivers_license', label: "Driver's License", placeholder: 'e.g. AAA00000AA00', hint: 'Federal Road Safety Corps issued license' },
+    { value: 'voters_card', label: "Voter's Card", placeholder: '19-character VIN', hint: 'INEC Permanent Voter Card (PVC)' },
+    { value: 'passport', label: 'Passport', placeholder: 'e.g. A01234567', hint: 'Official International Passport' }
+  ] as const;
+  verifyIdType = signal<'nin' | 'drivers_license' | 'voters_card' | 'passport'>('nin');
+  verifyIdNumber = signal<string>('');
+  verifyIdFile = signal<File | null>(null);
+  verifyIdPreview = signal<string | null>(null);
+  verifyIdSubmitting = signal<boolean>(false);
+  verifyIdError = signal<string | null>(null);
+
+  currentVerifyIdMeta = computed(() => {
+    const t = this.verifyIdType();
+    return this.verifyIdTypes.find(x => x.value === t) || this.verifyIdTypes[0];
+  });
+
   // Waybill Form State
   waybillCarrier = signal('');
   waybillPlate = signal('');
@@ -203,8 +273,14 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
   discrepancyNotes = signal<string>('');
   discrepancySubmitting = signal<boolean>(false);
 
-  // --- Live Background Polling ---
+  // --- Live Background Polling & Visibility Sync ---
   private pollingTimer: any = null;
+  private visibilityListener = () => {
+    if (typeof document !== 'undefined' && !document.hidden) {
+      this.silentRefreshDeal();
+    }
+  };
+  lastSyncedAt = signal<Date | null>(null);
 
   // --- Reputation & Review State ---
   showReviewModal = signal(false);
@@ -229,7 +305,12 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
       const id = params.get('dealId');
       if (id) {
         this.dealId.set(id);
-        this.loadDealContext(id);
+        const shouldClaim = this.route.snapshot.queryParamMap.get('claim') === 'true';
+        if (shouldClaim) {
+          this.claimAndLoadDeal(id);
+        } else {
+          this.loadDealContext(id);
+        }
       }
     });
 
@@ -240,32 +321,77 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
         this.openPaymentDrawer();
       } else if (queryParams.get('action') === 'dispute') {
         this.showDisputeDrawer.set(true);
+      } else if (queryParams.get('share') === 'true' || queryParams.get('share') === 'sms') {
+        this.openShareModal(queryParams.get('share') === 'sms' ? 'sms' : 'link');
       }
     });
 
-    // 12-second live background polling (only when page is visible)
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', this.visibilityListener);
+    }
+
+    // 8-second live background sync (only when tab is visible)
     this.pollingTimer = setInterval(() => {
-      const id = this.dealId();
-      if (id && typeof document !== 'undefined' && !document.hidden && !this.loading()) {
-        this.dealService.getDealById(id).subscribe({
-          next: (details) => {
-            this.activeDealDetails.set(details);
-            this.assembleSocialFeed(details);
-            if (details.deal.status === 'completed') {
-              this.loadReviews(id);
-            }
-          },
-          error: () => {}
+      this.silentRefreshDeal();
+    }, 8000);
+  }
+
+  private silentRefreshDeal(): void {
+    const id = this.dealId();
+    if (!id || (typeof document !== 'undefined' && document.hidden) || this.loading() || !this.activeDealDetails()) {
+      return;
+    }
+    this.dealService.getDealById(id).subscribe({
+      next: (details) => {
+        this.activeDealDetails.set(details);
+        this.assembleSocialFeed(details);
+        this.lastSyncedAt.set(new Date());
+        if (details.deal.status === 'completed') {
+          this.loadReviews(id);
+        }
+      },
+      error: () => {}
+    });
+  }
+
+  private claimAndLoadDeal(dealId: string): void {
+    this.loading.set(true);
+    this.error.set(null);
+    this.dealService.claimDeal(dealId).subscribe({
+      next: (res) => {
+        // Strip ?claim=true from URL cleanly after claiming
+        this.router.navigate([], {
+          relativeTo: this.route,
+          queryParams: { claim: null },
+          queryParamsHandling: 'merge',
+          replaceUrl: true
         });
+        if (res.role === 'counterparty') {
+          this.notificationService.showSuccess('Agreement linked to your account. Review the terms below to sign.');
+        }
+        this.loadDealContext(dealId, true);
+      },
+      error: (err) => {
+        // If already a participant or non-claimable, still try loading directly to show accurate error/state
+        if (err.status === 403 || err.status === 400) {
+          this.loading.set(false);
+          this.error.set(err.error?.error?.message || 'Unable to claim this agreement link.');
+        } else {
+          this.loadDealContext(dealId, true);
+        }
       }
-    }, 12000);
+    });
   }
 
   ngOnDestroy(): void {
     this.stopStepUpCamera();
+    this.stopVerifyCamera();
     if (this.pollingTimer) {
       clearInterval(this.pollingTimer);
       this.pollingTimer = null;
+    }
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', this.visibilityListener);
     }
   }
 
@@ -273,19 +399,25 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
     this.router.navigate(['/deals']);
   }
 
-  loadDealContext(dealId: string): void {
+  loadDealContext(dealId: string, skipAutoClaim = false): void {
     this.loading.set(true);
     this.error.set(null);
     this.dealService.getDealById(dealId).subscribe({
       next: (details) => {
         this.activeDealDetails.set(details);
         this.assembleSocialFeed(details);
+        this.lastSyncedAt.set(new Date());
         this.loading.set(false);
         if (details.deal.status === 'completed') {
           this.loadReviews(dealId);
         }
       },
       error: (err) => {
+        // Auto-recover if counterparty opened a shared deal link directly while unclaimed
+        if (err.status === 403 && !skipAutoClaim) {
+          this.claimAndLoadDeal(dealId);
+          return;
+        }
         this.loading.set(false);
         this.error.set(err.error?.error?.message || err.message || 'Failed to load transaction details.');
       }
@@ -390,19 +522,258 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
     this.feedItems.set(items);
   }
 
-  // --- Acceptance & Signing ---
+  // --- Acceptance & Signing (Seller-Only One-Time Just-In-Time Verification Gate) ---
   onSlideAcceptDeal(dealId: string): void {
-    if (this.authService.isSeller() && !this.verificationService.isVerified()) {
-      this.verificationService.openWarningModal({
-        title: 'Seller Verification Required',
-        message: 'Before accepting deals, please complete identity verification in the Verification Center.',
-        currentTier: this.verificationService.activeTier(),
-        requiredTier: 'tier_2'
-      });
+    const isSellerForDeal = this.getDealRole(this.activeDealDetails()?.deal) === 'supplying';
+    if (isSellerForDeal && !this.verificationService.isCompleteDualVerified()) {
+      this.openAcceptVerifyModal(dealId);
       return;
     }
 
     this.executeAcceptDeal(dealId);
+  }
+
+  openAcceptVerifyModal(dealId: string): void {
+    this.acceptVerifyPendingDealId.set(dealId);
+    this.verifyCameraError.set(null);
+    this.verifyCapturedSelfie.set(null);
+    this.verifyIdError.set(null);
+    this.verifyFaceSubmitting.set(false);
+    this.verifyIdSubmitting.set(false);
+
+    // Resume at Government ID if user already passed Face Check earlier
+    if (this.verificationService.isBiometricVerified()) {
+      this.acceptVerifyStep.set('id');
+    } else {
+      this.acceptVerifyStep.set('face');
+    }
+    this.showAcceptVerifyModal.set(true);
+  }
+
+  closeAcceptVerifyModal(): void {
+    this.stopVerifyCamera();
+    this.showAcceptVerifyModal.set(false);
+    this.acceptVerifyPendingDealId.set(null);
+    this.verifyCapturedSelfie.set(null);
+    this.verifyCameraError.set(null);
+    this.verifyIdError.set(null);
+  }
+
+  async startVerifyCamera(): Promise<void> {
+    this.verifyCameraError.set(null);
+    this.verifyCameraLoading.set(true);
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error('Camera is not supported in this browser.');
+      }
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' },
+        audio: false
+      });
+      this.verifyMediaStream = stream;
+      this.verifyCameraActive.set(true);
+      this.verifyCameraLoading.set(false);
+
+      setTimeout(async () => {
+        if (this.verifyVideo?.nativeElement) {
+          const video = this.verifyVideo.nativeElement;
+          video.srcObject = stream;
+          try {
+            await video.play();
+            if (this.verifyCanvas?.nativeElement) {
+              this.livenessService.startLivenessSession(
+                video,
+                this.verifyCanvas.nativeElement,
+                (dataUrl: string) => {
+                  this.verifyCapturedSelfie.set(dataUrl);
+                  this.stopVerifyCamera();
+                  this.submitVerifyFace();
+                }
+              );
+            }
+          } catch {}
+        }
+      }, 100);
+    } catch (err: any) {
+      this.verifyCameraLoading.set(false);
+      this.verifyCameraActive.set(false);
+      this.verifyCameraError.set(
+        err?.name === 'NotAllowedError'
+          ? 'Camera permission denied. Allow camera access in browser settings to continue.'
+          : (err?.message || 'Unable to access camera.')
+      );
+    }
+  }
+
+  stopVerifyCamera(): void {
+    this.livenessService.stopLivenessSession();
+    if (this.verifyMediaStream) {
+      this.verifyMediaStream.getTracks().forEach(t => t.stop());
+      this.verifyMediaStream = null;
+    }
+    this.verifyCameraActive.set(false);
+    this.verifyCameraLoading.set(false);
+  }
+
+  captureVerifyFace(): void {
+    this.livenessService.stopLivenessSession();
+    const video = this.verifyVideo?.nativeElement;
+    const canvas = this.verifyCanvas?.nativeElement;
+    if (!video || !canvas) return;
+
+    const w = Math.min(video.videoWidth || 640, 640);
+    const h = Math.round((video.videoHeight || 480) * (w / (video.videoWidth || 640)));
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.drawImage(video, 0, 0, w, h);
+    this.verifyCapturedSelfie.set(canvas.toDataURL('image/jpeg', 0.85));
+    this.stopVerifyCamera();
+  }
+
+  useSimulatedVerifyFace(): void {
+    this.stopVerifyCamera();
+    const canvas = document.createElement('canvas');
+    canvas.width = 320;
+    canvas.height = 240;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.fillStyle = '#15141f';
+      ctx.fillRect(0, 0, 320, 240);
+      ctx.fillStyle = '#754fba';
+      ctx.beginPath();
+      ctx.arc(160, 120, 56, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    this.verifyCapturedSelfie.set(canvas.toDataURL('image/jpeg', 0.8));
+    this.submitVerifyFace();
+  }
+
+  submitVerifyFace(): void {
+    const selfie = this.verifyCapturedSelfie();
+    if (!selfie) return;
+    this.verifyFaceSubmitting.set(true);
+    this.verifyCameraError.set(null);
+
+    this.verificationService.verifyBiometricLiveness({ selfie_image: selfie }).subscribe({
+      next: () => {
+        this.verifyFaceSubmitting.set(false);
+        this.verifyCapturedSelfie.set(null);
+        // If ID is already verified (e.g. bank/ID existed), finish immediately & accept deal
+        if (this.verificationService.isIdVerified() || this.verificationService.isBankVerified()) {
+          this.completeVerificationAndSignDeal();
+        } else {
+          this.acceptVerifyStep.set('id');
+        }
+      },
+      error: (err: any) => {
+        this.verifyFaceSubmitting.set(false);
+        this.verifyCameraError.set(err?.error?.error?.message || err?.message || 'Face check failed. Please retry.');
+      }
+    });
+  }
+
+  selectVerifyIdType(type: 'nin' | 'drivers_license' | 'voters_card' | 'passport'): void {
+    this.verifyIdType.set(type);
+    this.verifyIdError.set(null);
+  }
+
+  onVerifyIdFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (!input.files || input.files.length === 0) return;
+    const file = input.files[0];
+    if (file.size > 5 * 1024 * 1024) {
+      this.verifyIdError.set('ID document photo must be under 5MB.');
+      return;
+    }
+    this.verifyIdFile.set(file);
+    this.verifyIdError.set(null);
+    const reader = new FileReader();
+    reader.onload = () => this.verifyIdPreview.set(reader.result as string);
+    reader.readAsDataURL(file);
+  }
+
+  clearVerifyIdFile(): void {
+    this.verifyIdFile.set(null);
+    this.verifyIdPreview.set(null);
+  }
+
+  fillSimulatedVerifyId(): void {
+    const t = this.verifyIdType();
+    if (t === 'nin') this.verifyIdNumber.set('12345678901');
+    else if (t === 'drivers_license') this.verifyIdNumber.set('ABC123456789');
+    else if (t === 'voters_card') this.verifyIdNumber.set('90F1A12345678901234');
+    else this.verifyIdNumber.set('A12345678');
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 400;
+    canvas.height = 240;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.fillStyle = '#15141f';
+      ctx.fillRect(0, 0, 400, 240);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 16px sans-serif';
+      ctx.fillText('OFFICIAL GOVERNMENT ID', 24, 48);
+      ctx.fillStyle = '#acbbf3';
+      ctx.font = '13px monospace';
+      ctx.fillText(`TYPE: ${t.toUpperCase()}`, 24, 92);
+      ctx.fillText(`NO: ${this.verifyIdNumber()}`, 24, 122);
+    }
+    this.verifyIdPreview.set(canvas.toDataURL('image/jpeg', 0.85));
+    this.verifyIdError.set(null);
+  }
+
+  submitVerifyId(): void {
+    const num = this.verifyIdNumber().trim();
+    const type = this.verifyIdType();
+    if (!num) {
+      this.verifyIdError.set('Enter your Government ID number.');
+      return;
+    }
+    if (type === 'nin' && !/^\d{11}$/.test(num)) {
+      this.verifyIdError.set('NIN must be exactly 11 digits.');
+      return;
+    }
+    if (!this.verifyIdFile() && !this.verifyIdPreview()) {
+      this.verifyIdError.set('Attach a clear photo or scan of your Government ID.');
+      return;
+    }
+
+    this.verifyIdSubmitting.set(true);
+    this.verifyIdError.set(null);
+
+    this.verificationService.uploadGovernmentId({
+      id_type: type,
+      id_number: num,
+      file: this.verifyIdFile(),
+      id_document_url: this.verifyIdFile() ? undefined : (this.verifyIdPreview() || undefined)
+    }).subscribe({
+      next: () => {
+        this.verifyIdSubmitting.set(false);
+        this.completeVerificationAndSignDeal();
+      },
+      error: (err: any) => {
+        this.verifyIdSubmitting.set(false);
+        this.verifyIdError.set(err?.error?.error?.message || err?.message || 'Could not verify Government ID.');
+      }
+    });
+  }
+
+  private completeVerificationAndSignDeal(): void {
+    this.acceptVerifyStep.set('done');
+    // Refresh global verification & user profile across the entire app
+    this.verificationService.fetchStatus().subscribe({ error: () => {} });
+    this.authService.getMe().subscribe({ error: () => {} });
+
+    const targetDealId = this.acceptVerifyPendingDealId();
+    setTimeout(() => {
+      this.closeAcceptVerifyModal();
+      if (targetDealId) {
+        this.executeAcceptDeal(targetDealId);
+      }
+    }, 950);
   }
 
   onSimulateAccept(dealId: string): void {
@@ -418,7 +789,10 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
     service$.subscribe({
       next: () => {
         triggerHapticFeedback('success');
-        this.notificationService.showSuccess('Agreement digitally accepted! Deal is now active and protected.');
+        const verifiedNote = this.verificationService.isCompleteDualVerified()
+          ? ' You are verified across Watchdog and this deal is now active.'
+          : ' This deal is now signed.';
+        this.notificationService.showSuccess(`Agreement signed!${verifiedNote}`);
         this.loadDealContext(dealId);
       },
       error: (err: any) => {
@@ -426,13 +800,8 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
         const code = err.error?.error?.code || err.error?.code;
         const msg = err.error?.error?.message || err.error?.message || 'Failed signing agreement';
         if (code === 'TIER_LIMIT_EXCEEDED' || code === 'VERIFICATION_REQUIRED') {
-          const dealAmount = Number(this.activeDealDetails()?.deal?.amount) || 0;
-          this.verificationService.openWarningModal({
-            dealAmount: dealAmount,
-            currentTier: this.verificationService.activeTier(),
-            requiredTier: dealAmount > 5000000 ? 'tier_3' : 'tier_2',
-            message: msg
-          });
+          this.openAcceptVerifyModal(dealId);
+          return;
         }
         this.notificationService.showError(msg);
       }
@@ -946,13 +1315,13 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
     canvas.height = 400;
     const ctx = canvas.getContext('2d');
     if (ctx) {
-      ctx.fillStyle = '#0F172A';
+      ctx.fillStyle = '#081320';
       ctx.fillRect(0, 0, 400, 400);
-      ctx.fillStyle = '#0284C7';
+      ctx.fillStyle = '#40A8D8';
       ctx.beginPath();
       ctx.arc(200, 180, 80, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#38BDF8';
+      ctx.fillStyle = '#A5D8F3';
       ctx.beginPath();
       ctx.arc(200, 320, 110, 0, Math.PI * 2);
       ctx.fill();
@@ -1035,6 +1404,111 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
       this.notificationService.showSuccess(message);
       setTimeout(() => this.copiedBankDetails.set(false), 2500);
     }
+  }
+
+  openShareModal(tab: 'link' | 'ref' | 'sms' | 'email' = 'link'): void {
+    this.activeShareTab.set(tab);
+    this.showShareModal.set(true);
+    const deal = this.activeDealDetails()?.deal;
+    if (deal) {
+      if ((deal as any).counterparty_phone && !this.sharePhoneNumber()) {
+        this.sharePhoneNumber.set((deal as any).counterparty_phone);
+      }
+      if ((deal as any).counterparty_email && !this.shareEmailAddress()) {
+        this.shareEmailAddress.set((deal as any).counterparty_email);
+      }
+    }
+  }
+
+  closeShareModal(): void {
+    this.showShareModal.set(false);
+  }
+
+  copyDealRef(ref: string): void {
+    if (typeof window === 'undefined' || !ref) return;
+    navigator.clipboard.writeText(ref);
+    this.copiedDealRef.set(true);
+    triggerHapticFeedback('selection');
+    this.notificationService.showSuccess(`Deal Reference ${ref} copied to clipboard!`);
+    setTimeout(() => this.copiedDealRef.set(false), 2500);
+  }
+
+  copyDirectShareLink(): void {
+    if (typeof window === 'undefined') return;
+    const deal = this.activeDealDetails()?.deal;
+    if (!deal) return;
+    const url = `${window.location.origin}/d/${deal.id}`;
+    navigator.clipboard.writeText(url);
+    this.copiedDealDirectUrl.set(true);
+    triggerHapticFeedback('selection');
+    this.notificationService.showSuccess('Protected deal preview link copied!');
+    setTimeout(() => this.copiedDealDirectUrl.set(false), 2500);
+  }
+
+  shareViaNative(): void {
+    if (typeof window === 'undefined') return;
+    const deal = this.activeDealDetails()?.deal;
+    if (!deal) return;
+    const url = `${window.location.origin}/d/${deal.id}`;
+    const formatted = this.formatMoney(deal.amount, deal.currency);
+    const title = `Protected Agreement: ${deal.title} (${deal.reference_no})`;
+    const text = `Review and confirm our commercial agreement for "${deal.title}" (${formatted}) on Digital Watchdog: ${url}`;
+
+    if (navigator.share) {
+      navigator.share({ title, text, url }).catch(() => {});
+    } else {
+      this.copyDirectShareLink();
+    }
+  }
+
+  sendShareSms(): void {
+    const phone = this.sharePhoneNumber().trim();
+    const dealId = this.dealId();
+    if (!phone) {
+      this.notificationService.showError('Please enter a valid phone number.');
+      return;
+    }
+    if (!dealId) return;
+
+    this.shareSmsLoading.set(true);
+    this.dealService.shareDealViaSms(dealId, phone).subscribe({
+      next: (res) => {
+        this.shareSmsLoading.set(false);
+        triggerHapticFeedback('success');
+        this.notificationService.showSuccess(res.message || 'Deal invite SMS dispatched via Termii!');
+        this.closeShareModal();
+      },
+      error: (err) => {
+        this.shareSmsLoading.set(false);
+        const msg = err.error?.error?.message || err.message || 'Failed sending SMS invite via Termii';
+        this.notificationService.showError(msg);
+      }
+    });
+  }
+
+  sendShareEmail(): void {
+    const email = this.shareEmailAddress().trim();
+    const dealId = this.dealId();
+    if (!email || !email.includes('@')) {
+      this.notificationService.showError('Please enter a valid email address.');
+      return;
+    }
+    if (!dealId) return;
+
+    this.shareEmailLoading.set(true);
+    this.dealService.shareDealViaEmail(dealId, email).subscribe({
+      next: (res) => {
+        this.shareEmailLoading.set(false);
+        triggerHapticFeedback('success');
+        this.notificationService.showSuccess(res.message || 'Deal invite email dispatched successfully!');
+        this.closeShareModal();
+      },
+      error: (err) => {
+        this.shareEmailLoading.set(false);
+        const msg = err.error?.error?.message || err.message || 'Failed sending email invite';
+        this.notificationService.showError(msg);
+      }
+    });
   }
 
   copyInviteLink(dealId: string): void {

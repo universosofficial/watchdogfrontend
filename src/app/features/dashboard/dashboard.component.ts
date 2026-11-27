@@ -9,11 +9,12 @@ import { ThemeService } from '../../core/services/theme.service';
 import { VerificationService } from '../../core/services/verification.service';
 import { Deal } from '../../core/models/deal.model';
 import { formatMoneyAmount } from '../../shared/utils/money.util';
+import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, StatusBadgeComponent],
   templateUrl: './dashboard.component.html',
   styleUrls: ['./dashboard.component.css']
 })
@@ -29,6 +30,7 @@ export class DashboardComponent implements OnInit {
   deals = signal<Deal[]>([]);
   loading = signal<boolean>(true);
   trackedDealsFilter = signal<'all' | 'active' | 'pending' | 'completed'>('all');
+  showAllWatchlist = signal<boolean>(false);
 
   // Primary currency detected from user deals or user profile
   primaryCurrency = computed(() => {
@@ -36,11 +38,37 @@ export class DashboardComponent implements OnInit {
     return firstDealWithCurrency?.currency || this.authService.currentUser()?.default_currency || 'USD';
   });
 
-  // Key Summary Metrics
-  totalSecuredVolume = computed(() => this.deals().reduce((acc, d) => acc + (Number(d.amount) || 0), 0));
+  // Key Summary Metrics — STRICT MUTUAL ACCOUNTING:
+  // ONLY counts deals accepted by both parties (active, in_progress, completed)
+  // Excludes unaccepted (draft, awaiting_acceptance) and cancelled deals
+  totalSecuredVolume = computed(() => {
+    return this.deals()
+      .filter(d => d.status === 'active' || (d.status as string) === 'in_progress' || d.status === 'completed')
+      .reduce((acc, d) => acc + (Number(d.amount) || 0), 0);
+  });
+
   activeDealsCount = computed(() => this.deals().filter(d => d.status === 'active').length);
   pendingDealsCount = computed(() => this.deals().filter(d => d.status === 'draft' || d.status === 'awaiting_acceptance').length);
   completedDealsCount = computed(() => this.deals().filter(d => d.status === 'completed').length);
+
+  // Verified deals: mutually active/completed where the trading partner has verified identity
+  verifiedDeals = computed(() => {
+    return this.deals().filter(d => 
+      (d.status === 'active' || d.status === 'completed') && 
+      Boolean(d.is_counterparty_verified || d.counterparty_verified || d.is_partner_verified)
+    );
+  });
+  verifiedDealsCount = computed(() => this.verifiedDeals().length);
+
+  // Unverified deals: transactions in process where counterparty identity is not yet verified
+  unverifiedDeals = computed(() => {
+    return this.deals().filter(d => 
+      d.status !== 'cancelled' && 
+      d.status !== 'terminated' && 
+      !Boolean(d.is_counterparty_verified || d.counterparty_verified || d.is_partner_verified)
+    );
+  });
+  unverifiedDealsCount = computed(() => this.unverifiedDeals().length);
 
   // Deals requiring immediate user action (signature or issue resolution)
   attentionDeals = computed(() => {
@@ -49,7 +77,7 @@ export class DashboardComponent implements OnInit {
       .slice(0, 3);
   });
 
-  // Dynamic trading partners extracted from user deals + verified partners (HorizonX Quick Contacts Rail)
+  // Authentic trading partners extracted strictly from the user's real deals (Zero synthetic placeholders)
   frequentPartners = computed(() => {
     const list = this.deals();
     const partnersMap = new Map<string, { name: string; dealsCount: number; verified: boolean }>();
@@ -60,32 +88,31 @@ export class DashboardComponent implements OnInit {
         : (d.creator_business_name || d.counterparty_business_name);
       if (name && name.trim() && name !== 'Buyer' && name !== 'Seller') {
         const clean = name.trim();
+        const partnerVerified = Boolean(d.is_counterparty_verified || d.counterparty_verified || d.is_partner_verified);
         const existing = partnersMap.get(clean);
         if (existing) {
           existing.dealsCount++;
+          if (partnerVerified) existing.verified = true;
         } else {
-          partnersMap.set(clean, { name: clean, dealsCount: 1, verified: true });
+          partnersMap.set(clean, { name: clean, dealsCount: 1, verified: partnerVerified });
         }
       }
     }
 
-    const result = Array.from(partnersMap.values());
-    const defaults = [
-      { name: 'Konga Hub', dealsCount: 4, verified: true },
-      { name: 'Alpha Supplies', dealsCount: 6, verified: true },
-      { name: 'Ivor Tech', dealsCount: 2, verified: true },
-      { name: 'Elena Gadgets', dealsCount: 3, verified: true },
-      { name: 'Marco Auto', dealsCount: 5, verified: true }
-    ];
+    return Array.from(partnersMap.values())
+      .sort((a, b) => b.dealsCount - a.dealsCount)
+      .slice(0, 6);
+  });
 
-    for (const def of defaults) {
-      if (result.length >= 6) break;
-      if (!partnersMap.has(def.name)) {
-        result.push(def);
-      }
-    }
-
-    return result.slice(0, 6);
+  // Deals where the user is buying from a seller who has not completed verification yet
+  unverifiedSellerDeals = computed(() => {
+    const bizId = this.authService.activeBusiness()?.id;
+    return this.deals().filter(d => {
+      const isBuying = this.getDealRole(d) === 'buying';
+      const isCreator = d.caller_role === 'creator' || d.creator_business_id === bizId;
+      const isVerified = Boolean(d.is_counterparty_verified || d.counterparty_verified);
+      return isBuying && isCreator && !isVerified;
+    });
   });
 
   // Filtered Recent Deals
@@ -130,10 +157,17 @@ export class DashboardComponent implements OnInit {
   }
 
   getDealRole(deal: Deal | undefined | null): 'buying' | 'supplying' {
-    if (this.authService.isSeller()) return 'supplying';
-    if (this.authService.isBuyer()) return 'buying';
     if (!deal) return 'buying';
     const currentBizId = this.authService.activeBusiness()?.id;
+    if (deal.creator_role === 'buyer' || deal.creator_role === 'seller') {
+      const isCreator = !!currentBizId && deal.creator_business_id === currentBizId;
+      const myRole = isCreator
+        ? deal.creator_role
+        : (deal.creator_role === 'buyer' ? 'seller' : 'buyer');
+      return myRole === 'seller' ? 'supplying' : 'buying';
+    }
+    if (this.authService.isSeller()) return 'supplying';
+    if (this.authService.isBuyer()) return 'buying';
     return deal.creator_business_id === currentBizId ? 'buying' : 'supplying';
   }
 
@@ -174,12 +208,12 @@ export class DashboardComponent implements OnInit {
 
   getPartnerAvatarGradient(name: string): string {
     const gradients = [
-      'linear-gradient(135deg, #40A8D8 0%, #1A73E8 100%)',
-      'linear-gradient(135deg, #10B981 0%, #059669 100%)',
-      'linear-gradient(135deg, #8B5CF6 0%, #6D28D9 100%)',
-      'linear-gradient(135deg, #F59E0B 0%, #D97706 100%)',
-      'linear-gradient(135deg, #EC4899 0%, #DB2777 100%)',
-      'linear-gradient(135deg, #06B6D4 0%, #0891B2 100%)'
+      'linear-gradient(135deg, #40A8D8 0%, #2581AE 100%)',
+      'linear-gradient(135deg, #1E3A5F 0%, #0D2238 100%)',
+      'linear-gradient(135deg, #0D9488 0%, #0F766E 100%)',
+      'linear-gradient(135deg, #334155 0%, #1E293B 100%)',
+      'linear-gradient(135deg, #4A8DB7 0%, #2C5E80 100%)',
+      'linear-gradient(135deg, #059669 0%, #047857 100%)'
     ];
     let hash = 0;
     for (let i = 0; i < (name || '').length; i++) {

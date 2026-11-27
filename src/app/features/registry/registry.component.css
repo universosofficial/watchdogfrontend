@@ -58,7 +58,7 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #38BDF8;
+  color: #40A8D8;
   margin-bottom: 8px;
 }
 
@@ -66,8 +66,8 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #38BDF8;
-  box-shadow: 0 0 8px #38BDF8;
+  background: #40A8D8;
+  box-shadow: 0 0 8px #40A8D8;
 }
 
 .hero-title {
@@ -111,7 +111,7 @@
 
 .seal-texts span {
   font-size: 11px;
-  color: #38BDF8;
+  color: #40A8D8;
 }
 
 /* ==========================================================================
@@ -177,7 +177,7 @@
 }
 
 .text-brand {
-  color: #0284C7 !important;
+  color: #40A8D8 !important;
 }
 
 .stat-hint {
@@ -268,9 +268,9 @@
 
 .registry-search-input:focus {
   outline: none;
-  border-color: #0284C7;
+  border-color: #40A8D8;
   background: #FFFFFF;
-  box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.15);
+  box-shadow: 0 0 0 4px rgba(64, 168, 216, 0.18);
 }
 
 .btn-clear-search {
@@ -288,7 +288,7 @@
   height: 50px;
   padding: 0 28px;
   border-radius: 12px;
-  background: #0284C7;
+  background: #40A8D8;
   border: none;
   color: #FFFFFF;
   font-size: 14px;
@@ -298,12 +298,12 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  box-shadow: 0 4px 14px rgba(2, 132, 199, 0.3);
+  box-shadow: 0 4px 14px rgba(64, 168, 216, 0.3);
   transition: all 0.15s ease;
 }
 
 .btn-search-primary:hover:not(:disabled) {
-  background: #0369A1;
+  background: #2B8BB8;
   transform: translateY(-1px);
 }
 
@@ -394,7 +394,7 @@
 }
 
 .registry-tab-btn.active {
-  color: #0284C7;
+  color: #40A8D8;
 }
 
 .registry-tab-btn.active::after {
@@ -404,7 +404,7 @@
   left: 0;
   right: 0;
   height: 3px;
-  background: #0284C7;
+  background: #40A8D8;
   border-radius: 2px;
 }
 
@@ -634,7 +634,7 @@
 }
 
 .btn-dossier-pill:hover {
-  background: #0284C7;
+  background: #40A8D8;
   transform: translateY(-1px);
 }
 
@@ -813,7 +813,7 @@
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.06em;
-  color: #38BDF8;
+  color: #40A8D8;
 }
 
 .btn-dossier-close {
@@ -1003,7 +1003,7 @@
 }
 
 .footer-help a {
-  color: #0284C7;
+  color: #40A8D8;
   font-weight: 600;
   margin-left: 4px;
 }
@@ -1011,7 +1011,7 @@
 .btn-dossier-print {
   padding: 8px 20px;
   border-radius: 10px;
-  background: #0284C7;
+  background: #40A8D8;
   border: none;
   color: #FFFFFF;
   font-size: 13px;
@@ -1020,7 +1020,7 @@
 }
 
 .btn-dossier-print:hover {
-  background: #0369A1;
+  background: #2B8BB8;
 }
 
 /* Animations */
@@ -1115,17 +1115,17 @@
   margin-top: 8px;
   padding: 10px 22px;
   border-radius: 12px;
-  background: #0284C7;
+  background: #40A8D8;
   color: #FFFFFF;
   font-size: 13.5px;
   font-weight: 700;
   text-decoration: none;
-  box-shadow: 0 4px 14px rgba(2, 132, 199, 0.3);
+  box-shadow: 0 4px 14px rgba(64, 168, 216, 0.3);
   transition: all 0.15s ease;
 }
 
 .btn-create-protected-deal:hover {
-  background: #0369A1;
+  background: #2B8BB8;
   transform: translateY(-1px);
 }
 
@@ -1415,7 +1415,7 @@
   border: none;
   font-size: 12px;
   font-weight: 700;
-  color: #0284C7;
+  color: #40A8D8;
   cursor: pointer;
   padding: 4px 0;
   transition: all 0.15s ease;
@@ -1423,5 +1423,5 @@
 
 .btn-view-dossier:hover {
   text-decoration: underline;
-  color: #0369A1;
+  color: #2B8BB8;
 }

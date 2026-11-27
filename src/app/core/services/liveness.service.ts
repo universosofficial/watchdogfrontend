@@ -462,7 +462,7 @@ export class LivenessService {
     // 2. High-Tech Corner Reticle Brackets [ ] around the viewport perimeter
     const pad = 20;
     const cornerLen = 24;
-    ctx.strokeStyle = isPassed ? '#10B981' : isAligned ? '#0EA5E9' : 'rgba(148, 163, 184, 0.35)';
+    ctx.strokeStyle = isPassed ? '#10B981' : isAligned ? '#40A8D8' : 'rgba(148, 163, 184, 0.35)';
     ctx.lineWidth = 2;
 
     // Top-left
@@ -503,9 +503,9 @@ export class LivenessService {
       ctx.shadowColor = '#10B981';
       ctx.shadowBlur = 14;
     } else if (isAligned) {
-      ctx.strokeStyle = '#0EA5E9';
+      ctx.strokeStyle = '#40A8D8';
       ctx.lineWidth = 2.5;
-      ctx.shadowColor = '#0EA5E9';
+      ctx.shadowColor = '#40A8D8';
       ctx.shadowBlur = 10;
     } else {
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
@@ -535,9 +535,9 @@ export class LivenessService {
       const scanY = cy - ry * 0.85 + (Math.sin(scanPhase * Math.PI * 2) * 0.5 + 0.5) * (ry * 1.7);
 
       const scanGradient = ctx.createLinearGradient(cx - rx * 0.8, scanY, cx + rx * 0.8, scanY);
-      scanGradient.addColorStop(0, 'rgba(14, 165, 233, 0)');
-      scanGradient.addColorStop(0.5, isAligned ? 'rgba(16, 185, 129, 0.7)' : 'rgba(14, 165, 233, 0.5)');
-      scanGradient.addColorStop(1, 'rgba(14, 165, 233, 0)');
+      scanGradient.addColorStop(0, 'rgba(64, 168, 216, 0)');
+      scanGradient.addColorStop(0.5, isAligned ? 'rgba(16, 185, 129, 0.7)' : 'rgba(64, 168, 216, 0.55)');
+      scanGradient.addColorStop(1, 'rgba(64, 168, 216, 0)');
 
       ctx.beginPath();
       ctx.moveTo(cx - rx * 0.8, scanY);
@@ -549,7 +549,7 @@ export class LivenessService {
 
     // 6. Neural Constellation Face Mesh & Key Topological Vectors
     if (landmarks && landmarks.length > 0) {
-      const primaryColor = isPassed ? '#10B981' : isAligned ? '#0EA5E9' : '#38BDF8';
+      const primaryColor = isPassed ? '#10B981' : isAligned ? '#40A8D8' : '#A5D8F3';
 
       // Key landmark chains
       const noseBridge = [168, 6, 197, 195, 5, 4, 1, 2];

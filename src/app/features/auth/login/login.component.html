@@ -1,101 +1,57 @@
-<div class="auth-layout" [attr.data-theme]="themeService.currentTheme()">
+<div class="auth-shell">
+  <img src="/assets/caku/ellipse-glow.svg" alt="" aria-hidden="true" class="caku-ambient-glow" />
 
-  <!-- Left Column: Brand & Accountability Showcase -->
-  <aside class="auth-showcase-col" aria-label="Watchdog Overview">
-    <div class="showcase-inner">
-      <a [href]="websiteUrl" class="auth-brand-link" title="Watchdog — Subsidiary of Univasos">
-        <img 
-          src="watchdog-logo.png" 
-          alt="Watchdog — Subsidiary of Univasos" 
-          class="auth-logo-img" 
-        />
-      </a>
+  <header class="auth-bar">
+    <a [href]="websiteUrl" class="auth-brand" title="Watchdog Home">
+      <svg viewBox="0 0 28 28" aria-hidden="true" class="auth-emblem">
+        <defs>
+          <linearGradient id="wd-login-grad" x1="2" y1="0" x2="26" y2="28" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#5B31A1" />
+            <stop offset="1" stop-color="#754FBA" />
+          </linearGradient>
+        </defs>
+        <rect width="28" height="28" rx="9" fill="url(#wd-login-grad)" />
+        <path d="M14 5.5L7.5 8.4V13.8C7.5 18.1 10.3 21.8 14 23C17.7 21.8 20.5 18.1 20.5 13.8V8.4L14 5.5Z" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round" />
+        <path d="M11.1 14.2L13.1 16.1L17.2 11.7" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      <span class="auth-wordmark">Watchdog</span>
+    </a>
 
-      <div class="showcase-body">
-        <span class="showcase-kicker font-mono">WATCHDOG • SUBSIDIARY OF UNIVASOS</span>
-        <h1 class="showcase-title">
-          Make sure both sides keep their word.
-        </h1>
-        <p class="showcase-desc">
-          Write down what was promised, document handover condition with photos, and lock in mutual sign-off on every purchase or sale.
-        </p>
-
-        <div class="showcase-points">
-          <div class="sp-item">
-            <span class="sp-check">✓</span>
-            <span>Clear written terms before money or items move</span>
-          </div>
-          <div class="sp-item">
-            <span class="sp-check">✓</span>
-            <span>Timestamped delivery photos and payment receipts</span>
-          </div>
-          <div class="sp-item">
-            <span class="sp-check">✓</span>
-            <span>Active Watchdog resolution if either side breaks the deal</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="showcase-foot">
-        <span class="text-xs text-muted">&copy; 2026 Watchdog — Subsidiary of Univasos • Free for P2P deals</span>
-      </div>
+    <div class="auth-bar-right">
+      <a [href]="websiteUrl" class="dw-btn dw-btn-sm dw-btn-ghost">Website</a>
     </div>
-  </aside>
+  </header>
 
-  <!-- Right Column: Sign In Form -->
-  <main class="auth-form-col">
-    <div class="auth-top-bar">
-      <a [href]="websiteUrl" class="auth-mobile-brand" title="Watchdog Home">
-        <img src="watchdog-logo.png" alt="Watchdog — Subsidiary of Univasos" class="auth-mobile-logo" />
-      </a>
-      <a [href]="websiteUrl" class="dw-btn dw-btn-sm dw-btn-ghost auth-back-btn">
-        &larr; Back to Website
-      </a>
-
-      <button
-        type="button"
-        class="dw-btn dw-btn-sm dw-btn-secondary"
-        (click)="toggleTheme()"
-      >
-        <span>{{ themeService.isDark() ? 'Light Mode' : 'Dark Mode' }}</span>
-      </button>
-    </div>
-
-    <div class="auth-card-wrap">
+  <main class="auth-center">
+    <div class="auth-paper-card">
       <div class="auth-header">
-        <h2 class="auth-title">Sign in to your account</h2>
-        <p class="auth-subtitle">
-          Enter your registered phone number and password to access your deals.
-        </p>
+        <h1 class="auth-title">Welcome back</h1>
+        <p class="auth-subtitle">Sign in with your phone number to manage your deals.</p>
       </div>
 
       @if (errorMessage()) {
-        <div class="alert alert-danger">
-          <span>{{ errorMessage() }}</span>
-        </div>
+        <div class="alert alert-danger"><span>{{ errorMessage() }}</span></div>
       }
 
       <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" novalidate class="auth-form">
-
-        <!-- Phone Number with Country Code -->
         <div class="dw-form-group">
-          <label class="dw-label" for="login-phone">Phone Number</label>
-          <div class="phone-composite-row">
+          <label class="dw-label" for="login-phone">Phone number</label>
+          <div class="phone-unified-field">
             <select
-              class="dw-select country-select-box"
+              class="phone-unified-select font-mono"
               [value]="selectedCountry().code"
               (change)="setCountry(countries[$any($event.target).selectedIndex])"
-              aria-label="Country Dial Code"
+              aria-label="Country code"
             >
               @for (c of countries; track c.code) {
-                <option [value]="c.code">{{ c.code }} ({{ c.dialCode }})</option>
+                <option [value]="c.code">{{ c.code }} {{ c.dialCode }}</option>
               }
             </select>
-
+            <span class="phone-unified-divider" aria-hidden="true"></span>
             <input
               type="tel"
               id="login-phone"
-              class="dw-input font-mono flex-1"
+              class="phone-unified-input font-mono"
               formControlName="phone"
               placeholder="801 234 5678"
               autocomplete="tel-national"
@@ -103,17 +59,14 @@
             />
           </div>
           @if (f['phone'].touched && f['phone'].invalid) {
-            <span class="dw-field-error">Please enter a valid mobile phone number.</span>
+            <span class="dw-field-error">Enter a valid mobile phone number.</span>
           }
         </div>
 
-        <!-- Password -->
         <div class="dw-form-group">
           <div class="dw-label">
             <label for="login-password">Password</label>
-            <button type="button" class="link-btn" (click)="openForgotModal()" tabindex="-1">
-              Forgot password?
-            </button>
+            <button type="button" class="link-btn" (click)="openForgotModal()" tabindex="-1">Forgot?</button>
           </div>
           <div class="password-input-wrap">
             <input
@@ -121,15 +74,10 @@
               id="login-password"
               class="dw-input pr-toggle"
               formControlName="password"
-              placeholder="Enter your password"
+              placeholder="Your password"
               autocomplete="current-password"
             />
-            <button
-              type="button"
-              class="btn-pw-toggle"
-              (click)="toggleShowPassword()"
-              tabindex="-1"
-            >
+            <button type="button" class="btn-pw-toggle" (click)="toggleShowPassword()" tabindex="-1" [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'">
               {{ showPassword() ? 'Hide' : 'Show' }}
             </button>
           </div>
@@ -138,108 +86,82 @@
           }
         </div>
 
-        <button
-          type="submit"
-          class="dw-btn dw-btn-primary dw-btn-lg w-100 mt-3"
-          [disabled]="loading()"
-        >
+        <button type="submit" class="dw-btn dw-btn-primary dw-btn-lg w-100 mt-2" [disabled]="loading()">
           @if (loading()) {
             <span class="spinner"></span>
             <span>Signing in...</span>
           } @else {
-            <span>Sign In &rarr;</span>
+            <span>Sign in</span>
           }
         </button>
       </form>
 
       <div class="auth-switch-row">
-        <span class="text-secondary">Don't have an account?</span>
-        <a [routerLink]="['/auth/register']" [queryParams]="returnUrl() ? { returnUrl: returnUrl() } : {}" class="auth-link">
-          Create an account &rarr;
-        </a>
+        <span class="text-secondary">New to Watchdog?</span>
+        <a [routerLink]="['/auth/register']" [queryParams]="returnUrl() ? { returnUrl: returnUrl() } : {}" class="auth-link">Create an account</a>
       </div>
+    </div>
 
-      <div class="auth-legal-links">
-        <a routerLink="/terms" class="text-xs text-muted">Terms of Service</a>
-        <span class="text-xs text-muted">&bull;</span>
-        <a routerLink="/privacy" class="text-xs text-muted">Privacy Policy</a>
-      </div>
+    <div class="auth-legal-links">
+      <a routerLink="/terms" class="text-xs text-muted">Terms</a>
+      <span class="text-xs text-muted">&middot;</span>
+      <a routerLink="/privacy" class="text-xs text-muted">Privacy</a>
     </div>
   </main>
 
-  <!-- Collapsible Dev Tools Pill (1-Click Test Accounts) -->
-  <div class="dw-dev-pill-wrapper">
-    @if (devToolsOpen()) {
-      <div class="dw-dev-pill-popover">
-        <div class="dev-head-between">
-          <span class="font-mono text-xs font-semibold">TEST ACCOUNTS (DEV)</span>
-          <button type="button" class="btn-close" (click)="toggleDevTools()">✕</button>
+  @if (!isProduction) {
+    <div class="dw-dev-pill-wrapper">
+      @if (devToolsOpen()) {
+        <div class="dw-dev-pill-popover">
+          <div class="dev-head-between">
+            <span class="text-xs font-semibold">Test Accounts</span>
+            <button type="button" class="dw-btn-close" (click)="toggleDevTools()">&times;</button>
+          </div>
+          <button type="button" class="dw-btn dw-btn-sm dw-btn-secondary w-100" (click)="fillDevAccount('buyer'); devToolsOpen.set(false)">Buyer (08012345678)</button>
+          <button type="button" class="dw-btn dw-btn-sm dw-btn-secondary w-100" (click)="fillDevAccount('seller'); devToolsOpen.set(false)">Seller (08098765432)</button>
         </div>
-        <button type="button" class="dw-btn dw-btn-sm dw-btn-secondary w-100" (click)="fillDevAccount('buyer'); devToolsOpen.set(false)">
-          Fill Buyer Account (08012345678)
-        </button>
-        <button type="button" class="dw-btn dw-btn-sm dw-btn-secondary w-100" (click)="fillDevAccount('seller'); devToolsOpen.set(false)">
-          Fill Seller Account (08098765432)
-        </button>
-      </div>
-    }
-    <button type="button" class="dw-dev-pill-trigger" (click)="toggleDevTools()">
-      <span>⚙ Demo Accounts</span>
-    </button>
-  </div>
+      }
+      <button type="button" class="dw-dev-pill-trigger" (click)="toggleDevTools()">Demo accounts</button>
+    </div>
+  }
 
-  <!-- Password Recovery Modal -->
   @if (forgotModalOpen()) {
     <div class="modal-backdrop" (click)="closeForgotModal()" role="dialog" aria-modal="true">
       <div class="modal-dialog" (click)="$event.stopPropagation()">
         <div class="modal-header">
-          <h3 class="modal-title">Reset Account Password</h3>
-          <button type="button" class="modal-close" (click)="closeForgotModal()">✕</button>
+          <h3 class="modal-title">Reset password</h3>
+          <button type="button" class="modal-close" (click)="closeForgotModal()" aria-label="Close">&times;</button>
         </div>
-
         <div class="modal-body">
-          @if (forgotError()) {
-            <div class="alert alert-danger">{{ forgotError() }}</div>
-          }
-          @if (forgotSuccess()) {
-            <div class="alert alert-success">{{ forgotSuccess() }}</div>
-          }
+          @if (forgotError()) { <div class="alert alert-danger">{{ forgotError() }}</div> }
+          @if (forgotSuccess()) { <div class="alert alert-success">{{ forgotSuccess() }}</div> }
 
           @if (forgotStep() === 'request') {
             <form [formGroup]="forgotRequestForm" (ngSubmit)="onForgotRequestOtp()">
-              <p class="text-xs text-secondary mb-4">
-                Enter your registered mobile number to receive a 6-digit verification code.
-              </p>
+              <p class="text-sm text-secondary mb-4">We'll text a 6-digit reset code to your phone.</p>
               <div class="dw-form-group">
-                <label class="dw-label">Phone Number ({{ selectedCountry().dialCode }})</label>
-                <input
-                  type="tel"
-                  class="dw-input font-mono"
-                  formControlName="phone"
-                  placeholder="801 234 5678"
-                />
+                <label class="dw-label">Phone ({{ selectedCountry().dialCode }})</label>
+                <input type="tel" class="dw-input font-mono" formControlName="phone" placeholder="801 234 5678" />
               </div>
               <button type="submit" class="dw-btn dw-btn-primary w-100" [disabled]="forgotLoading()">
-                {{ forgotLoading() ? 'Sending Code...' : 'Send 6-Digit Code' }}
+                {{ forgotLoading() ? 'Sending...' : 'Send reset code' }}
               </button>
             </form>
           }
 
           @if (forgotStep() === 'reset') {
             <form [formGroup]="forgotResetForm" (ngSubmit)="onForgotResetPassword()">
-              <p class="text-xs text-secondary mb-4">
-                Enter the 6-digit code sent to <strong>{{ forgotPhone() }}</strong> and choose a new password.
-              </p>
+              <p class="text-sm text-secondary mb-4">Enter the 6-digit code sent to <strong class="font-mono">{{ forgotPhone() }}</strong>.</p>
               <div class="dw-form-group">
-                <label class="dw-label">6-Digit SMS Code</label>
+                <label class="dw-label">6-digit code</label>
                 <input type="text" class="dw-input font-mono text-center" formControlName="otp" placeholder="123456" maxlength="6" />
               </div>
               <div class="dw-form-group">
-                <label class="dw-label">New Password (min 8 characters)</label>
-                <input type="password" class="dw-input" formControlName="new_password" placeholder="Enter new password" />
+                <label class="dw-label">New password</label>
+                <input type="password" class="dw-input" formControlName="new_password" placeholder="At least 8 characters" />
               </div>
               <button type="submit" class="dw-btn dw-btn-primary w-100" [disabled]="forgotLoading()">
-                {{ forgotLoading() ? 'Updating...' : 'Save New Password' }}
+                {{ forgotLoading() ? 'Saving...' : 'Save new password' }}
               </button>
             </form>
           }

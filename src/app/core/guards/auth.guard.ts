@@ -2,16 +2,11 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from '../services/auth.service';
 
-export const authGuard: CanActivateFn = (route, state) => {
+export const authGuard: CanActivateFn = (_route, state) => {
   const authService = inject(AuthService);
   const router = inject(Router);
 
-  // Allow public access to the Public Blacklist & Trust Registry
-  if (state.url.startsWith('/registry')) {
-    return true;
-  }
-
-  if (authService.isAuthenticated() || authService.getToken()) {
+  if (authService.hasValidSession()) {
     return true;
   }
 
@@ -21,7 +16,6 @@ export const authGuard: CanActivateFn = (route, state) => {
     return router.createUrlTree(['/d', dealMatch[1]]);
   }
 
-  return router.createUrlTree(['/auth/login'], {
-    queryParams: { returnUrl: state.url }
-  });
+  const returnUrl = state.url && state.url !== '/' && state.url !== '/dashboard' ? state.url : null;
+  return router.createUrlTree(['/auth/login'], returnUrl ? { queryParams: { returnUrl } } : undefined);
 };

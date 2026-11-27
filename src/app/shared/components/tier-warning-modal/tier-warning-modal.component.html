@@ -2,43 +2,36 @@
   <div class="modal-backdrop" (click)="close()">
     <div class="modal-dialog" (click)="$event.stopPropagation()" role="alertdialog" aria-modal="true">
       <div class="modal-header">
-        <h3 class="modal-title">{{ ctx()?.title || 'Deal Amount Exceeds Current Limit' }}</h3>
-        <button type="button" class="modal-close" (click)="close()">✕</button>
+        <h3 class="modal-title">{{ ctx()?.title || 'Verify your identity to continue' }}</h3>
+        <button type="button" class="modal-close" (click)="close()">&times;</button>
       </div>
 
       <div class="modal-body">
         <p class="warning-text">
-          {{ ctx()?.message || 'This deal exceeds your current account limit. Complete face or bank identity verification to unlock higher deal amounts.' }}
+          {{ ctx()?.message || 'This deal exceeds your current account limit. Complete a quick face check and Government ID upload to unlock higher amounts.' }}
         </p>
 
         @if (ctx()?.dealAmount) {
           <div class="deal-amount-breakdown">
             <div class="breakdown-row">
-              <span class="breakdown-label">Deal Amount</span>
+              <span class="breakdown-label">Deal amount</span>
               <strong class="font-mono">{{ ctx()!.dealAmount! | number }}</strong>
             </div>
             <div class="breakdown-row">
-              <span class="breakdown-label">Current Account Tier</span>
+              <span class="breakdown-label">Current tier</span>
               <span class="dw-badge dw-badge-warning">
-                {{ ctx()?.currentTier === 'tier_1' ? 'Standard Account (Tier 1)' : 'Verified Account (Tier 2)' }}
+                {{ ctx()?.currentTier === 'tier_1' ? 'Standard' : 'Verified' }}
               </span>
             </div>
           </div>
         }
 
-        <div class="clearance-perks-pill">
-          <span class="dw-badge dw-badge-success">QUICK UNLOCK</span>
-          <span>Verification takes less than 2 minutes and unlocks higher transaction limits.</span>
-        </div>
+        <p class="text-xs text-muted">Verification takes under 2 minutes and unlocks higher deal limits.</p>
       </div>
 
       <div class="modal-footer">
-        <button type="button" class="dw-btn dw-btn-secondary" (click)="close()">
-          Cancel
-        </button>
-        <button type="button" class="dw-btn dw-btn-primary" (click)="upgrade()">
-          Verify Now &rarr;
-        </button>
+        <button type="button" class="dw-btn dw-btn-secondary" (click)="close()">Cancel</button>
+        <button type="button" class="dw-btn dw-btn-primary" (click)="upgrade()">Verify ID &rarr;</button>
       </div>
     </div>
   </div>

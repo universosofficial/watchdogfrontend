@@ -5,6 +5,7 @@ import { DealService } from '../../../core/services/deal.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { formatMoneyAmount } from '../../../shared/utils/money.util';
+import { environment } from '../../../../environments/environment';
 
 @Component({
   selector: 'app-deal-public-preview',
@@ -19,6 +20,7 @@ export class DealPublicPreviewComponent implements OnInit {
   private dealService = inject(DealService);
   authService = inject(AuthService);
   private notificationService = inject(NotificationService);
+  readonly websiteUrl = environment.websiteUrl;
 
   dealId = signal<string | null>(null);
   loading = signal<boolean>(true);
@@ -83,13 +85,15 @@ export class DealPublicPreviewComponent implements OnInit {
     if (!deal) return;
 
     if (this.authService.isAuthenticated()) {
-      // User is already logged in: jump straight to deal workspace to sign
-      this.router.navigate(['/deals', deal.id]);
+      // User is already logged in: claim open deal link and jump straight into deal workspace to sign
+      this.router.navigate(['/deals', deal.id], {
+        queryParams: { claim: 'true' }
+      });
     } else {
-      // Prompt quick sign-in or register with returnUrl
-      this.notificationService.showInfo('Please sign in or create a quick free account to seal this agreement.');
+      // Prompt quick sign-in or register with returnUrl including claim=true
+      this.notificationService.showInfo('Please sign in or create a free account to join and sign this agreement.');
       this.router.navigate(['/auth/login'], {
-        queryParams: { returnUrl: `/deals/${deal.id}` }
+        queryParams: { returnUrl: `/deals/${deal.id}?claim=true` }
       });
     }
   }

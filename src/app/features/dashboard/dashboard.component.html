@@ -1,160 +1,243 @@
-<div class="dw-page-shell" [attr.data-theme]="themeService.currentTheme()">
+<div class="dw-page-shell caku-overview-shell">
 
-  <!-- 1. HorizonX Obsidian Hero Balance / Protection Card -->
-  <section class="hx-obsidian-hero dw-reveal-scale" aria-label="Account Protection Hero">
-    <div class="hx-hero-ambient-glow" aria-hidden="true"></div>
+  <!-- 1. Desktop Greeting Header (Mobile uses Top Bar Avatar + Greeting just like Caku Frame 1) -->
+  <header class="ov-desktop-head">
+    <div>
+      <span class="ov-greet-sub">Good day,</span>
+      <h1 class="ov-title">{{ getUserDisplayName() }}</h1>
+    </div>
+  </header>
 
-    <!-- Hero Volume Block -->
-    <div class="hx-hero-volume-block">
-      <span class="hx-volume-label">Total Value of Deals</span>
-      <div class="hx-volume-value font-mono">
-        @if (loading()) {
-          <span class="dw-skeleton" style="width: 240px; height: 46px; border-radius: 12px; display: inline-block;"></span>
-        } @else {
-          {{ formatMoney(totalSecuredVolume()) }}
+  <!-- 2. Caku Account Section Heading + Dual Hero Cards Carousel -->
+  <section class="ov-cards-section" aria-label="Account summary">
+    <h2 class="caku-sec-title">Account</h2>
+
+    <div class="caku-cards-carousel">
+      <!-- Card 1: Signature Caku Royal Purple Gradient + Solid Black Bottom (Mutually Signed Volume) -->
+      <div class="caku-hero-card card-purple">
+        <div class="card-purple-top">
+          <img src="/assets/caku/card-purple-gradient.png" alt="" aria-hidden="true" class="card-bg-img" />
+          <img src="/assets/caku/card-noise.png" alt="" aria-hidden="true" class="card-noise-img" />
+          <div class="card-top-content">
+            <div class="card-top-row">
+              <span class="card-chip-label">Mutually signed volume</span>
+              <span class="card-live-pill">0% escrow fee</span>
+            </div>
+            <div class="card-big-figure">
+              @if (loading()) {
+                <span class="dw-skeleton ov-skeleton-dark"></span>
+              } @else {
+                {{ formatMoney(totalSecuredVolume()) }}
+              }
+            </div>
+          </div>
+        </div>
+        <div class="card-black-bottom">
+          <span class="card-brand-mark">WATCHDOG</span>
+          <div class="card-bottom-meta">
+            <span class="card-holder-name">{{ authService.activeBusiness()?.name || getUserDisplayName() }}</span>
+            <span class="card-exp-line">{{ activeDealsCount() }} active &middot; {{ completedDealsCount() }} done</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 2: Signature Caku Green Geometric Pattern + Dark Bottom (Verified vs Unverified Counts) -->
+      <div class="caku-hero-card card-green">
+        <div class="card-green-top">
+          <img src="/assets/caku/card-green-pattern.svg" alt="" aria-hidden="true" class="card-green-pattern" />
+          <img src="/assets/caku/card-noise.png" alt="" aria-hidden="true" class="card-noise-img" />
+          <div class="card-top-content">
+            <div class="card-top-row">
+              <span class="card-chip-label dark">Partner verification</span>
+              <span class="card-badge-white">Direct P2P</span>
+            </div>
+          </div>
+        </div>
+        <div class="card-green-bottom">
+          <a [routerLink]="['/deals']" [queryParams]="{ filter: 'verified' }" class="card-stat-link">
+            <span class="card-stat-dot verified">&#10003;</span>
+            <span class="card-stat-lbl">Verified deals</span>
+            <strong class="card-stat-val font-mono">{{ verifiedDealsCount() }}</strong>
+          </a>
+          <a [routerLink]="['/deals']" [queryParams]="{ filter: 'unverified' }" class="card-stat-link">
+            <span class="card-stat-dot unverified">!</span>
+            <span class="card-stat-lbl">Unverified deals</span>
+            <strong class="card-stat-val font-mono">{{ unverifiedDealsCount() }}</strong>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Signature Caku Action Row (2 White Pills + 1 Purple Grid Circle) -->
+    <div class="caku-quick-actions">
+      <a routerLink="/deals/new" [queryParams]="{ role: 'buyer' }" class="caku-pill-action">
+        <span class="pill-arrow-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="17" y1="7" x2="7" y2="17" /><polyline points="17 17 7 17 7 7" />
+          </svg>
+        </span>
+        <span>Buy Deal</span>
+      </a>
+
+      <a routerLink="/deals/new" [queryParams]="{ role: 'seller' }" class="caku-pill-action">
+        <span class="pill-arrow-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="7" y1="17" x2="17" y2="7" /><polyline points="7 7 17 7 17 17" />
+          </svg>
+        </span>
+        <span>Sell Deal</span>
+      </a>
+
+      <a routerLink="/deals" class="caku-grid-circle-btn" title="All deals" aria-label="View all deals">
+        <img src="/assets/caku/icon-dashboard-grid.svg" alt="" width="22" height="22" />
+      </a>
+    </div>
+  </section>
+
+  <!-- 4. Seller Verification Watchlist (Compact, prominent alert for creators with unverified sellers) -->
+  @if (unverifiedSellerDeals().length > 0) {
+    <section class="ov-watchlist dw-card" aria-label="Unverified sellers">
+      <div class="ov-wl-head">
+        <div>
+          <h2 class="ov-wl-title">Seller not verified yet ({{ unverifiedSellerDeals().length }})</h2>
+          <p class="ov-wl-sub">Wait for Government ID verification before transferring money.</p>
+        </div>
+        @if (unverifiedSellerDeals().length > 2) {
+          <button type="button" class="ov-wl-toggle" (click)="showAllWatchlist.set(!showAllWatchlist())">
+            {{ showAllWatchlist() ? 'Less' : 'See all' }}
+          </button>
         }
       </div>
-      <div class="hx-volume-meta">
-        <span>{{ deals().length }} deals created</span>
-        <span class="hx-bullet">&bull;</span>
-        <span class="text-sky">{{ activeDealsCount() }} active</span>
-      </div>
-    </div>
 
-    <!-- Circular Quick Action Buttons (Linear & Modern SaaS Simplicity) -->
-    <div class="hx-hero-actions-rail">
-      <a routerLink="/deals/new" class="hx-action-circle-item" title="Start a New Protected Deal">
-        <div class="hx-circle-btn hx-btn-primary">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-          </svg>
-        </div>
-        <span class="hx-action-label">New Deal</span>
-      </a>
-
-      <a routerLink="/verification" class="hx-action-circle-item" title="Identity & Biometric Verification">
-        <div class="hx-circle-btn">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-            <polyline points="9 12 11 14 15 10"/>
-          </svg>
-        </div>
-        <span class="hx-action-label">Verify ID</span>
-      </a>
-    </div>
-  </section>
-
-  <!-- 3. HorizonX Trading Partners Avatar Rail (Quick Contacts / Quick Send) -->
-  <section class="hx-partners-section" aria-label="Trading Partners Rail">
-    <div class="hx-section-header">
-      <div class="hx-sec-left">
-        <h2 class="hx-sec-title">Trading Partners</h2>
-        <span class="hx-sec-badge">{{ frequentPartners().length }} Verified</span>
-      </div>
-      <a routerLink="/deals/new" class="hx-sec-link">+ Add Partner</a>
-    </div>
-
-    <div class="hx-partners-rail-scroll">
-      <!-- Add Partner Button -->
-      <a routerLink="/deals/new" class="hx-partner-item hx-partner-add" title="Start Deal with New Partner">
-        <div class="hx-partner-avatar-dashed">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-          </svg>
-        </div>
-        <span class="hx-partner-name">Add New</span>
-      </a>
-
-      <!-- Verified Counterparties -->
-      @for (partner of frequentPartners(); track partner.name) {
-        <button type="button" class="hx-partner-item" (click)="startDealWithPartner(partner.name)" [title]="'Start deal with ' + partner.name">
-          <div class="hx-partner-avatar-wrap">
-            <div class="hx-partner-avatar" [style.background]="getPartnerAvatarGradient(partner.name)">
-              {{ getPartnerInitials(partner.name) }}
+      <div class="ov-wl-list">
+        @for (d of (showAllWatchlist() ? unverifiedSellerDeals() : unverifiedSellerDeals().slice(0, 2)); track d.id) {
+          <div class="ov-wl-row">
+            <div class="ov-wl-info">
+              <strong>{{ cleanTitle(d.title) }}</strong>
+              <span>{{ d.counterparty_business_name || 'Seller' }} &middot; <span class="font-mono">{{ d.reference_no }}</span></span>
             </div>
-            <span class="hx-partner-tick" title="Verified Univasos Partner">&#10003;</span>
+            <a [routerLink]="['/deals', d.id]" [queryParams]="{ share: 'true' }" class="caku-change-pill">
+              Remind
+            </a>
           </div>
-          <span class="hx-partner-name">{{ partner.name }}</span>
-        </button>
-      }
+        }
+      </div>
+    </section>
+  } @else if (unverifiedDealsCount() > 0) {
+    <div class="ov-single-notice warning">
+      <span><strong>Verification pending</strong> &mdash; {{ unverifiedDealsCount() }} deal(s) awaiting partner ID verification.</span>
+      <a [routerLink]="['/deals']" [queryParams]="{ filter: 'unverified' }" class="ov-notice-link">Review &rarr;</a>
     </div>
-  </section>
+  }
 
-  <!-- 4. HorizonX KPI Metric Filter Pills (Clicking directly opens Deals with the filter active) -->
-  <section class="hx-kpi-summary-strip" aria-label="Quick Summary Metrics">
-    <a [routerLink]="['/deals']" [queryParams]="{ status: 'active' }" class="hx-kpi-pill" title="Filter In Progress Deals">
-      <span class="hx-kpi-dot dot-active"></span>
-      <span class="hx-kpi-lbl">In Progress:</span>
-      <strong>{{ activeDealsCount() }}</strong>
-      <span class="hx-kpi-arrow">&rarr;</span>
-    </a>
-    <a [routerLink]="['/deals']" [queryParams]="{ status: 'awaiting_acceptance' }" class="hx-kpi-pill" title="Filter Needs Signature Deals">
-      <span class="hx-kpi-dot dot-pending"></span>
-      <span class="hx-kpi-lbl">Needs Signature:</span>
-      <strong>{{ pendingDealsCount() }}</strong>
-      <span class="hx-kpi-arrow">&rarr;</span>
-    </a>
-    <a [routerLink]="['/deals']" [queryParams]="{ status: 'completed' }" class="hx-kpi-pill" title="Filter Completed Deals">
-      <span class="hx-kpi-dot dot-completed"></span>
-      <span class="hx-kpi-lbl">Completed:</span>
-      <strong>{{ completedDealsCount() }}</strong>
-      <span class="hx-kpi-arrow">&rarr;</span>
-    </a>
-    <a [routerLink]="['/deals']" [queryParams]="{ status: 'all' }" class="hx-kpi-pill" title="View All Deals">
-      <span class="hx-kpi-dot dot-all"></span>
-      <span class="hx-kpi-lbl">Total Deals:</span>
-      <strong>{{ deals().length }}</strong>
-      <span class="hx-kpi-arrow">&rarr;</span>
-    </a>
-  </section>
+  <!-- 5. Signature Caku White Rounded Sheet (Transactions / Recent Deals) -->
+  <section class="caku-sheet ov-deals-sheet" aria-label="Recent deals">
+    <div class="caku-sheet-handle" aria-hidden="true"></div>
 
-  <!-- 5. Account Verification -->
-  <section class="dw-card dw-card-padded hx-protection-gateway-card" aria-label="Account Security Standing">
-    <div class="hx-gateway-head">
-      <div class="hx-gateway-title-group">
-        <div class="hx-gateway-badge-icon">🛡️</div>
-        <div>
-          <h2 class="dw-card-title">Account Verification</h2>
-          <p class="dw-card-subtitle">
-            Verify your face and legal name to build trust and protect your deals.
-          </p>
+    <div class="caku-sheet-head">
+      <h2 class="caku-sheet-title">Transactions</h2>
+      <a routerLink="/deals" class="caku-see-more">See More</a>
+    </div>
+
+    <div class="caku-underline-tabs ov-utabs" role="tablist" aria-label="Filter deals">
+      <button type="button" class="caku-utab" [class.active]="trackedDealsFilter() === 'all'" (click)="trackedDealsFilter.set('all')">All</button>
+      <button type="button" class="caku-utab" [class.active]="trackedDealsFilter() === 'active'" (click)="trackedDealsFilter.set('active')">Active</button>
+      <button type="button" class="caku-utab" [class.active]="trackedDealsFilter() === 'pending'" (click)="trackedDealsFilter.set('pending')">Pending</button>
+      <button type="button" class="caku-utab" [class.active]="trackedDealsFilter() === 'completed'" (click)="trackedDealsFilter.set('completed')">Done</button>
+    </div>
+
+    @if (loading()) {
+      <div class="dw-skeleton-table mt-3">
+        @for (i of [1, 2, 3]; track i) {
+          <div class="dw-skeleton-table-row" style="padding-left:0;padding-right:0;">
+            <span class="dw-skeleton dw-skeleton-avatar"></span>
+            <div style="display:flex;flex-direction:column;gap:6px;flex:1;">
+              <span class="dw-skeleton dw-skeleton-title" [style.width.%]="42 + (i * 10)"></span>
+              <span class="dw-skeleton dw-skeleton-text" style="width:140px;"></span>
+            </div>
+            <span class="dw-skeleton dw-skeleton-text" style="width:80px;"></span>
+          </div>
+        }
+      </div>
+    } @else if (filteredTrackedDeals().length === 0) {
+      <div class="ov-empty">
+        <h3>No deals yet</h3>
+        <p>Start your first deal to verify your partner and lock terms before money moves.</p>
+        <a routerLink="/deals/new" class="dw-btn dw-btn-primary dw-btn-sm">Start a deal</a>
+      </div>
+    } @else {
+      <div class="caku-tx-list">
+        @for (deal of filteredTrackedDeals(); track deal.id) {
+          <div class="caku-tx-row" (click)="enterDealRoom(deal.id)" role="button" tabindex="0">
+            <div class="caku-tx-icon" aria-hidden="true">
+              @if (getDealRole(deal) === 'buying') {
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="7" y1="17" x2="17" y2="7" /><polyline points="7 7 17 7 17 17" />
+                </svg>
+              } @else {
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="17" y1="7" x2="7" y2="17" /><polyline points="17 17 7 17 7 7" />
+                </svg>
+              }
+            </div>
+
+            <div class="caku-tx-body">
+              <div class="caku-tx-title-row">
+                <strong class="caku-tx-title">{{ cleanTitle(deal.title) }}</strong>
+                @if (deal.is_counterparty_verified || deal.counterparty_verified || deal.is_partner_verified) {
+                  <span class="ov-mini-badge verified" title="Verified identity">&#10003;</span>
+                } @else {
+                  <span class="ov-mini-badge unverified" title="Identity pending">!</span>
+                }
+              </div>
+              <span class="caku-tx-meta">
+                {{ getDealRole(deal) === 'buying'
+                  ? (deal.counterparty_business_name || deal.creator_business_name || 'Seller')
+                  : (deal.creator_business_name || deal.counterparty_business_name || 'Buyer') }}
+                &bull; {{ deal.reference_no }}
+              </span>
+            </div>
+
+            <div class="caku-tx-right">
+              <strong class="caku-tx-amount" [class.outgoing]="getDealRole(deal) === 'buying'" [class.incoming]="getDealRole(deal) !== 'buying'">
+                {{ getDealRole(deal) === 'buying' ? '-' : '+' }}{{ formatMoney(deal.amount, deal.currency) }}
+              </strong>
+              <dw-status-badge [status]="deal.status"></dw-status-badge>
+            </div>
+          </div>
+        }
+      </div>
+    }
+
+    <!-- 6. Caku Contacts Strip ("Start again with") inside bottom area when partners exist -->
+    @if (frequentPartners().length > 0) {
+      <div class="caku-contacts-block">
+        <div class="caku-sheet-head mb-2">
+          <span class="caku-contacts-heading">Quick partners</span>
+          <a routerLink="/deals/new" class="caku-see-more">See all</a>
+        </div>
+        <div class="caku-contacts-row">
+          <a routerLink="/deals/new" class="caku-contact-item">
+            <span class="caku-contact-circle add">
+              <img src="/assets/caku/icon-user-add.svg" alt="" width="22" height="22" />
+            </span>
+            <span class="caku-contact-name">Add</span>
+          </a>
+
+          @for (partner of frequentPartners().slice(0, 5); track partner.name) {
+            <button type="button" class="caku-contact-item" (click)="startDealWithPartner(partner.name)">
+              <span class="caku-contact-circle">
+                {{ partner.name.substring(0, 2).toUpperCase() }}
+                @if (partner.verified) {
+                  <span class="contact-tick" aria-label="Verified">&#10003;</span>
+                }
+              </span>
+              <span class="caku-contact-name">{{ partner.name.split(' ')[0] }}</span>
+            </button>
+          }
         </div>
       </div>
-      <a routerLink="/deals" class="dw-btn dw-btn-sm dw-btn-secondary hx-view-ledger-btn">
-        <span>View All Deals</span>
-        <span>&rarr;</span>
-      </a>
-    </div>
-
-    <div class="hx-gateway-tiles-grid">
-      <!-- Verification 1: Face -->
-      <a routerLink="/profile" class="hx-gateway-tile" title="View Face Verification in Profile">
-        <div class="hx-gt-icon-box">📸</div>
-        <div class="hx-gt-info">
-          <strong class="hx-gt-title">Face Verification</strong>
-          <span class="hx-gt-status" [class.is-verified]="verificationService.isBiometricVerified()">
-            {{ verificationService.isBiometricVerified() ? '✓ Verified' : 'Face Verification Needed' }}
-          </span>
-          <span class="hx-gt-sub">A quick selfie confirms you are a real person.</span>
-        </div>
-        <span class="hx-gt-arrow">&rarr;</span>
-      </a>
-
-      <!-- Verification 2: Bank Identity -->
-      <a routerLink="/profile" class="hx-gateway-tile" title="View Legal Name Verification in Profile">
-        <div class="hx-gt-icon-box">🏦</div>
-        <div class="hx-gt-info">
-          <strong class="hx-gt-title">Legal Name (Bank Check)</strong>
-          <span class="hx-gt-status" [class.is-verified]="verificationService.isBankVerified()">
-            {{ verificationService.isBankVerified()
-              ? '✓ ' + (authService.activeBusiness()?.bank_name || 'Bank Verified')
-              : 'Name Verification Needed' }}
-          </span>
-          <span class="hx-gt-sub">Checks that your legal name matches your account.</span>
-        </div>
-        <span class="hx-gt-arrow">&rarr;</span>
-      </a>
-    </div>
+    }
   </section>
 
 </div>

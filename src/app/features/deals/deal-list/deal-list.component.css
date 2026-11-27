@@ -1,286 +1,337 @@
 /* ==========================================================================
-   Digital Watchdog — All Deals Ledger Table (deal-list.component.css)
-   Linear / Stripe High-Density Table Precision
+   Watchdog Deals History — Exact Caku Frame 6 ("History") Spec
    ========================================================================== */
 
-.toolbar-right-controls {
+.caku-page-top {
   display: flex;
   align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
 }
 
-.role-filter-select {
-  width: 120px;
-  height: 32px;
-  font-size: 0.75rem;
-  padding: 0 8px;
+.caku-header-icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-xs);
+  transition: background-color 0.14s ease, color 0.14s ease;
 }
 
-.search-input-box {
-  position: relative;
+.caku-header-icon-btn:hover {
+  background: var(--caku-primary-5);
+  color: var(--caku-purple-start);
+}
+
+.caku-top-title {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--text-heading);
+  margin: 0;
+}
+
+.history-sheet {
+  padding: 22px 24px 24px;
+}
+
+/* Exact Caku Search Box (#F4F5F7, 56px height, 12px radius) */
+.caku-search-bar {
   display: flex;
   align-items: center;
-  width: 240px;
+  gap: 12px;
+  height: 56px;
+  padding: 0 16px;
+  border-radius: 12px;
+  background: var(--bg-input);
+  margin-bottom: 18px;
 }
 
-.search-icon {
-  position: absolute;
-  left: 10px;
+.caku-search-ico {
+  flex-shrink: 0;
+  opacity: 0.7;
+}
+
+.caku-search-input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 1rem;
+  font-weight: 600;
+  outline: none;
+  min-width: 0;
+}
+
+.caku-search-input::placeholder {
   color: var(--text-muted);
-  pointer-events: none;
+  font-weight: 500;
 }
 
-.search-input {
-  height: 32px;
-  padding-left: 30px;
-  padding-right: 26px;
-  font-size: 0.75rem;
-}
-
-.btn-clear-search {
-  position: absolute;
-  right: 8px;
+.caku-clear-btn {
   background: transparent;
   border: none;
-  color: var(--text-muted);
-  font-size: 0.75rem;
+  padding: 0;
+  display: inline-flex;
   cursor: pointer;
 }
 
-/* Active Filter Chips Bar (Mistake #11) */
+.history-filter-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  border-bottom: 1px solid var(--border-subtle);
+  flex-wrap: wrap;
+}
+
+.history-role-select {
+  width: auto;
+  min-width: 124px;
+  height: 36px;
+  border-radius: 10px;
+  font-size: 0.8125rem;
+  margin-bottom: 8px;
+}
+
 .active-filters-bar {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 16px;
-  background: var(--bg-elevated);
-  border-bottom: 1px solid var(--border-subtle);
   flex-wrap: wrap;
-  font-size: 0.75rem;
-}
-
-.filter-count-label {
-  color: var(--text-muted);
-  font-size: 0.7rem;
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  padding: 12px 0 4px;
 }
 
 .filter-chip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 8px;
+  padding: 4px 12px;
   border-radius: 9999px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  color: var(--text-primary);
-  font-size: 0.75rem;
+  border: none;
+  background: var(--caku-primary-10);
+  color: var(--caku-purple-start);
+  font-size: 0.78125rem;
+  font-weight: 700;
   cursor: pointer;
-  transition: all var(--dw-transition-fast);
 }
 
-.filter-chip:hover {
-  border-color: var(--accent-primary);
-  color: var(--accent-primary);
-}
-
-.chip-x {
-  font-size: 0.85rem;
-  color: var(--text-muted);
-}
-
-.btn-clear-all {
+.clear-filters-link {
+  margin-left: auto;
   background: transparent;
   border: none;
-  color: var(--accent-primary);
-  font-size: 0.75rem;
-  font-weight: 500;
+  color: var(--caku-purple-start);
+  font-size: 0.8125rem;
+  font-weight: 700;
   cursor: pointer;
-  text-decoration: underline;
-  margin-left: 4px;
 }
 
-.btn-clear-all:hover {
-  color: var(--accent-primary-hover);
+.history-section-label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--text-faint);
+  margin: 20px 0 8px;
 }
 
-.table-loading-state {
-  padding: 56px 24px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  color: var(--text-muted);
-  font-size: 0.875rem;
-}
-
-/* 7-Column High-Density Deals Grid */
-.deals-table-grid {
+/* Deal Rows — Exact Caku Frame 6 Proportions */
+.deals-clean-list {
   display: flex;
   flex-direction: column;
 }
 
-.deals-grid-head {
-  display: grid;
-  grid-template-columns: 110px 1fr 90px 100px 135px 130px 150px;
-  align-items: center;
-  gap: 14px;
-  padding: 10px 20px;
-  background: var(--bg-elevated);
-  border-bottom: 1px solid var(--border-subtle);
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--text-muted);
-}
-
-.deals-grid-row {
-  display: grid;
-  grid-template-columns: 110px 1fr 90px 100px 135px 130px 150px;
-  align-items: center;
-  gap: 14px;
-  padding: 13px 20px;
-  border-bottom: 1px solid var(--border-subtle);
-  background: var(--bg-surface);
-  cursor: pointer;
-  transition: background-color var(--dw-transition-fast);
-}
-
-.deals-grid-row:hover {
-  background: var(--bg-elevated);
-}
-
-.col-main {
+.deal-item-row {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
+  align-items: center;
+  gap: 14px;
+  padding: 15px 4px;
+  border-bottom: 1px solid var(--border-subtle);
+  cursor: pointer;
+  transition: background-color 0.14s ease;
 }
 
-.deal-title {
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.deal-item-row:last-child {
+  border-bottom: none;
 }
 
-.deal-partner {
-  font-size: 0.75rem;
-  color: var(--text-muted);
+.deal-item-row:hover {
+  background: var(--bg-hover);
+  border-radius: 14px;
 }
 
-.role-pill {
+.deal-dir-circle {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--bg-subtle);
+  color: var(--text-heading);
   display: inline-flex;
   align-items: center;
-  padding: 2px 8px;
-  border-radius: var(--radius-xs);
-  font-size: 0.75rem;
-  font-weight: 500;
-  background: var(--bg-elevated);
-  color: var(--text-secondary);
-  border: 1px solid var(--border-subtle);
+  justify-content: center;
+  flex-shrink: 0;
 }
 
-.col-actions {
+.deal-item-left {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.deal-item-title-line {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.deal-item-title {
+  font-size: 0.96875rem;
+  font-weight: 700;
+  color: var(--text-heading);
+}
+
+.trust-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.trust-tag.verified {
+  background: var(--caku-primary-10);
+  color: var(--caku-purple-start);
+}
+
+.trust-tag.unverified {
+  background: var(--status-warning-bg);
+  color: var(--status-warning);
+}
+
+.deal-item-sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.deal-item-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-shrink: 0;
+}
+
+.deal-right-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.deal-item-amount {
+  font-size: 0.96875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.deal-item-amount.outgoing {
+  color: var(--status-danger);
+}
+
+.deal-item-amount.incoming {
+  color: var(--status-success);
+}
+
+.deal-item-actions {
+  display: flex;
+  align-items: center;
   gap: 6px;
 }
 
-.text-right {
-  text-align: right;
+.caku-mini-pill {
+  padding: 7px 13px;
+  border-radius: 33px;
+  border: none;
+  background: var(--caku-primary-5);
+  color: var(--text-primary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
 }
 
-.deals-table-footer {
+.caku-mini-pill.open {
+  background: var(--caku-primary-10);
+  color: var(--caku-purple-start);
+}
+
+.caku-mini-pill:hover {
+  background: var(--caku-purple-gradient);
+  color: #ffffff;
+}
+
+.deals-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 20px;
-  background: var(--bg-elevated);
+  gap: 12px;
+  padding-top: 16px;
+  margin-top: 8px;
   border-top: 1px solid var(--border-subtle);
 }
 
-@media (max-width: 1024px) {
-  .deals-grid-head,
-  .deals-grid-row {
-    grid-template-columns: 100px 1fr 125px 120px 100px;
-  }
-  .col-role,
-  .col-date,
-  .deals-grid-head span:nth-child(3),
-  .deals-grid-head span:nth-child(4) {
-    display: none;
-  }
+.text-primary {
+  color: var(--text-primary);
 }
 
 @media (max-width: 768px) {
-  .toolbar-right-controls {
-    width: 100%;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 8px;
+  .caku-history-shell {
+    padding: 16px 0 100px;
   }
-  .role-filter-select {
-    width: 100%;
-    height: 38px;
-    min-height: 38px;
-    border-radius: var(--radius-sm);
+
+  .caku-page-top {
+    padding: 0 20px;
+    margin-bottom: 16px;
   }
-  .search-input-box {
-    width: 100%;
+
+  .history-sheet {
+    border-radius: 33px 33px 0 0;
+    padding: 20px 18px 36px;
+    min-height: calc(100dvh - 110px);
   }
-  .search-input {
-    height: 38px;
-    min-height: 38px;
-    border-radius: var(--radius-sm);
-  }
-  .deals-grid-head {
-    display: none;
-  }
-  .deals-grid-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      "main amount"
-      "ref status";
-    gap: 6px 12px;
-    padding: 14px 16px;
-  }
-  .col-main {
-    grid-area: main;
-    min-width: 0;
-  }
-  .col-amount {
-    grid-area: amount;
-    text-align: right;
-    white-space: nowrap;
-  }
-  .col-ref {
-    grid-area: ref;
-    display: block;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .col-status {
-    grid-area: status;
-    display: flex;
-    justify-content: flex-end;
-  }
-  .col-role,
-  .col-date,
-  .col-actions {
-    display: none;
-  }
-  .deals-table-footer {
-    flex-direction: column;
+
+  .deal-item-row {
     align-items: flex-start;
-    gap: 6px;
-    padding: 12px 16px;
+    gap: 12px;
+    padding: 14px 2px;
+    flex-wrap: wrap;
+  }
+
+  .deal-item-left {
+    flex: 1 1 calc(100% - 60px);
+  }
+
+  .deal-item-right {
+    width: 100%;
+    justify-content: space-between;
+    padding-left: 56px;
+    margin-top: -2px;
+  }
+
+  .deal-right-stack {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
   }
 }
