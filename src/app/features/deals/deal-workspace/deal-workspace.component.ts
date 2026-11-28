@@ -166,6 +166,53 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
       : Boolean(details.acceptances_status.counterparty_accepted);
   }
 
+  getSellerName(): string {
+    const details = this.activeDealDetails();
+    if (!details) return 'Seller';
+    const creatorRole = details.deal.creator_role;
+    if (creatorRole === 'seller') {
+      return details.participants?.creator?.name || 'Seller';
+    }
+    if (creatorRole === 'buyer') {
+      return details.participants?.counterparty?.name || details.deal.counterparty_business_name || 'Seller';
+    }
+    return details.participants?.counterparty?.name || details.participants?.creator?.name || 'Seller';
+  }
+
+  getEvidenceUrl(photo: { id: string; preview_url?: string }): string {
+    const dealId = this.activeDealDetails()?.deal?.id || this.dealId();
+    if (photo.preview_url && /^https?:\/\//i.test(photo.preview_url)) {
+      return photo.preview_url;
+    }
+    const token = this.authService.getToken() || '';
+    return `${this.dealService.apiUrl}/${dealId}/evidence/${photo.id}/download?token=${encodeURIComponent(token)}`;
+  }
+
+  getShareLink(dealId: string): string {
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://app.watchdog.univasos.com';
+    return `${origin}/d/${dealId}`;
+  }
+
+  completingDeal = signal<boolean>(false);
+
+  onCompleteDeal(dealId: string): void {
+    if (this.completingDeal()) return;
+    this.completingDeal.set(true);
+    this.dealService.completeDeal(dealId, 'Delivery and payment verified complete by participant').subscribe({
+      next: () => {
+        this.completingDeal.set(false);
+        triggerHapticFeedback('success');
+        this.notificationService.showSuccess('Deal completed and sealed! You can now download the certificate or rate your partner.');
+        this.loadDealContext(dealId);
+      },
+      error: (err: any) => {
+        this.completingDeal.set(false);
+        triggerHapticFeedback('warning');
+        this.notificationService.showError(err.error?.error?.message || err.message || 'Unable to complete deal yet.');
+      }
+    });
+  }
+
   getPartnerName(): string {
     const details = this.activeDealDetails();
     if (!details) return 'Trading Partner';
@@ -451,11 +498,17 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
 
     const token = this.authService.getToken() || '';
 
+    const myDealRole = this.getDealRole(details.deal);
+    const sellerDisplayName = this.getSellerName();
+    const buyerDisplayName = details.deal.creator_role === 'buyer'
+      ? details.participants.creator.name
+      : (details.participants.counterparty?.name || details.participants.creator.name || 'Buyer');
+
     // 2. Deliveries / Waybills
     (details.deliveries || []).forEach(del => {
-      const isUploader = (del.sender_business_id || (del as any).created_by_business_id) === currentBizId;
+      const isUploader = myDealRole === 'supplying';
       const waybillPhoto = del.evidence_id
-        ? `${this.dealService.apiUrl}/${details.deal.id}/evidence/${del.evidence_id}/download?token=${token}`
+        ? `${this.dealService.apiUrl}/${details.deal.id}/evidence/${del.evidence_id}/download?token=${encodeURIComponent(token)}`
         : ((del as any).waybillPhotoUrl || (del as any).photo_url || '');
 
       items.push({
@@ -465,14 +518,16 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
         dealTitle: details.deal.title,
         type: 'delivery',
         timestamp: del.dispatch_date || del.created_at,
-        actorName: isUploader ? (this.authService.activeBusiness()?.name || 'You') : (details.participants.counterparty?.name || 'Supplier'),
+        actorName: isUploader ? (this.authService.activeBusiness()?.name || 'You') : sellerDisplayName,
         actorRole: 'supplier',
         isCurrentUserActor: isUploader,
         delivery: {
           ...del,
+          carrier: del.carrier || del.notes || 'Courier / Handover',
+          tracking_ref: del.tracking_ref || del.delivery_reference || 'DISPATCH',
           waybillPhotoUrl: waybillPhoto
         },
-        needsBuyerAcknowledgement: !isUploader && del.status === 'dispatched'
+        needsBuyerAcknowledgement: myDealRole === 'buying' && del.status === 'dispatched'
       });
     });
 
@@ -480,8 +535,11 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
     (details.payments || []).forEach(pmt => {
       const isPayer = pmt.payer_business_id === currentBizId;
       const receiptPhoto = pmt.evidence_id
-        ? `${this.dealService.apiUrl}/${details.deal.id}/evidence/${pmt.evidence_id}/download?token=${token}`
+        ? `${this.dealService.apiUrl}/${details.deal.id}/evidence/${pmt.evidence_id}/download?token=${encodeURIComponent(token)}`
         : ((pmt as any).receiptUrl || (pmt as any).receipt_url || '');
+      const payerName = pmt.payer_business_id === details.participants.creator.id
+        ? details.participants.creator.name
+        : (details.participants.counterparty?.name || buyerDisplayName);
 
       items.push({
         id: `pmt-${pmt.id}`,
@@ -490,7 +548,7 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
         dealTitle: details.deal.title,
         type: 'payment',
         timestamp: pmt.created_at,
-        actorName: isPayer ? (this.authService.activeBusiness()?.name || 'You') : (details.participants.creator.name || 'Buyer'),
+        actorName: isPayer ? (this.authService.activeBusiness()?.name || 'You') : payerName,
         actorRole: 'buyer',
         isCurrentUserActor: isPayer,
         payment: {
@@ -777,16 +835,20 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
   }
 
   onSimulateAccept(dealId: string): void {
-    this.executeAcceptDeal(dealId);
+    this.dealService.simulatePartnerAccept(dealId).subscribe({
+      next: () => {
+        triggerHapticFeedback('success');
+        this.notificationService.showSuccess('Partner signature simulated! Deal is now active.');
+        this.loadDealContext(dealId);
+      },
+      error: (err: any) => {
+        this.notificationService.showError(err.error?.error?.message || err.message || 'Failed simulating partner signature');
+      }
+    });
   }
 
   executeAcceptDeal(dealId: string): void {
-    const isCounterparty = !this.isCurrentUserCreator();
-    const service$ = isCounterparty 
-      ? this.dealService.acceptDeal(dealId) 
-      : this.dealService.simulatePartnerAccept(dealId);
-
-    service$.subscribe({
+    this.dealService.acceptDeal(dealId).subscribe({
       next: () => {
         triggerHapticFeedback('success');
         const verifiedNote = this.verificationService.isCompleteDualVerified()
@@ -1009,10 +1071,11 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
     this.paymentSubmitting.set(true);
 
     const proceedWithPayment = (evidenceId: string | null = null) => {
+      const dealCurrency = this.activeDealDetails()?.deal?.currency || 'NGN';
       const payload: any = {
         expected_amount: amount,
         reported_amount: amount,
-        currency: 'NGN',
+        currency: dealCurrency,
         reference_no: bankRef,
         paid_at: new Date().toISOString(),
         payer_notes: this.paymentPayerNotes().trim() || (this.paymentMode() === 'instalment' ? 'Milestone direct transfer' : 'Direct payment transfer')

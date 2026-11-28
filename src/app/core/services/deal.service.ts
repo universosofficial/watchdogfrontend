@@ -445,10 +445,10 @@ export class DealService {
   }
 
   getDealReviews(dealId: string): Observable<any[]> {
-    return this.http.get<ApiResponse<any[]>>(`${this.apiUrl}/${dealId}/reviews`).pipe(
+    return this.http.get<ApiResponse<any>>(`${this.apiUrl}/${dealId}/reviews`).pipe(
       map(res => {
         if (!res.success) throw new Error(res.error?.message || 'Failed loading reviews');
-        return res.data || [];
+        return Array.isArray(res.data) ? res.data : (res.data?.reviews || []);
       })
     );
   }

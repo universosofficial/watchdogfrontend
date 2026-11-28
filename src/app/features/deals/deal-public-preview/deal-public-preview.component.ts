@@ -48,6 +48,16 @@ export class DealPublicPreviewComponent implements OnInit {
 
     this.dealService.getPublicDealPreview(dealId).subscribe({
       next: (data) => {
+        const apiOrigin = environment.apiUrl.replace(/\/api\/v1\/?$/, '');
+        if (data?.evidence && Array.isArray(data.evidence)) {
+          data = {
+            ...data,
+            evidence: data.evidence.map((e: any) => ({
+              ...e,
+              url: e.url && !e.url.startsWith('http') ? `${apiOrigin}${e.url}` : e.url
+            }))
+          };
+        }
         this.previewData.set(data);
         this.loading.set(false);
       },

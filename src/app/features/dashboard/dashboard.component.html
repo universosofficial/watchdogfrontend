@@ -136,7 +136,10 @@
 
     <div class="caku-sheet-head">
       <h2 class="caku-sheet-title">Transactions</h2>
-      <a routerLink="/deals" class="caku-see-more">See More</a>
+      <div style="display:flex;align-items:center;gap:14px;">
+        <a routerLink="/deals" [queryParams]="{ join: 'true' }" class="caku-see-more">Join by ref</a>
+        <a routerLink="/deals" class="caku-see-more">See More</a>
+      </div>
     </div>
 
     <div class="caku-underline-tabs ov-utabs" role="tablist" aria-label="Filter deals">

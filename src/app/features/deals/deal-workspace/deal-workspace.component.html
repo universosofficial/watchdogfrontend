@@ -47,12 +47,17 @@
 
         <div class="deal-top-actions">
           @if (details.deal.status === 'active') {
+            @if (reconciliation().confirmedValue > 0 && reconciliation().outstandingValue <= 0) {
+              <button type="button" class="dw-btn dw-btn-primary" [disabled]="completingDeal()" (click)="onCompleteDeal(details.deal.id)">
+                {{ completingDeal() ? 'Completing...' : '✓ Complete deal' }}
+              </button>
+            }
             @if (getDealRole(details.deal) === 'supplying') {
-              <button type="button" class="dw-btn dw-btn-primary" (click)="showWaybillDrawer.set(true)">
+              <button type="button" class="dw-btn" [ngClass]="(reconciliation().confirmedValue > 0 && reconciliation().outstandingValue <= 0) ? 'dw-btn-secondary' : 'dw-btn-primary'" (click)="showWaybillDrawer.set(true)">
                 Upload delivery proof
               </button>
             }
-            @if (getDealRole(details.deal) === 'buying') {
+            @if (getDealRole(details.deal) === 'buying' && reconciliation().outstandingValue > 0) {
               <button type="button" class="dw-btn dw-btn-primary" (click)="openPaymentDrawer()">
                 Record payment
               </button>
@@ -133,40 +138,32 @@
 
     <!-- 5. Awaiting Signature Banner -->
     @if (details.deal.status === 'draft' || details.deal.status === 'awaiting_acceptance') {
-      @if (!isCurrentUserCreator()) {
+      @if (!hasCurrentUserAccepted()) {
         <section class="dw-card dw-card-padded action-card" aria-label="Review and Sign Deal">
-          <h2 class="banner-title">Review &amp; sign deal with {{ details.participants.creator.name }}</h2>
+          <h2 class="banner-title">Review &amp; sign deal with {{ getPartnerName() }}</h2>
           <p class="banner-desc">
-            Agreed total: <strong class="font-mono">{{ formatMoney(details.deal.amount, details.deal.currency) }}</strong>. Once you sign, terms and photos lock for both sides.
+            Agreed total: <strong class="font-mono">{{ formatMoney(details.deal.amount, details.deal.currency) }}</strong>
+            @if (details.deal.current_version > 1) {
+              <span> &middot; Revised terms v{{ details.deal.current_version }}.0</span>
+            }
+            . Once you sign, terms and photos lock for both sides.
           </p>
 
           <div class="terms-snippet">{{ details.current_version.terms_text || 'Standard Watchdog protection rules apply.' }}</div>
 
-          @if (!hasCurrentUserAccepted()) {
-            <div class="banner-actions">
-              <button type="button" class="dw-btn dw-btn-primary dw-btn-lg" (click)="onSlideAcceptDeal(details.deal.id)">
-                Accept &amp; sign deal
-              </button>
-              <button type="button" class="dw-btn dw-btn-secondary" (click)="openTermsEdit()">
-                Suggest changes
-              </button>
-            </div>
-          } @else {
-            <div class="signed-row">
-              <span class="dw-badge dw-badge-success">✓ Signed by you</span>
-              <span class="text-sm text-secondary">Waiting for {{ getPartnerName() }} to sign.</span>
-              @if (!isProduction) {
-                <button type="button" class="dw-btn dw-btn-sm dw-btn-ghost" (click)="onSimulateAccept(details.deal.id)">
-                  Simulate partner signature
-                </button>
-              }
-            </div>
-          }
+          <div class="banner-actions">
+            <button type="button" class="dw-btn dw-btn-primary dw-btn-lg" (click)="onSlideAcceptDeal(details.deal.id)">
+              Accept &amp; sign deal
+            </button>
+            <button type="button" class="dw-btn dw-btn-secondary" (click)="openTermsEdit()">
+              Suggest changes
+            </button>
+          </div>
         </section>
       } @else {
         <section class="dw-card dw-card-padded action-card" aria-label="Share Signing Link">
-          <h2 class="banner-title">Send signing link to {{ details.deal.counterparty_business_name || 'your partner' }}</h2>
-          <p class="banner-desc">Share this link so they can review the price, photos, and terms, then sign to start the deal.</p>
+          <h2 class="banner-title">Send signing link to {{ details.deal.counterparty_business_name || getPartnerName() || 'your partner' }}</h2>
+          <p class="banner-desc">Share this link or deal reference (<span class="font-mono">{{ details.deal.reference_no }}</span>) so they can review the price, photos, and terms, then sign to start the deal.</p>
 
           <div class="banner-actions">
             <button type="button" class="dw-btn dw-btn-primary" (click)="copyInviteLink(details.deal.id)">
@@ -241,11 +238,11 @@
           @for (photo of details.evidence; track photo.id; let idx = $index) {
             <div
               class="photo-tile"
-              (click)="openLightbox(photo.preview_url || ('/api/v1/deals/' + details.deal.id + '/evidence/' + photo.id + '/download'))"
+              (click)="openLightbox(getEvidenceUrl(photo))"
               title="View full photo"
             >
               <img
-                [src]="photo.preview_url || ('/api/v1/deals/' + details.deal.id + '/evidence/' + photo.id + '/download')"
+                [src]="getEvidenceUrl(photo)"
                 [alt]="photo.file_name"
                 class="photo-img"
               />
@@ -460,7 +457,7 @@
           <div class="summary-kv-list">
             <div class="summary-kv">
               <span>Recipient</span>
-              <strong>{{ details.participants.creator.name }}</strong>
+              <strong>{{ getSellerName() }}</strong>
             </div>
             <div class="summary-kv">
               <span>Deal ref</span>
@@ -635,11 +632,15 @@
     }
 
     <!-- Mobile Sticky Primary Action -->
-    @if (details.deal.status === 'active' || (details.deal.status === 'awaiting_acceptance' && !hasCurrentUserAccepted())) {
+    @if (details.deal.status === 'active' || ((details.deal.status === 'draft' || details.deal.status === 'awaiting_acceptance') && !hasCurrentUserAccepted())) {
       <div class="mobile-action-bar">
-        @if (details.deal.status === 'awaiting_acceptance' && !hasCurrentUserAccepted()) {
+        @if ((details.deal.status === 'draft' || details.deal.status === 'awaiting_acceptance') && !hasCurrentUserAccepted()) {
           <button type="button" class="dw-btn dw-btn-primary dw-btn-lg w-100" (click)="onSlideAcceptDeal(details.deal.id)">
             Accept &amp; sign deal
+          </button>
+        } @else if (reconciliation().confirmedValue > 0 && reconciliation().outstandingValue <= 0) {
+          <button type="button" class="dw-btn dw-btn-primary dw-btn-lg w-100" [disabled]="completingDeal()" (click)="onCompleteDeal(details.deal.id)">
+            {{ completingDeal() ? 'Completing...' : '✓ Complete deal' }}
           </button>
         } @else if (getDealRole(details.deal) === 'buying') {
           <button type="button" class="dw-btn dw-btn-primary dw-btn-lg w-100" (click)="openPaymentDrawer()">
@@ -912,7 +913,7 @@
               <div class="share-pane">
                 <label class="dw-label">Deal link</label>
                 <div class="share-input-row">
-                  <input type="text" class="dw-input font-mono text-xs" readonly [value]="'https://www.univaswatchdog.com/d/' + details.deal.id" />
+                  <input type="text" class="dw-input font-mono text-xs" readonly [value]="getShareLink(details.deal.id)" />
                   <button type="button" class="dw-btn dw-btn-primary" (click)="copyDirectShareLink()">
                     {{ copiedDealDirectUrl() ? 'Copied' : 'Copy' }}
                   </button>

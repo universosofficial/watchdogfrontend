@@ -39,6 +39,105 @@
   padding: 22px 24px 24px;
 }
 
+/* Search Bar + Join by Reference Row */
+.history-top-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.history-top-bar .caku-search-bar {
+  flex: 1;
+  margin-bottom: 0;
+}
+
+.join-ref-trigger-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 56px;
+  padding: 0 18px;
+  border-radius: 12px;
+  border: none;
+  background: var(--caku-primary-10);
+  color: var(--caku-purple-start);
+  font-size: 0.875rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.join-ref-trigger-btn:hover {
+  background: var(--caku-purple-gradient);
+  color: #ffffff;
+}
+
+.join-ref-dialog {
+  max-width: 480px;
+}
+
+.join-ref-input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.join-ref-input-row .dw-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.join-ref-preview-card {
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--caku-primary-5);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.join-ref-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.join-ref-preview-title {
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--text-heading);
+}
+
+.join-ref-preview-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+}
+
+.join-ref-preview-amt {
+  font-size: 0.9375rem;
+  color: var(--caku-purple-start);
+}
+
+.join-ref-terms-box {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg-surface);
+  font-size: 0.78125rem;
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+  max-height: 110px;
+  overflow-y: auto;
+}
+
 /* Exact Caku Search Box (#F4F5F7, 56px height, 12px radius) */
 .caku-search-bar {
   display: flex;
@@ -308,6 +407,15 @@
     border-radius: 33px 33px 0 0;
     padding: 20px 18px 36px;
     min-height: calc(100dvh - 110px);
+  }
+
+  .history-top-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .join-ref-trigger-btn {
+    height: 46px;
   }
 
   .deal-item-row {

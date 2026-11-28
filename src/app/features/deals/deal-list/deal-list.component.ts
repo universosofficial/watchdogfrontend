@@ -34,6 +34,14 @@ export class DealListComponent implements OnInit {
   filterTrust = signal<'all' | 'verified' | 'unverified'>('all');
   searchQuery = signal<string>('');
 
+  // Join / Add Deal by Reference Number Modal
+  showJoinRefModal = signal<boolean>(false);
+  joinRefInput = signal<string>('');
+  joinRefLoading = signal<boolean>(false);
+  joinRefError = signal<string | null>(null);
+  joinRefPreview = signal<any | null>(null);
+  joinRefClaiming = signal<boolean>(false);
+
   statusTabs = [
     { label: 'All Deals', value: 'all' },
     { label: 'In Progress', value: 'active' },
@@ -120,6 +128,10 @@ export class DealListComponent implements OnInit {
         this.filterTrust.set('all');
       }
 
+      if (params['join'] === 'true') {
+        this.openJoinRefModal();
+      }
+
       this.fetchDeals();
     });
   }
@@ -172,6 +184,89 @@ export class DealListComponent implements OnInit {
 
   openDeal(dealId: string): void {
     this.router.navigate(['/deals', dealId]);
+  }
+
+  openJoinRefModal(): void {
+    this.joinRefInput.set('');
+    this.joinRefError.set(null);
+    this.joinRefPreview.set(null);
+    this.joinRefLoading.set(false);
+    this.joinRefClaiming.set(false);
+    this.showJoinRefModal.set(true);
+  }
+
+  closeJoinRefModal(): void {
+    this.showJoinRefModal.set(false);
+    this.joinRefError.set(null);
+    this.joinRefPreview.set(null);
+    if (this.route.snapshot.queryParams['join']) {
+      this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { join: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true
+      });
+    }
+  }
+
+  private normalizeRefInput(raw: string): string {
+    return raw.trim().replace(/^.*\/d\//i, '').split(/[?#]/)[0].trim();
+  }
+
+  lookupDealByRef(): void {
+    const cleanRef = this.normalizeRefInput(this.joinRefInput());
+    if (!cleanRef) {
+      this.joinRefError.set('Enter a deal reference number (e.g. DW-DEAL-2026-...) or paste a deal link.');
+      return;
+    }
+
+    this.joinRefLoading.set(true);
+    this.joinRefError.set(null);
+    this.joinRefPreview.set(null);
+
+    this.dealService.getPublicDealPreview(cleanRef).subscribe({
+      next: (data) => {
+        this.joinRefLoading.set(false);
+        this.joinRefPreview.set(data);
+      },
+      error: (err) => {
+        this.joinRefLoading.set(false);
+        this.joinRefError.set(
+          err.error?.error?.message || err.message || 'No deal found with that reference number. Double-check and try again.'
+        );
+      }
+    });
+  }
+
+  confirmJoinDealByRef(): void {
+    const preview = this.joinRefPreview();
+    const targetRef = preview?.deal?.reference_no || this.normalizeRefInput(this.joinRefInput());
+    if (!targetRef) {
+      this.joinRefError.set('Enter a valid deal reference number.');
+      return;
+    }
+
+    this.joinRefClaiming.set(true);
+    this.joinRefError.set(null);
+
+    this.dealService.claimDeal(targetRef).subscribe({
+      next: (res) => {
+        this.joinRefClaiming.set(false);
+        this.closeJoinRefModal();
+        this.notificationService.showSuccess(
+          res.role === 'creator'
+            ? 'Opened your deal.'
+            : 'Deal added to your account! Review the terms and sign to activate.'
+        );
+        this.router.navigate(['/deals', res.deal_id]);
+      },
+      error: (err) => {
+        this.joinRefClaiming.set(false);
+        this.joinRefError.set(
+          err.error?.error?.message || err.message || 'Could not add this deal. Check the reference number or status.'
+        );
+      }
+    });
   }
 
   copyDealLink(dealId: string, event: Event): void {

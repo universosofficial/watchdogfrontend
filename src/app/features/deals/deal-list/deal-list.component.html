@@ -18,21 +18,31 @@
   <!-- Exact Caku Frame 6 Full White Rounded Sheet -->
   <section class="caku-sheet history-sheet" aria-label="Deals History">
 
-    <!-- Caku Rounded Search Box (#F4F5F7, 56px height, search + clear icons) -->
-    <div class="caku-search-bar">
-      <img src="/assets/caku/icon-search.svg" alt="" aria-hidden="true" width="22" height="22" class="caku-search-ico" />
-      <input
-        type="text"
-        class="caku-search-input"
-        placeholder="Search deals, partners, or ref..."
-        [value]="searchQuery()"
-        (input)="onSearchChange($event)"
-      />
-      @if (searchQuery()) {
-        <button type="button" class="caku-clear-btn" (click)="searchQuery.set('')" aria-label="Clear search">
-          <img src="/assets/caku/icon-clear-x.svg" alt="" width="20" height="20" />
-        </button>
-      }
+    <!-- Caku Rounded Search Box + Join by Reference Action -->
+    <div class="history-top-bar">
+      <div class="caku-search-bar">
+        <img src="/assets/caku/icon-search.svg" alt="" aria-hidden="true" width="22" height="22" class="caku-search-ico" />
+        <input
+          type="text"
+          class="caku-search-input"
+          placeholder="Search deals, partners, or ref..."
+          [value]="searchQuery()"
+          (input)="onSearchChange($event)"
+        />
+        @if (searchQuery()) {
+          <button type="button" class="caku-clear-btn" (click)="searchQuery.set('')" aria-label="Clear search">
+            <img src="/assets/caku/icon-clear-x.svg" alt="" width="20" height="20" />
+          </button>
+        }
+      </div>
+
+      <button type="button" class="join-ref-trigger-btn" (click)="openJoinRefModal()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+        </svg>
+        <span>Join by ref</span>
+      </button>
     </div>
 
     <!-- Caku Underline Status Filter + Role Pill -->
@@ -203,5 +213,79 @@
     }
 
   </section>
+
+  <!-- Join Deal by Reference Number Modal -->
+  @if (showJoinRefModal()) {
+    <div class="modal-backdrop" (click)="closeJoinRefModal()" role="dialog" aria-modal="true" aria-label="Join deal by reference number">
+      <div class="modal-dialog join-ref-dialog" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <div>
+            <h3 class="modal-title">Add deal by reference</h3>
+            <p class="modal-subtitle">Enter the reference number or deal link shared by your partner.</p>
+          </div>
+          <button type="button" class="modal-close" (click)="closeJoinRefModal()" aria-label="Close">&times;</button>
+        </div>
+
+        <div class="modal-body">
+          <div class="dw-form-group">
+            <label class="dw-label" for="join-ref-code">Deal reference number *</label>
+            <div class="join-ref-input-row">
+              <input
+                id="join-ref-code"
+                type="text"
+                class="dw-input font-mono"
+                placeholder="e.g. DW-DEAL-2026-1234-ABCDEF"
+                [ngModel]="joinRefInput()"
+                (ngModelChange)="joinRefInput.set($event); joinRefError.set(null)"
+                (keydown.enter)="lookupDealByRef()"
+                [disabled]="joinRefLoading() || joinRefClaiming()"
+              />
+              <button
+                type="button"
+                class="dw-btn dw-btn-secondary"
+                (click)="lookupDealByRef()"
+                [disabled]="joinRefLoading() || joinRefClaiming() || !joinRefInput().trim()"
+              >
+                {{ joinRefLoading() ? 'Finding...' : 'Find' }}
+              </button>
+            </div>
+          </div>
+
+          @if (joinRefError()) {
+            <div class="alert alert-danger">{{ joinRefError() }}</div>
+          }
+
+          @if (joinRefPreview(); as prev) {
+            <div class="join-ref-preview-card">
+              <div class="join-ref-preview-head">
+                <span class="font-mono text-xs text-muted">{{ prev.deal.reference_no }}</span>
+                <dw-status-badge [status]="prev.deal.status"></dw-status-badge>
+              </div>
+              <strong class="join-ref-preview-title">{{ prev.deal.title }}</strong>
+              <div class="join-ref-preview-meta">
+                <span>Initiator: <strong>{{ prev.creator?.name || 'Partner' }}</strong></span>
+                <strong class="font-mono join-ref-preview-amt">{{ formatCurrency(prev.deal.amount, prev.deal.currency) }}</strong>
+              </div>
+              @if (prev.current_version?.terms_text) {
+                <div class="join-ref-terms-box">{{ prev.current_version.terms_text }}</div>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="dw-btn dw-btn-secondary" (click)="closeJoinRefModal()">Cancel</button>
+          <button
+            type="button"
+            class="dw-btn dw-btn-primary"
+            (click)="confirmJoinDealByRef()"
+            [disabled]="joinRefClaiming() || !joinRefInput().trim()"
+          >
+            {{ joinRefClaiming() ? 'Adding deal...' : 'Add & open deal →' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
 
 </div>
