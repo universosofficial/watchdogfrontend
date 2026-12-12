@@ -21,7 +21,7 @@ import { formatMoneyAmount } from '../../../shared/utils/money.util';
 import { triggerHapticFeedback } from '../../../shared/utils/haptics.util';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 
-export type FeedEventType = 'payment' | 'delivery' | 'invitation' | 'dispute' | 'milestone' | 'terms' | 'terms_revision';
+export type FeedEventType = 'payment' | 'delivery' | 'invitation' | 'dispute' | 'milestone' | 'terms' | 'terms_revision' | 'chat';
 
 export interface SocialFeedItem {
   id: string;
@@ -39,6 +39,7 @@ export interface SocialFeedItem {
   obligation?: Obligation;
   dealData?: Deal;
   termsText?: string;
+  messageText?: string;
   versionNumber?: number;
   isCurrentVersion?: boolean;
   needsRecipientConfirmation?: boolean;
@@ -95,9 +96,10 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
     );
   });
 
-  // Social feed & chat
+  // Social feed & persistent live chat
   feedItems = signal<SocialFeedItem[]>([]);
   chatInputText = signal<string>('');
+  chatSending = signal<boolean>(false);
 
   // Financial reconciliation summary (supports single & multi-installment payments)
   reconciliation = computed(() => {
@@ -513,10 +515,10 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
       document.addEventListener('visibilitychange', this.visibilityListener);
     }
 
-    // 8-second live background sync (only when tab is visible)
+    // 4-second live background sync (delivers partner chat messages, revisions, receipts & confirmations)
     this.pollingTimer = setInterval(() => {
       this.silentRefreshDeal();
-    }, 8000);
+    }, 4000);
   }
 
   private silentRefreshDeal(): void {
@@ -750,6 +752,28 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
         actorRole: 'buyer',
         isCurrentUserActor: isRaiser,
         dispute: disp
+      });
+    });
+
+    // 5. Persistent Bilateral Chat Messages
+    (details.messages || []).forEach(msg => {
+      const isSelfSender = Boolean(currentBizId && msg.sender_business_id === currentBizId);
+      const senderIsSeller = Boolean(details.deal.seller_business_id && msg.sender_business_id === details.deal.seller_business_id);
+      const senderLabel = isSelfSender
+        ? (this.authService.activeBusiness()?.name || 'You')
+        : (msg.sender_business_name || msg.sender_user_name || this.getPartnerName());
+
+      items.push({
+        id: `msg-${msg.id}`,
+        dealId: details.deal.id,
+        dealRef: details.deal.reference_no,
+        dealTitle: details.deal.title,
+        type: 'chat',
+        timestamp: msg.created_at,
+        actorName: senderLabel,
+        actorRole: senderIsSeller ? 'supplier' : 'buyer',
+        isCurrentUserActor: isSelfSender,
+        messageText: msg.message_text
       });
     });
 
@@ -1895,27 +1919,34 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
 
   sendChatMessage(): void {
     const text = this.chatInputText().trim();
-    if (!text) return;
+    if (!text || this.chatSending()) return;
     const dealId = this.dealId();
     if (!dealId) return;
 
-    const myName = this.authService.activeBusiness()?.name || 'You';
-    const newItem: SocialFeedItem = {
-      id: `chat-${Date.now()}`,
-      dealId,
-      dealRef: '',
-      dealTitle: '',
-      type: 'terms',
-      timestamp: new Date().toISOString(),
-      actorName: myName,
-      actorRole: 'buyer',
-      isCurrentUserActor: true,
-      termsText: text
-    };
+    this.chatSending.set(true);
 
-    this.feedItems.update(items => [...items, newItem]);
-    this.chatInputText.set('');
-    this.notificationService.showSuccess('Message sent to trade channel');
+    this.dealService.sendDealMessage(dealId, text).subscribe({
+      next: (savedMsg) => {
+        this.chatSending.set(false);
+        this.chatInputText.set('');
+        triggerHapticFeedback('selection');
+
+        const currentDetails = this.activeDealDetails();
+        if (currentDetails) {
+          const existing = currentDetails.messages || [];
+          const nextDetails: DealDetailsResponse = {
+            ...currentDetails,
+            messages: existing.some(m => m.id === savedMsg.id) ? existing : [...existing, savedMsg]
+          };
+          this.activeDealDetails.set(nextDetails);
+          this.assembleSocialFeed(nextDetails);
+        }
+      },
+      error: (err: any) => {
+        this.chatSending.set(false);
+        this.notificationService.showError(err.error?.error?.message || err.message || 'Failed to send message');
+      }
+    });
   }
 
   cleanTitle(title: string): string {

@@ -202,11 +202,20 @@
 
           <div class="banner-actions">
             <button type="button" class="dw-btn dw-btn-primary dw-btn-lg" (click)="onSlideAcceptDeal(details.deal.id)">
-              {{ details.deal.current_version > 1 ? '✓ Confirm & accept v' + details.deal.current_version + '.0' : 'Accept & sign deal' }}
+              @if (getDealRole(details.deal) === 'supplying' && !verificationService.isCompleteDualVerified()) {
+                {{ details.deal.current_version > 1 ? 'Verify & confirm v' + details.deal.current_version + '.0' : 'Verify & sign deal' }}
+              } @else {
+                {{ details.deal.current_version > 1 ? '✓ Confirm & accept v' + details.deal.current_version + '.0' : 'Accept & sign deal' }}
+              }
             </button>
             <button type="button" class="dw-btn dw-btn-secondary" (click)="openTermsEdit()">
               Suggest changes
             </button>
+            @if (isCurrentUserCreator() && !details.deal.counterparty_business_id) {
+              <button type="button" class="dw-btn dw-btn-secondary" (click)="copyInviteLink(details.deal.id)">
+                {{ copiedInviteLink() ? 'Link copied' : 'Copy deal link' }}
+              </button>
+            }
           </div>
           <p class="sign-legal-note">
             By signing, you confirm these deal terms electronically and agree to Watchdog&rsquo;s
@@ -635,6 +644,12 @@
                   </div>
                 }
 
+                @if (item.type === 'chat' && item.messageText) {
+                  <div class="chat-bubble" [class.chat-bubble-self]="item.isCurrentUserActor" [class.chat-bubble-partner]="!item.isCurrentUserActor">
+                    <p>{{ item.messageText }}</p>
+                  </div>
+                }
+
                 @if (item.type === 'terms' && item.termsText) {
                   <div class="event-card">
                     <p>{{ item.termsText }}</p>
@@ -649,12 +664,20 @@
           <input
             type="text"
             class="dw-input"
-            placeholder="Write a message or update..."
+            placeholder="Write a message to your partner..."
             [ngModel]="chatInputText()"
             (ngModelChange)="chatInputText.set($event)"
             (keydown.enter)="sendChatMessage()"
+            [disabled]="chatSending()"
           />
-          <button type="button" class="dw-btn dw-btn-primary" (click)="sendChatMessage()">Send</button>
+          <button
+            type="button"
+            class="dw-btn dw-btn-primary"
+            [disabled]="chatSending() || !chatInputText().trim()"
+            (click)="sendChatMessage()"
+          >
+            {{ chatSending() ? 'Sending...' : 'Send' }}
+          </button>
         </div>
       </main>
 

@@ -228,6 +228,17 @@ export interface DisputeRecord {
   raised_by_user_name?: string;
 }
 
+export interface DealMessage {
+  id: string;
+  deal_id: string;
+  sender_user_id: string;
+  sender_business_id: string;
+  sender_user_name?: string | null;
+  sender_business_name?: string | null;
+  message_text: string;
+  created_at: string;
+}
+
 export interface DealDetailsResponse {
   deal: Deal;
   caller_deal_role?: 'buyer' | 'seller';
@@ -283,6 +294,7 @@ export interface DealDetailsResponse {
   deliveries?: DeliveryRecord[];
   disputes?: DisputeRecord[];
   evidence?: Array<EvidenceRecord & { preview_url?: string; notes?: string | null; is_linked_receipt_or_delivery?: boolean }>;
+  messages?: DealMessage[];
 }
 
 export interface DashboardMetrics {

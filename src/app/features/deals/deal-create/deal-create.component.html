@@ -85,13 +85,23 @@
         <span class="caku-card-section-title">Deal details</span>
         <div class="dw-tabs" role="radiogroup" aria-label="Your Role">
           <button type="button" class="dw-tab-btn" [class.active]="initiatorRole() === 'seller'" (click)="setInitiatorRole('seller')">
-            {{ dealType() === 'service' ? 'Providing' : 'Selling' }}
+            {{ dealType() === 'service' ? 'Providing service' : 'Selling' }}
           </button>
           <button type="button" class="dw-tab-btn" [class.active]="initiatorRole() === 'buyer'" (click)="setInitiatorRole('buyer')">
             {{ dealType() === 'service' ? 'Hiring' : 'Buying' }}
           </button>
         </div>
       </div>
+
+      @if (dealType() === 'service') {
+        <p class="dw-field-hint" style="margin:-8px 0 4px;">
+          @if (initiatorRole() === 'seller') {
+            You are the <strong>service provider</strong>. One-time ID verification applies only to the service provider.
+          } @else {
+            You are the <strong>client hiring</strong>. Only the service provider verifies their ID &mdash; no verification is needed from you.
+          }
+        </p>
+      }
 
       <div class="dw-form-group">
         <label class="dw-label" for="deal-title">

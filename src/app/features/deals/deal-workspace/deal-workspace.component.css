@@ -748,6 +748,34 @@
   border: 1px solid var(--status-danger-border);
 }
 
+.chat-bubble {
+  padding: 12px 16px;
+  border-radius: 18px;
+  font-size: 0.90625rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.chat-bubble p {
+  margin: 0;
+}
+
+.chat-bubble-self {
+  background: var(--caku-primary-5);
+  border: 1px solid rgba(91, 49, 161, 0.22);
+  color: var(--text-primary);
+  border-top-left-radius: 6px;
+}
+
+.chat-bubble-partner {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-xs);
+  border-top-left-radius: 6px;
+}
+
 .dispute-note-head {
   display: flex;
   align-items: flex-start;

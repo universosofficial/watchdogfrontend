@@ -13,7 +13,8 @@ import {
   PaymentRecord,
   DeliveryRecord,
   DisputeRecord,
-  ActivityLog
+  ActivityLog,
+  DealMessage
 } from '../models/deal.model';
 import { ApiResponse } from '../models/api-response.model';
 
@@ -472,6 +473,27 @@ export class DealService {
     return this.http.post<ApiResponse<any>>(`${this.apiUrl}/${dealId}/share/email`, { email }).pipe(
       map(res => {
         if (!res.success) throw new Error(res.error?.message || 'Failed sending email invitation');
+        return res.data;
+      })
+    );
+  }
+
+  // --- Persistent Bilateral Deal Chat ---
+  listDealMessages(dealId: string): Observable<DealMessage[]> {
+    return this.http.get<ApiResponse<{ count: number; messages: DealMessage[] }>>(`${this.apiUrl}/${dealId}/messages`).pipe(
+      map(res => {
+        if (!res.success) throw new Error(res.error?.message || 'Failed loading deal messages');
+        return res.data?.messages || [];
+      })
+    );
+  }
+
+  sendDealMessage(dealId: string, messageText: string): Observable<DealMessage> {
+    return this.http.post<ApiResponse<DealMessage>>(`${this.apiUrl}/${dealId}/messages`, {
+      message_text: messageText
+    }).pipe(
+      map(res => {
+        if (!res.success) throw new Error(res.error?.message || 'Failed sending message');
         return res.data;
       })
     );
