@@ -4,7 +4,9 @@
 
 .public-shell {
   position: relative;
-  min-height: 100dvh;
+  min-height: 100%;
+  min-height: var(--app-height, 100dvh);
+  padding: var(--safe-top, 0px) var(--safe-right, 0px) var(--safe-bottom, 0px) var(--safe-left, 0px);
   background: var(--bg-canvas);
   color: var(--text-primary);
   display: flex;

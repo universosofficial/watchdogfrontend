@@ -4,7 +4,9 @@
 
 .auth-shell {
   position: relative;
-  min-height: 100dvh;
+  min-height: 100%;
+  min-height: var(--app-height, 100dvh);
+  padding: var(--safe-top, 0px) var(--safe-right, 0px) var(--safe-bottom, 0px) var(--safe-left, 0px);
   background: var(--bg-canvas);
   color: var(--text-primary);
   display: flex;
@@ -78,6 +80,28 @@
   .auth-paper-card {
     padding: 28px 22px;
     border-radius: 28px;
+  }
+}
+
+@media (max-height: 680px) {
+  .auth-bar {
+    height: 56px;
+  }
+
+  .auth-center {
+    justify-content: flex-start;
+    padding: 10px 16px 28px;
+    gap: 12px;
+  }
+
+  .auth-paper-card {
+    padding: 22px 20px;
+    gap: 14px;
+    border-radius: 24px;
+  }
+
+  .auth-title {
+    font-size: 1.4rem;
   }
 }
 

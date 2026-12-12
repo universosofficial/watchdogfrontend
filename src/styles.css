@@ -110,6 +110,15 @@
   --sidebar-width: 244px;
   --topbar-height: 60px;
 
+  /* Cross-device dynamic viewport height & edge-to-edge safe areas
+     (--safe-area-inset-* injected by Capacitor 8 SystemBars on Android 15/16 WebView;
+      env(safe-area-inset-*) used on iOS, PWAs & browsers) */
+  --safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --safe-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
+  --safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --safe-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+  --app-height: 100vh;
+
   /* Legacy Aliases */
   --dw-brand: var(--accent-primary);
   --dw-brand-hover: var(--accent-primary-hover);
@@ -179,12 +188,20 @@
   padding: 0;
 }
 
+@supports (height: 100dvh) {
+  :root {
+    --app-height: 100dvh;
+  }
+}
+
 html {
   font-size: 16px;
+  height: 100%;
   background-color: var(--bg-canvas);
   color: var(--text-primary);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
@@ -193,8 +210,17 @@ body {
   background-color: var(--bg-canvas);
   color: var(--text-primary);
   line-height: 1.5;
-  min-height: 100dvh;
+  height: 100%;
+  min-height: 100%;
+  min-height: var(--app-height);
   overflow-x: clip;
+  overscroll-behavior-y: none;
+}
+
+app-root {
+  display: block;
+  min-height: 100%;
+  min-height: var(--app-height);
 }
 
 h1, h2, h3, h4, h5, h6 {
@@ -771,7 +797,7 @@ button, input, select, textarea {
   align-items: center;
   justify-content: center;
   z-index: 1000;
-  padding: 16px;
+  padding: calc(16px + var(--safe-top)) calc(16px + var(--safe-right)) calc(16px + var(--safe-bottom)) calc(16px + var(--safe-left));
 }
 
 .modal-card,
@@ -784,8 +810,10 @@ button, input, select, textarea {
   box-shadow: var(--shadow-lg);
   max-width: 480px;
   width: 100%;
-  max-height: 90dvh;
+  max-height: calc(var(--app-height) - 32px - var(--safe-top) - var(--safe-bottom));
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .modal-card.modal-lg,
@@ -882,7 +910,7 @@ button, input, select, textarea {
    ========================================================================== */
 @media (max-width: 860px) {
   .dw-page-shell {
-    padding: 16px 16px 112px;
+    padding: 16px calc(16px + var(--safe-right)) calc(116px + var(--safe-bottom)) calc(16px + var(--safe-left));
   }
   .dw-dev-pill-wrapper {
     display: none !important;
@@ -893,7 +921,7 @@ button, input, select, textarea {
   .modal-backdrop,
   .dw-modal-backdrop {
     align-items: flex-end;
-    padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+    padding: calc(12px + var(--safe-top)) calc(12px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(12px + var(--safe-left));
   }
 
   .modal-dialog,
@@ -901,7 +929,7 @@ button, input, select, textarea {
   .dw-modal {
     max-width: 100%;
     border-radius: 32px;
-    max-height: 86dvh;
+    max-height: calc(var(--app-height) - 24px - var(--safe-top) - var(--safe-bottom));
   }
 
   .dw-input,
@@ -913,4 +941,49 @@ button, input, select, textarea {
   .dw-card-padded {
     padding: 20px;
   }
+}
+
+/* Short-height & landscape screen ergonomics (SE, 640px Androids, landscape, split-screen) */
+@media (max-height: 620px) {
+  .modal-backdrop,
+  .dw-modal-backdrop {
+    align-items: center;
+    padding: calc(10px + var(--safe-top)) calc(12px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(12px + var(--safe-left));
+  }
+
+  .modal-dialog,
+  .modal-card,
+  .dw-modal {
+    border-radius: 24px;
+    max-height: calc(var(--app-height) - 20px - var(--safe-top) - var(--safe-bottom));
+  }
+
+  .modal-header,
+  .dw-modal-header {
+    padding: 16px 18px 12px;
+  }
+
+  .modal-body {
+    padding: 14px 18px;
+  }
+
+  .modal-footer,
+  .dw-modal-footer {
+    padding: 12px 18px 16px;
+  }
+
+  .dw-page-shell {
+    padding-top: 12px;
+    padding-bottom: calc(88px + var(--safe-bottom));
+  }
+}
+
+/* Reclaim full vertical space while virtual keyboard is open on mobile */
+html.keyboard-open .mobile-bottom-nav,
+html.keyboard-open .mobile-action-bar {
+  display: none !important;
+}
+
+html.keyboard-open .dw-page-shell {
+  padding-bottom: 24px !important;
 }

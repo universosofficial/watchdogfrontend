@@ -435,6 +435,17 @@ export class AuthService {
     );
   }
 
+  exportUserData(): Observable<any> {
+    return this.http.get<ApiResponse<any>>(`${this.apiUrl}/data-export`).pipe(
+      map(res => {
+        if (!res.success) {
+          throw new Error(res.error?.message || 'Failed to export account data');
+        }
+        return res.data;
+      })
+    );
+  }
+
   deleteAccount(password: string): Observable<any> {
     return this.http.post<ApiResponse<any>>(`${this.apiUrl}/delete-account`, { password }).pipe(
       map(res => {

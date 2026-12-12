@@ -55,6 +55,7 @@ export interface AgreementVersion {
   id: string;
   version_number: number;
   terms_text: string;
+  terms_hash?: string | null;
   created_by_business_id: string;
   created_by_business_name?: string;
   created_at: string;

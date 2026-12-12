@@ -453,7 +453,7 @@ export class DealService {
     );
   }
 
-  // --- Omnichannel Deal Sharing (Termii SMS & Email) ---
+  // --- Omnichannel Deal Sharing (Robase SMS & Email) ---
   shareDealViaSms(dealId: string, phone: string): Observable<any> {
     return this.http.post<ApiResponse<any>>(`${this.apiUrl}/${dealId}/share/sms`, { phone }).pipe(
       map(res => {

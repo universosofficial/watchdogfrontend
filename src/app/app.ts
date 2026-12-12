@@ -21,8 +21,13 @@ export class App implements OnInit, OnDestroy {
   preloaderStage = signal<'draw' | 'lockup' | 'lift'>('draw');
 
   private timers: Array<ReturnType<typeof setTimeout>> = [];
+  private viewportCleanup: Array<() => void> = [];
+  private baselineViewportHeight = 0;
+  private baselineViewportWidth = 0;
 
   ngOnInit(): void {
+    this.initResponsiveViewportHeight();
+
     const prefersReducedMotion =
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -57,9 +62,81 @@ export class App implements OnInit, OnDestroy {
     }
   }
 
+  private initResponsiveViewportHeight(): void {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+
+    const root = document.documentElement;
+    const isEditableFocused = () => {
+      const el = document.activeElement as HTMLElement | null;
+      if (!el) return false;
+      const tag = el.tagName;
+      return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
+    };
+
+    const syncViewport = () => {
+      const vv = window.visualViewport;
+      const currentW = Math.round(vv?.width || window.innerWidth);
+      const currentH = Math.round(vv?.height || window.innerHeight);
+
+      if (currentH <= 0) return;
+
+      // Reset baseline on first run or orientation/width change
+      if (
+        this.baselineViewportWidth === 0 ||
+        Math.abs(currentW - this.baselineViewportWidth) > 40 ||
+        currentH > this.baselineViewportHeight
+      ) {
+        this.baselineViewportWidth = currentW;
+        this.baselineViewportHeight = Math.max(window.innerHeight, currentH);
+      }
+
+      root.style.setProperty('--app-height', `${currentH}px`);
+
+      const shrunkVsWindow = window.innerHeight - currentH;
+      const shrunkVsBaseline = this.baselineViewportHeight - currentH;
+      const keyboardOpen =
+        currentW <= 900 &&
+        isEditableFocused() &&
+        (shrunkVsWindow > 120 || shrunkVsBaseline > 140);
+
+      root.classList.toggle('keyboard-open', keyboardOpen);
+    };
+
+    syncViewport();
+
+    const onResize = () => syncViewport();
+    const onOrientation = () => {
+      this.baselineViewportWidth = 0;
+      this.baselineViewportHeight = 0;
+      setTimeout(syncViewport, 120);
+      setTimeout(syncViewport, 360);
+    };
+    const onFocusChange = () => setTimeout(syncViewport, 120);
+
+    window.addEventListener('resize', onResize, { passive: true });
+    window.addEventListener('orientationchange', onOrientation, { passive: true });
+    document.addEventListener('focusin', onFocusChange, { passive: true });
+    document.addEventListener('focusout', onFocusChange, { passive: true });
+
+    this.viewportCleanup.push(
+      () => window.removeEventListener('resize', onResize),
+      () => window.removeEventListener('orientationchange', onOrientation),
+      () => document.removeEventListener('focusin', onFocusChange),
+      () => document.removeEventListener('focusout', onFocusChange)
+    );
+
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', onResize);
+      this.viewportCleanup.push(() => window.visualViewport?.removeEventListener('resize', onResize));
+    }
+  }
+
   ngOnDestroy(): void {
     for (const t of this.timers) {
       clearTimeout(t);
+    }
+    for (const cleanup of this.viewportCleanup) {
+      cleanup();
     }
   }
 }

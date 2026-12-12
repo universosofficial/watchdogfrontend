@@ -2,6 +2,19 @@
    Watchdog Overview — Exact Caku Frame 1 Visual System
    ========================================================================== */
 
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.caku-overview-shell {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
 .ov-desktop-head {
   display: flex;
   align-items: center;
@@ -688,7 +701,7 @@
 /* Mobile Responsive — Authentic Caku 375px Frame 1 Feel */
 @media (max-width: 768px) {
   .caku-overview-shell {
-    padding: 8px 0 96px;
+    padding: 8px 0 0;
   }
 
   .ov-desktop-head {
@@ -696,7 +709,7 @@
   }
 
   .ov-cards-section {
-    padding: 0 20px;
+    padding: 0 calc(20px + var(--safe-right, 0px)) 0 calc(20px + var(--safe-left, 0px));
   }
 
   .caku-cards-carousel {
@@ -733,8 +746,34 @@
   }
 
   .ov-deals-sheet {
+    flex: 1 0 auto;
     border-radius: 33px 33px 0 0;
-    padding: 12px 20px 32px;
-    min-height: 360px;
+    padding: 12px calc(20px + var(--safe-right, 0px)) calc(112px + var(--safe-bottom, 0px)) calc(20px + var(--safe-left, 0px));
+    min-height: clamp(220px, 34dvh, 380px);
+  }
+}
+
+@media (max-width: 768px) and (max-height: 660px) {
+  .caku-overview-shell {
+    padding-top: 4px;
+    padding-bottom: 0;
+  }
+
+  .caku-cards-carousel {
+    margin-bottom: 12px;
+  }
+
+  .caku-hero-card {
+    height: 184px;
+  }
+
+  .card-purple-top {
+    height: 112px;
+    padding: 16px 18px;
+  }
+
+  .ov-deals-sheet {
+    min-height: 180px;
+    padding-bottom: calc(96px + var(--safe-bottom, 0px));
   }
 }

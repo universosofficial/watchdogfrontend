@@ -151,36 +151,27 @@ export class RegisterComponent implements OnDestroy {
     const fullPhone = this.getFullPhoneNumber(step1Val.phone);
     this.formattedPhone.set(fullPhone);
 
-    const isInd = this.accountType() === 'individual';
-    const country = this.selectedCountry();
-
-    const payload = {
-      phone: fullPhone,
-      otp: '000000',
-      full_name: step1Val.full_name.trim(),
-      password: step1Val.password,
-      country_code: country.code,
-      default_currency: country.currency,
-      active_persona: this.activePersona(),
-      account_type: this.accountType(),
-      terms_accepted: !!step1Val.terms_accepted,
-      business_name: isInd
-        ? (step1Val.business_name?.trim() || `${step1Val.full_name.trim()} (Trading)`)
-        : step1Val.business_name?.trim()
-    };
-
-    this.authService.registerPhone(payload).subscribe({
-      next: () => {
+    this.authService.requestOtp(fullPhone, 'registration').subscribe({
+      next: (data: any) => {
         this.loading.set(false);
-        this.notificationService.showSuccess(
-          'Account created successfully! Welcome to Digital Watchdog.'
-        );
-        const returnUrl = this.route.snapshot.queryParams['returnUrl'] || '/dashboard';
-        this.router.navigateByUrl(returnUrl);
+        this.otpForm.reset();
+        const debugCode = data?.debug_otp || data?.data?.debug_otp;
+        if (debugCode) {
+          this.otpForm.patchValue({ otp: debugCode });
+        }
+        this.registrationStep.set(2);
+        this.startCountdown();
+        const hint = debugCode ? ` (Test code: ${debugCode})` : '';
+        this.notificationService.showSuccess(`6-digit SMS code sent to ${fullPhone}${hint}`);
       },
       error: (err) => {
         this.loading.set(false);
-        this.errorMessage.set(err.error?.error?.message || err.error?.message || err.message || 'Registration failed');
+        this.errorMessage.set(
+          err.error?.error?.message ||
+          err.error?.message ||
+          err.message ||
+          'Failed to send SMS verification code. Please try again.'
+        );
       }
     });
   }
@@ -236,15 +227,16 @@ export class RegisterComponent implements OnDestroy {
     this.errorMessage.set(null);
 
     this.authService.requestOtp(this.formattedPhone(), 'registration').subscribe({
-      next: (res: any) => {
+      next: (data: any) => {
         this.loading.set(false);
         this.otpForm.reset();
-        if (res?.data?.debug_otp) {
-          this.otpForm.patchValue({ otp: res.data.debug_otp });
+        const debugCode = data?.debug_otp || data?.data?.debug_otp;
+        if (debugCode) {
+          this.otpForm.patchValue({ otp: debugCode });
         }
         this.startCountdown();
-        const hint = res?.data?.debug_otp ? ` (Test code: ${res.data.debug_otp})` : '';
-        this.notificationService.showSuccess(`New code sent to ${this.formattedPhone()}${hint}`);
+        const hint = debugCode ? ` (Test code: ${debugCode})` : '';
+        this.notificationService.showSuccess(`New SMS code sent to ${this.formattedPhone()}${hint}`);
       },
       error: (err) => {
         this.loading.set(false);

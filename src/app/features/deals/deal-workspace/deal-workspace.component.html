@@ -129,9 +129,14 @@
           </div>
           <div class="banner-actions">
             <button type="button" class="dw-btn dw-btn-primary" (click)="openDisputeResponseModal()">Respond</button>
-            <button type="button" class="dw-btn dw-btn-secondary" (click)="resolveActiveDispute(details.deal.id)">Mark resolved</button>
+            @if (canResolveActiveDispute()) {
+              <button type="button" class="dw-btn dw-btn-secondary" (click)="resolveActiveDispute(details.deal.id)">Mark resolved</button>
+            }
             <button type="button" class="dw-btn dw-btn-ghost" (click)="downloadAuditDossier(details.deal.id)">Download summary</button>
           </div>
+          @if (!canResolveActiveDispute()) {
+            <p class="text-xs text-muted mt-2">Submit your response above so the party who reported this issue can review and mark it resolved.</p>
+          }
         </div>
       </section>
     }
@@ -159,6 +164,10 @@
               Suggest changes
             </button>
           </div>
+          <p class="sign-legal-note">
+            By signing, you confirm these deal terms electronically and agree to Watchdog&rsquo;s
+            <a href="/terms" target="_blank">Terms of Service</a>. Watchdog records proof only &mdash; it never holds funds or inspects goods.
+          </p>
         </section>
       } @else {
         <section class="dw-card dw-card-padded action-card" aria-label="Share Signing Link">
@@ -859,7 +868,7 @@
                         <td class="font-mono">{{ formatMoney(pay.reported_amount || pay.expected_amount, pay.currency) }}</td>
                         <td>{{ pay.payment_method }}</td>
                         <td class="font-mono">{{ pay.reference_no || pay.external_reference || 'DIRECT-TRANSFER' }}</td>
-                        <td>CONFIRMED</td>
+                        <td>{{ pay.status | uppercase }}</td>
                       </tr>
                     }
                   </tbody>
@@ -869,9 +878,16 @@
               }
             </div>
 
+            @if (details.current_version.terms_hash) {
+              <div class="cert-hash-strip">
+                <span class="cert-label">CRYPTOGRAPHIC INTEGRITY (SHA-256)</span>
+                <code class="cert-hash-code font-mono">{{ details.current_version.terms_hash }}</code>
+              </div>
+            }
+
             <div class="cert-footer">
               <div class="cert-fineprint">
-                Watchdog by Univasos records signed deals, photos, and receipts. Watchdog does not hold or escrow money.
+                <strong>Impartial Electronic Record (Section 84 Evidence Act Notice):</strong> Watchdog by Univasos is a neutral, non-custodial recordkeeping platform &mdash; not a party to this transaction, not a bank or escrow agent, and makes no warranty on item quality, authenticity, or fulfillment. Timestamps and hashes reflect user submissions recorded on the platform.
               </div>
               <div class="cert-signature-blocks">
                 <div class="cert-sig-box">
@@ -1053,7 +1069,20 @@
                     <h4 class="av-heading">Quick 5-second face check</h4>
                     <p class="av-desc">Confirms you are a real person and unlocks your Verified Watchdog badge everywhere.</p>
 
-                    <button type="button" class="dw-btn dw-btn-primary dw-btn-lg w-100" (click)="startVerifyCamera()" [disabled]="verifyCameraLoading() || verifyFaceSubmitting()">
+                    <label class="av-consent-box">
+                      <input
+                        type="checkbox"
+                        id="ndpa-biometric-consent"
+                        [checked]="verifyConsentAccepted()"
+                        (change)="verifyConsentAccepted.set($any($event.target).checked)"
+                      />
+                      <span>
+                        I explicitly consent under the <strong>NDPA 2023</strong> to Watchdog processing my live facial check and Government ID solely for one-time seller identity verification and anti-impersonation, per the
+                        <a href="/privacy" target="_blank">Privacy Policy</a>. Raw ID numbers are masked &amp; stored privately.
+                      </span>
+                    </label>
+
+                    <button type="button" class="dw-btn dw-btn-primary dw-btn-lg w-100" (click)="startVerifyCamera()" [disabled]="!verifyConsentAccepted() || verifyCameraLoading() || verifyFaceSubmitting()">
                       @if (verifyCameraLoading()) {
                         <span class="spinner"></span>
                         <span>Opening camera...</span>
@@ -1063,7 +1092,7 @@
                     </button>
 
                     @if (!isProduction) {
-                      <button type="button" class="dw-btn dw-btn-sm dw-btn-ghost mt-2" (click)="useSimulatedVerifyFace()" [disabled]="verifyFaceSubmitting()">
+                      <button type="button" class="dw-btn dw-btn-sm dw-btn-ghost mt-2" (click)="useSimulatedVerifyFace()" [disabled]="!verifyConsentAccepted() || verifyFaceSubmitting()">
                         {{ verifyFaceSubmitting() ? 'Verifying...' : 'Quick pass (dev)' }}
                       </button>
                     }
@@ -1157,6 +1186,21 @@
                   }
                 </div>
 
+                @if (!verifyConsentAccepted()) {
+                  <label class="av-consent-box mb-3">
+                    <input
+                      type="checkbox"
+                      id="ndpa-id-consent"
+                      [checked]="verifyConsentAccepted()"
+                      (change)="verifyConsentAccepted.set($any($event.target).checked)"
+                    />
+                    <span>
+                      I explicitly consent under the <strong>NDPA 2023</strong> to Watchdog processing my Government ID scan privately for one-time identity verification per the
+                      <a href="/privacy" target="_blank">Privacy Policy</a>.
+                    </span>
+                  </label>
+                }
+
                 @if (verifyIdError()) {
                   <div class="alert alert-danger">{{ verifyIdError() }}</div>
                 }
@@ -1165,7 +1209,7 @@
                   type="button"
                   class="dw-btn dw-btn-primary dw-btn-lg w-100"
                   (click)="submitVerifyId()"
-                  [disabled]="verifyIdSubmitting() || !verifyIdNumber().trim() || (!verifyIdFile() && !verifyIdPreview())"
+                  [disabled]="!verifyConsentAccepted() || verifyIdSubmitting() || !verifyIdNumber().trim() || (!verifyIdFile() && !verifyIdPreview())"
                 >
                   @if (verifyIdSubmitting()) {
                     <span class="spinner"></span>

@@ -160,7 +160,44 @@
     </div>
   </section>
 
-  <!-- 3. Account Actions (Accessible on Mobile & Desktop) -->
+  <!-- 3. Legal & Privacy Rights (NDPA 2023) -->
+  <section class="dw-card dw-card-padded mt-4" aria-label="Legal and Privacy Rights">
+    <h2 class="dw-card-title">Legal &amp; privacy</h2>
+    <p class="dw-card-subtitle">Review our non-custodial terms or exercise your NDPA 2023 data rights.</p>
+
+    <div class="status-list mt-3">
+      <div class="status-row">
+        <div>
+          <strong>Terms of Service &amp; Privacy Policy</strong>
+          <div class="text-xs text-muted">Version 2.0 &middot; Non-custodial &amp; NDPA 2023 compliant</div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <a routerLink="/terms" class="dw-btn dw-btn-sm dw-btn-secondary">Terms</a>
+          <a routerLink="/privacy" class="dw-btn dw-btn-sm dw-btn-secondary">Privacy</a>
+        </div>
+      </div>
+
+      <div class="status-row">
+        <div>
+          <strong>Download my data</strong>
+          <div class="text-xs text-muted">Export your profile, consent timestamps, and deals (JSON)</div>
+        </div>
+        <button type="button" class="dw-btn dw-btn-sm dw-btn-secondary" [disabled]="exportingData()" (click)="onExportMyData()">
+          {{ exportingData() ? 'Exporting...' : 'Export JSON' }}
+        </button>
+      </div>
+
+      <div class="status-row">
+        <div>
+          <strong>Deactivate account</strong>
+          <div class="text-xs text-muted">Deactivate login &amp; scrub personal ID artifacts (sealed deals retained by law)</div>
+        </div>
+        <button type="button" class="dw-btn dw-btn-sm dw-btn-ghost text-rose" (click)="openDeactivateModal()">Deactivate</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Account Actions (Accessible on Mobile & Desktop) -->
   <section class="dw-card dw-card-padded mt-4" aria-label="Account Actions">
     <h2 class="dw-card-title">Account</h2>
     <p class="dw-card-subtitle">Manage workspace settings or sign out of this device.</p>
@@ -183,5 +220,45 @@
       </div>
     </div>
   </section>
+
+  <!-- Deactivate Account Modal -->
+  @if (showDeactivateModal()) {
+    <div class="modal-backdrop" (click)="closeDeactivateModal()" role="dialog" aria-modal="true" aria-label="Deactivate Account">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <div>
+            <h3 class="modal-title">Deactivate account</h3>
+            <p class="modal-subtitle">Confirm your password to deactivate this account.</p>
+          </div>
+          <button type="button" class="modal-close" (click)="closeDeactivateModal()" aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+          <p class="text-sm text-secondary mb-3">
+            Your login will be disabled and your masked ID/document artifacts will be scrubbed. In accordance with NDPA 2023 and contract limitation rules, sealed bilateral deal records are preserved for both counterparties&rsquo; legal protection.
+          </p>
+          <div class="dw-form-group mb-0">
+            <label class="dw-label" for="deactivate-pw">Current password *</label>
+            <input
+              id="deactivate-pw"
+              type="password"
+              class="dw-input"
+              placeholder="Enter password"
+              [ngModel]="deactivatePassword()"
+              (ngModelChange)="deactivatePassword.set($event)"
+            />
+          </div>
+          @if (deactivateError()) {
+            <div class="alert alert-danger mt-3">{{ deactivateError() }}</div>
+          }
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="dw-btn dw-btn-secondary" (click)="closeDeactivateModal()">Cancel</button>
+          <button type="button" class="dw-btn dw-btn-danger" [disabled]="deactivating()" (click)="confirmDeactivateAccount()">
+            {{ deactivating() ? 'Deactivating...' : 'Confirm deactivation' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
 
 </div>

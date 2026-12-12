@@ -393,25 +393,42 @@
   color: var(--text-primary);
 }
 
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
 @media (max-width: 768px) {
   .caku-history-shell {
-    padding: 16px 0 100px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+    padding: 16px 0 0;
   }
 
   .caku-page-top {
-    padding: 0 20px;
+    padding: 0 calc(20px + var(--safe-right, 0px)) 0 calc(20px + var(--safe-left, 0px));
     margin-bottom: 16px;
   }
 
   .history-sheet {
+    flex: 1 0 auto;
     border-radius: 33px 33px 0 0;
-    padding: 20px 18px 36px;
-    min-height: calc(100dvh - 110px);
+    padding: 20px calc(18px + var(--safe-right, 0px)) calc(112px + var(--safe-bottom, 0px)) calc(18px + var(--safe-left, 0px));
+    min-height: 0;
   }
 
   .history-top-bar {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .history-top-bar .caku-search-bar {
+    flex: 0 0 auto;
+    height: 48px;
+    min-height: 48px;
   }
 
   .join-ref-trigger-btn {

@@ -251,6 +251,7 @@ export class VerificationService {
   verifyBiometricLiveness(payload: {
     selfie_image: string;
     id_photo?: string;
+    biometric_consent?: boolean;
   }): Observable<BiometricVerificationResult> {
     return this.http.post<ApiResponse<BiometricVerificationResult>>(`${this.apiUrl}/biometric/liveness`, payload).pipe(
       map(res => {
@@ -374,6 +375,7 @@ export class VerificationService {
     file?: File | null;
     id_document_url?: string;
     notes?: string;
+    identity_consent?: boolean;
   }): Observable<any> {
     this.loading.set(true);
 
@@ -383,6 +385,7 @@ export class VerificationService {
       formData.append('id_type', payload.id_type);
       formData.append('id_number', payload.id_number);
       formData.append('document', payload.file);
+      formData.append('identity_consent', String(payload.identity_consent !== false));
       if (payload.notes) {
         formData.append('notes', payload.notes);
       }

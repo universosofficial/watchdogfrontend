@@ -260,7 +260,11 @@
       </div>
     </header>
 
-    <main class="workspace-main-content" (click)="closeUserMenu(); closeNotifications()">
+    <main
+      class="workspace-main-content"
+      [class.topbar-hidden]="!isDashboardRoute()"
+      (click)="closeUserMenu(); closeNotifications()"
+    >
       <router-outlet></router-outlet>
     </main>
 

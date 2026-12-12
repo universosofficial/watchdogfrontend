@@ -29,7 +29,7 @@
       @if (registrationStep() === 1) {
         <div class="auth-header">
           <h1 class="auth-title">Create your account</h1>
-          <p class="auth-subtitle">Free to start. 0% escrow fees on every deal.</p>
+          <p class="auth-subtitle">Free to start. Direct peer payments, 0% holding fees.</p>
         </div>
 
         @if (errorMessage()) {
@@ -97,14 +97,15 @@
             <label class="consent-label">
               <input type="checkbox" formControlName="terms_accepted" />
               <span>
-                I agree to the
-                <button type="button" class="link-btn" (click)="openLegalModal('terms', $event)">Terms</button>
+                I confirm I am 18+ and agree to the
+                <button type="button" class="link-btn" (click)="openLegalModal('terms', $event)">Terms of Service</button>
                 and
-                <button type="button" class="link-btn" (click)="openLegalModal('privacy', $event)">Privacy Policy</button>.
+                <button type="button" class="link-btn" (click)="openLegalModal('privacy', $event)">Privacy Policy (NDPA)</button>.
+                I understand Watchdog records proof only and never holds funds.
               </span>
             </label>
             @if (f1['terms_accepted'].touched && f1['terms_accepted'].invalid) {
-              <span class="dw-field-error">Please accept the Terms and Privacy Policy.</span>
+              <span class="dw-field-error">Please accept the Terms and Privacy Policy to continue.</span>
             }
           </div>
 
@@ -132,7 +133,7 @@
         <form [formGroup]="otpForm" (ngSubmit)="onOtpSubmit()" novalidate class="auth-form">
           <div class="dw-form-group">
             <label class="dw-label">6-digit code</label>
-            <input type="text" class="dw-input font-mono text-center otp-box-input" formControlName="otp" placeholder="000000" maxlength="6" autofocus />
+            <input type="text" inputmode="numeric" autocomplete="one-time-code" class="dw-input font-mono text-center otp-box-input" formControlName="otp" placeholder="000000" maxlength="6" autofocus />
             @if (fOtp['otp'].touched && fOtp['otp'].invalid) {
               <span class="dw-field-error">Enter the 6-digit code.</span>
             }
@@ -180,14 +181,16 @@
 
           @if (legalModalTab() === 'terms') {
             <div class="legal-copy-stack">
-              <p><strong>Direct payments, never escrow:</strong> Watchdog records signed deals, photos, receipts, and waybills. Money always moves directly between buyer and seller.</p>
-              <p><strong>Mutual sign-off:</strong> Terms lock only once both sides review and sign.</p>
-              <p><strong>Dispute support:</strong> If a deal goes wrong, Watchdog provides your complete signed timeline and proof record.</p>
+              <p><strong>Non-custodial platform (never escrow):</strong> Watchdog by Univasos is strictly a neutral recordkeeping software platform. We are not a bank, payment processor, or escrow agent, and we never hold, freeze, or move money.</p>
+              <p><strong>Independent parties:</strong> Deals are strictly between buyer and seller. Watchdog does not inspect goods or guarantee performance. Seller verification checks submitted documents only.</p>
+              <p><strong>Electronic proof &amp; disputes:</strong> You consent to electronic signatures, UTC timestamps, IP logging, and SHA-256 audit hashes (Evidence Act 2011 s. 84). Only the party who reports an issue may close it.</p>
+              <p><a routerLink="/terms" target="_blank" class="auth-link">Read full Terms of Service (v2.0) &rarr;</a></p>
             </div>
           } @else {
             <div class="legal-copy-stack">
-              <p><strong>Privacy first:</strong> Your contact details, identity checks, and deal records are encrypted and never sold.</p>
-              <p><strong>Verification:</strong> Face checks and Government ID uploads are used strictly to verify real identity and stop impersonation.</p>
+              <p><strong>NDPA 2023 compliant:</strong> We never sell your data. Seller face checks and Government IDs are collected only with explicit opt-in consent, stored in private encrypted storage, and ID numbers are masked &amp; hashed (never stored in plain text).</p>
+              <p><strong>Your rights:</strong> Export your data or deactivate your account anytime from your Profile. Sealed bilateral deal records are retained up to 6 years for shared evidentiary integrity.</p>
+              <p><a routerLink="/privacy" target="_blank" class="auth-link">Read full Privacy Policy &rarr;</a></p>
             </div>
           }
         </div>

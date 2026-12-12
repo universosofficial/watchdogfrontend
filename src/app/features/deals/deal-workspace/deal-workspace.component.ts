@@ -258,6 +258,7 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
   showAcceptVerifyModal = signal<boolean>(false);
   acceptVerifyPendingDealId = signal<string | null>(null);
   acceptVerifyStep = signal<'face' | 'id' | 'done'>('face');
+  verifyConsentAccepted = signal<boolean>(false);
 
   // Step 1: Face Check
   verifyCameraActive = signal<boolean>(false);
@@ -593,6 +594,7 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
 
   openAcceptVerifyModal(dealId: string): void {
     this.acceptVerifyPendingDealId.set(dealId);
+    this.verifyConsentAccepted.set(false);
     this.verifyCameraError.set(null);
     this.verifyCapturedSelfie.set(null);
     this.verifyIdError.set(null);
@@ -714,7 +716,10 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
     this.verifyFaceSubmitting.set(true);
     this.verifyCameraError.set(null);
 
-    this.verificationService.verifyBiometricLiveness({ selfie_image: selfie }).subscribe({
+    this.verificationService.verifyBiometricLiveness({
+      selfie_image: selfie,
+      biometric_consent: this.verifyConsentAccepted()
+    }).subscribe({
       next: () => {
         this.verifyFaceSubmitting.set(false);
         this.verifyCapturedSelfie.set(null);
@@ -806,7 +811,8 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
       id_type: type,
       id_number: num,
       file: this.verifyIdFile(),
-      id_document_url: this.verifyIdFile() ? undefined : (this.verifyIdPreview() || undefined)
+      id_document_url: this.verifyIdFile() ? undefined : (this.verifyIdPreview() || undefined),
+      identity_consent: this.verifyConsentAccepted()
     }).subscribe({
       next: () => {
         this.verifyIdSubmitting.set(false);
@@ -1195,7 +1201,7 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
     }).subscribe({
       next: () => {
         this.discrepancySubmitting.set(false);
-        this.notificationService.showWarning('Issue reported for review. Trade funds paused pending resolution.');
+        this.notificationService.showWarning('Issue reported on the deal record. Confirmations are paused until resolved.');
         this.closeDiscrepancyModal();
         this.loadDealContext(deal.id);
       },
@@ -1233,20 +1239,31 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
     });
   }
 
+  canResolveActiveDispute(): boolean {
+    const details = this.activeDealDetails();
+    const myBizId = this.authService.activeBusiness()?.id;
+    if (!details || !myBizId) return false;
+    const activeDispute = details.disputes?.find(
+      d => d.status === 'open' || d.status === 'awaiting_response' || d.status === 'under_review' || d.status === 'resolution_proposed'
+    );
+    if (!activeDispute) return false;
+    return activeDispute.raised_by_business_id === myBizId;
+  }
+
   resolveActiveDispute(dealId: string): void {
     const details = this.activeDealDetails();
-    const activeDispute = details?.disputes?.find(d => d.status === 'open' || d.status === 'awaiting_response' || d.status === 'under_review') || details?.disputes?.[0];
+    const activeDispute = details?.disputes?.find(d => d.status === 'open' || d.status === 'awaiting_response' || d.status === 'under_review' || d.status === 'resolution_proposed') || details?.disputes?.[0];
     if (!activeDispute) {
       this.notificationService.showInfo('No open dispute found to resolve.');
       return;
     }
 
     this.dealService.resolveDispute(dealId, activeDispute.id, {
-      resolution_notes: 'Resolved amicably between buyer and seller.',
+      resolution_notes: 'Confirmed resolved and withdrawn by reporting participant.',
       target_deal_status: 'active'
     }).subscribe({
       next: () => {
-        this.notificationService.showSuccess('✓ Issue marked as resolved! Trade funds and deal resumed.');
+        this.notificationService.showSuccess('✓ Issue marked resolved. Deal timeline resumed.');
         this.loadDealContext(dealId);
       },
       error: (err: any) => {
@@ -1259,31 +1276,39 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
     const details = this.activeDealDetails();
     if (!details) return;
 
-    const dossier = {
-      title: 'DIGITAL WATCHDOG TAMPER-PROOF REGULATORY DOSSIER',
-      subsidiary_of: 'Univasos Security & Verification',
+    const record = {
+      title: 'WATCHDOG SEALED TRANSACTION EVIDENCE RECORD',
+      platform: 'Watchdog by Univasos (Non-Custodial Recordkeeping Platform)',
+      legal_disclaimer:
+        'Watchdog is an independent electronic recordkeeping platform, not a bank, escrow holder, or arbitrator. ' +
+        'This file reproduces factual, timestamped user submissions as recorded on the platform for independent legal, mediation, or dispute review (including under Section 84, Nigerian Evidence Act 2011).',
       reference_no: details.deal.reference_no,
       deal_title: details.deal.title,
       agreed_amount: `${details.deal.currency} ${details.deal.amount}`,
       deal_status: details.deal.status,
+      terms_version: details.deal.current_version,
+      terms_sha256: details.current_version?.terms_hash || null,
       participants: {
         initiator: details.participants.creator.name,
         counterparty: details.participants.counterparty?.name || 'Counterparty'
       },
       evidence_records_count: details.evidence?.length || 0,
+      deliveries_count: details.deliveries?.length || 0,
+      payments_count: details.payments?.length || 0,
+      disputes_count: details.disputes?.length || 0,
       current_terms: details.current_version.terms_text,
-      audit_generated_at: new Date().toISOString()
+      exported_at_utc: new Date().toISOString()
     };
 
-    const blob = new Blob([JSON.stringify(dossier, null, 2)], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify(record, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `WATCHDOG-REGULATORY-DOSSIER-${details.deal.reference_no}.json`;
+    a.download = `WATCHDOG-EVIDENCE-RECORD-${details.deal.reference_no}.json`;
     a.click();
     URL.revokeObjectURL(url);
 
-    this.notificationService.showSuccess('Sealed Regulatory Dossier exported successfully.');
+    this.notificationService.showSuccess('Sealed transaction evidence record exported.');
   }
 
   // --- High-Value Biometric Step-Up Authorization ---
@@ -1538,12 +1563,12 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
       next: (res) => {
         this.shareSmsLoading.set(false);
         triggerHapticFeedback('success');
-        this.notificationService.showSuccess(res.message || 'Deal invite SMS dispatched via Termii!');
+        this.notificationService.showSuccess(res.message || 'Deal invite SMS dispatched!');
         this.closeShareModal();
       },
       error: (err) => {
         this.shareSmsLoading.set(false);
-        const msg = err.error?.error?.message || err.message || 'Failed sending SMS invite via Termii';
+        const msg = err.error?.error?.message || err.message || 'Failed sending SMS invite';
         this.notificationService.showError(msg);
       }
     });

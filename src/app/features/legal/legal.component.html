@@ -19,8 +19,8 @@
       </a>
 
       <div class="legal-nav-actions">
-        <a routerLink="/auth/register" class="dw-btn dw-btn-sm dw-btn-primary">
-          &larr; Back
+        <a routerLink="/dashboard" class="dw-btn dw-btn-sm dw-btn-primary">
+          &larr; Back to App
         </a>
       </div>
     </div>
@@ -29,46 +29,83 @@
   <main class="legal-main">
     <div class="legal-head">
       <h1 class="dw-page-title">{{ activeTab() === 'terms' ? 'Terms of Service' : 'Privacy Policy' }}</h1>
-      <p class="dw-page-subtitle">Updated October 28, 2026 &middot; Plain-language summary of how Watchdog protects deals.</p>
+      <p class="dw-page-subtitle">Version 2.0 &middot; Effective December 2026 &middot; Watchdog by Univasos</p>
 
       <div class="dw-tabs mt-3">
-        <button type="button" class="dw-tab-btn" [class.active]="activeTab() === 'terms'" (click)="setTab('terms')">Terms</button>
-        <button type="button" class="dw-tab-btn" [class.active]="activeTab() === 'privacy'" (click)="setTab('privacy')">Privacy</button>
+        <button type="button" class="dw-tab-btn" [class.active]="activeTab() === 'terms'" (click)="setTab('terms')">Terms of Service</button>
+        <button type="button" class="dw-tab-btn" [class.active]="activeTab() === 'privacy'" (click)="setTab('privacy')">Privacy Policy (NDPA)</button>
       </div>
     </div>
 
     @if (activeTab() === 'terms') {
       <article class="dw-card dw-card-padded legal-doc">
         <section class="legal-sec">
-          <h2>1. Direct payments, never escrow</h2>
+          <h2>1. Non-Custodial Software Platform &mdash; Never a Bank or Escrow Holder</h2>
           <p>
-            Watchdog by Univasos records signed deals, item photos, delivery proof, and transfer receipts. Watchdog does not hold, store, or move money. Every payment transfers directly between buyer and seller with 0% escrow fees.
+            <strong>Watchdog by Univasos (&ldquo;Watchdog&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;) is strictly an independent electronic documentation and recordkeeping software platform.</strong>
+            Watchdog is <strong>not</strong> a bank, payment service provider, mobile money operator, escrow agent, custodian, broker, insurer, or financial institution.
+            We never collect, hold, escrow, settle, freeze, reverse, or disburse money. All payments occur directly between buyer and seller through their own independent banks or payment channels at their sole risk.
           </p>
         </section>
 
         <section class="legal-sec">
-          <h2>2. Accounts &amp; identity verification</h2>
-          <ul>
-            <li><strong>Phone verification:</strong> Accounts register and sign deals using verified mobile phone numbers.</li>
-            <li><strong>Verified badge:</strong> Users complete a quick live face check and upload one Government ID to display a Verified badge.</li>
-            <li><strong>Honest identity:</strong> Submitting false ID documents or misrepresenting your identity results in account suspension.</li>
-          </ul>
-        </section>
-
-        <section class="legal-sec">
-          <h2>3. Mutual sign-off</h2>
+          <h2>2. Platform Neutrality &amp; Independent Contracting Parties</h2>
           <p>
-            Item descriptions, prices, condition photos, and terms lock once both parties review and sign. Any revision requires mutual sign-off to take effect.
+            Every deal created on Watchdog is an independent commercial contract solely between the buyer and the seller. Watchdog is not a party to any sale or service agreement, does not inspect, possess, ship, authenticate, or insure goods or services, and makes no representation or warranty regarding the quality, safety, legality, existence, or delivery of any item or the solvency or honesty of any user.
           </p>
         </section>
 
         <section class="legal-sec">
-          <h2>4. Delivery, payment proof &amp; disputes</h2>
+          <h2>3. Eligibility, Accounts &amp; Identity Verification Limits</h2>
           <ul>
-            <li><strong>Handover proof:</strong> Sellers upload item photos and courier or handover details.</li>
-            <li><strong>Payment receipts:</strong> Buyers upload their direct transfer reference and receipt for seller confirmation.</li>
-            <li><strong>Dispute support:</strong> If an item arrives damaged or does not match the locked photos, either side can open a resolution window using the full signed deal record.</li>
+            <li><strong>Age &amp; Capacity:</strong> You must be at least 18 years old and legally capable of entering binding contracts to create an account or sign a deal.</li>
+            <li><strong>Seller Identity Check:</strong> Sellers complete a one-time live face check and Government ID submission before accepting a deal. Buyers are not required to undergo identity verification to create or sign a deal.</li>
+            <li><strong>No Guarantee of Performance:</strong> A &ldquo;Verified in Watchdog&rdquo; badge confirms only that the user submitted facial and ID documentation that passed our automated/review checks at the time of verification. It is <strong>not</strong> an endorsement, credit rating, or guarantee of future honesty, product authenticity, or delivery performance.</li>
           </ul>
+        </section>
+
+        <section class="legal-sec">
+          <h2>4. Electronic Signatures &amp; Evidentiary Consent (Evidence Act 2011)</h2>
+          <p>
+            By creating, revising, or accepting a deal on Watchdog, you expressly agree to transact electronically and consent to Watchdog recording your acceptance timestamp (UTC), IP address, device metadata, and a cryptographic SHA-256 hash of the agreed terms. You agree that Watchdog&rsquo;s tamper-evident audit logs, uploaded photos, waybills, receipts, and sealed Deal Certificates constitute authentic electronic records of your submissions, including for evidentiary purposes under Section 84 of the Nigerian Evidence Act 2011 and equivalent electronic-transaction laws.
+          </p>
+        </section>
+
+        <section class="legal-sec">
+          <h2>5. Prohibited Conduct, Lawful Goods &amp; Evidence Integrity</h2>
+          <ul>
+            <li>You may not use Watchdog for stolen, counterfeit, illegal, regulated, or prohibited goods or services, or for fraud, money laundering, terrorist financing, or sham transactions.</li>
+            <li>You warrant that all item photos, delivery waybills, bank transfer receipts, and dispute statements you upload are truthful, accurate, and unaltered.</li>
+            <li>Submitting forged receipts, falsified IDs, or malicious bad-faith disputes is strictly prohibited and may result in immediate account suspension and lawful disclosure of sealed records upon valid court order or regulatory request.</li>
+          </ul>
+        </section>
+
+        <section class="legal-sec">
+          <h2>6. Disputes &amp; Impartial Recordkeeping</h2>
+          <p>
+            If an issue is reported, Watchdog pauses timeline confirmations and records each side&rsquo;s factual statements and evidence neutrally. Watchdog does not act as a judge, arbitrator, or law-enforcement agency, does not adjudicate legal fault, and does not operate a public defamatory blacklist of unverified allegations. Only the party who reported an issue may withdraw or mark that issue resolved. Either participant may export the factual, SHA-256 sealed transaction record for independent mediation, arbitration, or legal proceedings.
+          </p>
+        </section>
+
+        <section class="legal-sec">
+          <h2>7. Disclaimer of Warranties &amp; Limitation of Liability</h2>
+          <p>
+            Watchdog is provided on an &ldquo;as is&rdquo; and &ldquo;as available&rdquo; basis without warranties of any kind. To the fullest extent permitted by applicable law, Watchdog, Univasos, and their directors, officers, and employees shall not be liable for any lost funds, unpaid transfers, non-delivery, damaged or counterfeit goods, counterparty misconduct, indirect, incidental, special, or consequential damages arising out of your deals or use of the platform. In all circumstances, our total aggregate liability to you for any claim shall not exceed the total fees paid by you to Watchdog during the 12 months preceding the claim, or &#8358;50,000, whichever is less.
+          </p>
+        </section>
+
+        <section class="legal-sec">
+          <h2>8. Indemnification</h2>
+          <p>
+            You agree to defend, indemnify, and hold harmless Watchdog and Univasos from and against any claims, losses, liabilities, damages, penalties, or legal costs arising from your deals, your breach of these Terms, any inaccurate or defamatory content or falsified evidence you upload, or your violation of any law or third-party rights.
+          </p>
+        </section>
+
+        <section class="legal-sec">
+          <h2>9. Governing Law &amp; Dispute Resolution with Watchdog</h2>
+          <p>
+            These Terms are governed by the laws of the Federal Republic of Nigeria. Any dispute between you and Watchdog that cannot be resolved amicably within 30 days of written notice to <strong class="font-mono">legal&#64;univaswatchdog.com</strong> shall be referred to and finally resolved by binding arbitration in Lagos, Nigeria under the Arbitration and Mediation Act 2023 before a single arbitrator.
+          </p>
         </section>
       </article>
     }
@@ -76,25 +113,61 @@
     @if (activeTab() === 'privacy') {
       <article class="dw-card dw-card-padded legal-doc">
         <section class="legal-sec">
-          <h2>1. What we collect</h2>
-          <ul>
-            <li><strong>Account details:</strong> Full name, phone number, optional email, and encrypted password.</li>
-            <li><strong>Verification data:</strong> Live face check and Government ID upload used strictly to verify identity and prevent impersonation.</li>
-            <li><strong>Deal records:</strong> Item photos, delivery proofs, payment receipts, and messages saved inside your Deal Rooms.</li>
-          </ul>
-        </section>
-
-        <section class="legal-sec">
-          <h2>2. How we use your data</h2>
+          <h2>1. Data Controller &amp; NDPA 2023 Compliance</h2>
           <p>
-            We never sell your personal or deal data. Information is used strictly to generate signed deal records, show accurate verification badges, deliver deal alerts, and provide printable receipts or summaries during disputes.
+            <strong>Watchdog by Univasos</strong> acts as Data Controller for personal data processed through this application in compliance with the <strong>Nigeria Data Protection Act (NDPA) 2023</strong> and applicable global data-protection standards. Privacy inquiries and data-subject requests may be directed to our Data Protection Officer at <strong class="font-mono">privacy&#64;univaswatchdog.com</strong>.
           </p>
         </section>
 
         <section class="legal-sec">
-          <h2>3. Security &amp; contact</h2>
+          <h2>2. Personal Data We Collect</h2>
+          <ul>
+            <li><strong>Account &amp; Profile Data:</strong> Full name, mobile phone number, optional email, business/shop name, delivery address, and securely salted/hashed password.</li>
+            <li><strong>Sensitive Identity &amp; Biometric Data (Sellers Only, with Explicit Consent):</strong> One-time facial liveness check and official Government ID upload (NIN, Driver&rsquo;s License, Voter&rsquo;s Card, or Passport). Raw ID numbers are never stored in plain text &mdash; we store only a masked display reference (e.g. <span class="font-mono">123*****901</span>) and a one-way cryptographic SHA-256 fingerprint.</li>
+            <li><strong>Deal &amp; Audit Records:</strong> Agreed terms, SHA-256 contract hashes, item condition photos, waybill proofs, payment receipts, dispute logs, UTC timestamps, IP addresses, and device user-agent strings recorded to preserve electronic evidentiary integrity.</li>
+          </ul>
+        </section>
+
+        <section class="legal-sec">
+          <h2>3. Lawful Bases for Processing</h2>
+          <ul>
+            <li><strong>Performance of a Contract:</strong> Operating your account, deal rooms, timelines, and deal certificates.</li>
+            <li><strong>Explicit Consent (NDPA Sections 25 &amp; 30):</strong> Processing seller facial liveness checks and Government ID scans strictly after your affirmative, opt-in consent.</li>
+            <li><strong>Legitimate Interest &amp; Fraud Prevention:</strong> Preventing impersonation, duplicate fake accounts, and evidence tampering.</li>
+            <li><strong>Legal Obligation:</strong> Preserving sealed bilateral records and responding to valid judicial orders or statutory requests.</li>
+          </ul>
+        </section>
+
+        <section class="legal-sec">
+          <h2>4. Storage Security &amp; No Sale of Data</h2>
           <p>
-            All data is encrypted in transit and at rest. For privacy questions, data exports, or account deletion, email <strong class="font-mono">privacy&#64;digitalwatchdog.io</strong>.
+            We never sell, rent, or trade your personal, biometric, or transaction data. All connections are encrypted via TLS in transit. Government ID documents and deal evidence are stored exclusively in private, access-controlled cloud storage (never public web URLs) protected by strict tenant isolation so only authorized deal participants can view deal files.
+          </p>
+        </section>
+
+        <section class="legal-sec">
+          <h2>5. Data Retention</h2>
+          <ul>
+            <li><strong>Active Account Data:</strong> Retained while your account remains active.</li>
+            <li><strong>Biometric &amp; Verification Artifacts:</strong> Retained only as long as necessary to maintain your verified standing, prevent impersonation, or comply with applicable law, and scrubbed upon verified account deactivation where legally permissible.</li>
+            <li><strong>Sealed Bilateral Deal Records:</strong> Retained for up to <strong>6 years</strong> following deal completion or closure (aligned with statutory contract limitation periods) so neither party can erase shared transaction evidence needed to establish or defend legal claims.</li>
+          </ul>
+        </section>
+
+        <section class="legal-sec">
+          <h2>6. Your Rights Under the NDPA 2023</h2>
+          <ul>
+            <li><strong>Access &amp; Portability:</strong> Download a machine-readable JSON copy of your personal data directly from <em>Profile &rarr; Download my data</em> at any time.</li>
+            <li><strong>Rectification:</strong> Update inaccurate profile details directly in your Profile settings.</li>
+            <li><strong>Erasure &amp; Deactivation:</strong> Deactivate your account and scrub personal verification artifacts from <em>Profile &rarr; Deactivate account</em> (subject to mandatory retention of sealed bilateral deal records).</li>
+            <li><strong>Withdraw Consent &amp; Lodge Complaints:</strong> You may withdraw biometric consent at any time via <strong class="font-mono">privacy&#64;univaswatchdog.com</strong>, and you have the right to lodge a complaint with the <strong>Nigeria Data Protection Commission (NDPC)</strong>.</li>
+          </ul>
+        </section>
+
+        <section class="legal-sec">
+          <h2>7. Cross-Border Infrastructure</h2>
+          <p>
+            To deliver reliable cloud availability and private encrypted file storage, Watchdog uses vetted infrastructure providers with encryption in transit and at rest and contractual data-protection safeguards consistent with NDPA cross-border transfer standards.
           </p>
         </section>
       </article>

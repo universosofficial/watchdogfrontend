@@ -1,6 +1,6 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { VerificationService } from '../../core/services/verification.service';
@@ -10,7 +10,7 @@ import { NotificationService } from '../../core/services/notification.service';
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink],
   templateUrl: './profile.component.html',
   styleUrls: ['./profile.component.css']
 })
@@ -23,6 +23,11 @@ export class ProfileComponent implements OnInit {
 
   saving = signal(false);
   uploadingAvatar = signal(false);
+  exportingData = signal(false);
+  showDeactivateModal = signal(false);
+  deactivatePassword = signal('');
+  deactivating = signal(false);
+  deactivateError = signal<string | null>(null);
   profileForm: FormGroup = this.fb.group({
     full_name: ['', [Validators.required, Validators.minLength(2)]],
     email: ['', [Validators.email]],
@@ -141,6 +146,61 @@ export class ProfileComponent implements OnInit {
       error: (err) => {
         this.uploadingAvatar.set(false);
         this.notificationService.showError(err.message || 'Failed removing photo');
+      }
+    });
+  }
+
+  onExportMyData(): void {
+    if (this.exportingData()) return;
+    this.exportingData.set(true);
+    this.authService.exportUserData().subscribe({
+      next: (data) => {
+        this.exportingData.set(false);
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `WATCHDOG-MY-DATA-${Date.now()}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        this.notificationService.showSuccess('Your personal data export has been downloaded.');
+      },
+      error: (err) => {
+        this.exportingData.set(false);
+        this.notificationService.showError(err.error?.error?.message || err.message || 'Failed exporting data');
+      }
+    });
+  }
+
+  openDeactivateModal(): void {
+    this.deactivatePassword.set('');
+    this.deactivateError.set(null);
+    this.showDeactivateModal.set(true);
+  }
+
+  closeDeactivateModal(): void {
+    this.showDeactivateModal.set(false);
+    this.deactivatePassword.set('');
+    this.deactivateError.set(null);
+  }
+
+  confirmDeactivateAccount(): void {
+    const pw = this.deactivatePassword().trim();
+    if (!pw) {
+      this.deactivateError.set('Enter your current password to confirm.');
+      return;
+    }
+    this.deactivating.set(true);
+    this.deactivateError.set(null);
+    this.authService.deleteAccount(pw).subscribe({
+      next: () => {
+        this.deactivating.set(false);
+        this.closeDeactivateModal();
+        this.notificationService.showInfo('Account deactivated and personal verification artifacts scrubbed.');
+      },
+      error: (err) => {
+        this.deactivating.set(false);
+        this.deactivateError.set(err.error?.error?.message || err.message || 'Could not deactivate account.');
       }
     });
   }
