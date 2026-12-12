@@ -58,27 +58,53 @@
     <!-- Exact Caku Frame 3 White Details Card -->
     <section class="dw-card dw-card-padded caku-details-card">
 
+      <!-- Deal Type Selector: Product / Goods vs Service / Work -->
+      <div class="deal-type-switch" role="radiogroup" aria-label="Deal Type">
+        <button
+          type="button"
+          class="deal-type-card"
+          [class.active]="dealType() === 'product'"
+          (click)="setDealType('product')"
+        >
+          <strong>Product / Goods</strong>
+          <span>Phones, items, goods &amp; deliveries</span>
+        </button>
+        <button
+          type="button"
+          class="deal-type-card"
+          [class.active]="dealType() === 'service'"
+          (click)="setDealType('service')"
+        >
+          <strong>Service / Work</strong>
+          <span>Freelance, repairs, events &amp; projects</span>
+        </button>
+      </div>
+
       <!-- Role Pill Toggle -->
       <div class="role-row">
         <span class="caku-card-section-title">Deal details</span>
         <div class="dw-tabs" role="radiogroup" aria-label="Your Role">
           <button type="button" class="dw-tab-btn" [class.active]="initiatorRole() === 'seller'" (click)="setInitiatorRole('seller')">
-            Selling
+            {{ dealType() === 'service' ? 'Providing' : 'Selling' }}
           </button>
           <button type="button" class="dw-tab-btn" [class.active]="initiatorRole() === 'buyer'" (click)="setInitiatorRole('buyer')">
-            Buying
+            {{ dealType() === 'service' ? 'Hiring' : 'Buying' }}
           </button>
         </div>
       </div>
 
       <div class="dw-form-group">
-        <label class="dw-label" for="deal-title">Item or service *</label>
+        <label class="dw-label" for="deal-title">
+          {{ dealType() === 'service' ? 'Service or project *' : 'Item or product *' }}
+        </label>
         <input
           type="text"
           id="deal-title"
           class="dw-input"
           formControlName="title"
-          placeholder="e.g. iPhone 15 Pro 256GB or Website Redesign"
+          [placeholder]="dealType() === 'service'
+            ? 'e.g. Website Design, Catering, AC Repair, Tailoring'
+            : 'e.g. iPhone 15 Pro 256GB, 20 Bags of Rice, Laptop'"
         />
         @if (f['title'].touched && f['title'].invalid) {
           <span class="dw-field-error">Enter a clear title (at least 3 characters).</span>
@@ -87,7 +113,11 @@
 
       <div class="dw-form-group">
         <label class="dw-label" for="partner-phone">
-          {{ initiatorRole() === 'seller' ? "Buyer's phone *" : "Seller's phone *" }}
+          @if (dealType() === 'service') {
+            {{ initiatorRole() === 'seller' ? "Client's phone *" : "Service provider's phone *" }}
+          } @else {
+            {{ initiatorRole() === 'seller' ? "Buyer's phone *" : "Seller's phone *" }}
+          }
         </label>
         <input
           type="tel"
@@ -109,12 +139,16 @@
             id="deal-desc"
             class="dw-input"
             formControlName="description"
-            placeholder="Condition, box included, etc."
+            [placeholder]="dealType() === 'service'
+              ? 'Scope, location, deliverables...'
+              : 'Condition, color, box included...'"
           />
         </div>
 
         <div class="dw-form-group">
-          <label class="dw-label" for="deal-date">Delivery date (optional)</label>
+          <label class="dw-label" for="deal-date">
+            {{ dealType() === 'service' ? 'Completion date (optional)' : 'Delivery date (optional)' }}
+          </label>
           <input
             type="date"
             id="deal-date"
@@ -124,15 +158,55 @@
         </div>
       </div>
 
-      <!-- Seller Photos or Buyer Note -->
-      @if (initiatorRole() === 'seller') {
+      <!-- Product Seller Item Photos OR Service Scope / Reference Files -->
+      @if (dealType() === 'service') {
+        <div class="photos-section">
+          <span class="dw-label">Project brief, quote, or reference files (optional)</span>
+          @if (itemPhotos().length > 0) {
+            <div class="photo-thumbs-grid">
+              @for (photo of itemPhotos(); track photo.name; let idx = $index) {
+                <div class="photo-thumb-card">
+                  @if (photo.isImage && photo.previewUrl) {
+                    <img [src]="photo.previewUrl" [alt]="photo.name" class="photo-thumb-img" />
+                  } @else {
+                    <div class="doc-thumb-placeholder">
+                      <span>FILE</span>
+                      <small>{{ photo.name }}</small>
+                    </div>
+                  }
+                  <button type="button" class="photo-remove-btn" (click)="removePhoto(idx)" aria-label="Remove file">&times;</button>
+                  <span class="photo-num-tag">#{{ idx + 1 }}</span>
+                </div>
+              }
+              @if (itemPhotos().length < 8) {
+                <label class="photo-add-tile" for="item-photos-input">
+                  <span>+</span>
+                  <small>Add</small>
+                </label>
+              }
+            </div>
+          } @else {
+            <label class="photo-dropzone" for="item-photos-input">
+              <div>
+                <strong>Attach scope, mockup, or invoice (up to 8)</strong>
+                <span>Images or PDF &mdash; locks deliverables before payment</span>
+              </div>
+              <span class="caku-change-pill">Select</span>
+            </label>
+          }
+
+          <input type="file" id="item-photos-input" class="sr-only" accept="image/*,.pdf" multiple (change)="onPhotosSelected($event)" />
+        </div>
+      } @else if (initiatorRole() === 'seller') {
         <div class="photos-section">
           <span class="dw-label">Item photos</span>
           @if (itemPhotos().length > 0) {
             <div class="photo-thumbs-grid">
               @for (photo of itemPhotos(); track photo.name; let idx = $index) {
                 <div class="photo-thumb-card">
-                  <img [src]="photo.previewUrl" [alt]="photo.name" class="photo-thumb-img" />
+                  @if (photo.previewUrl) {
+                    <img [src]="photo.previewUrl" [alt]="photo.name" class="photo-thumb-img" />
+                  }
                   <button type="button" class="photo-remove-btn" (click)="removePhoto(idx)" aria-label="Remove photo">&times;</button>
                   <span class="photo-num-tag">#{{ idx + 1 }}</span>
                 </div>
@@ -186,8 +260,8 @@
         </div>
       } @else {
         <div class="quiet-note-row">
-          <strong>Seller uploads photos</strong>
-          <span>Once you send the link, the seller uploads item photos for your check before paying.</span>
+          <strong>Seller uploads item photos</strong>
+          <span>Once you send the link, the seller can upload item condition photos on their end for your review.</span>
         </div>
       }
 
@@ -202,16 +276,18 @@
           class="dw-textarea terms-textarea"
           rows="4"
           formControlName="terms_text"
-          placeholder="Write what both sides agree on — condition, handover, refund rule — or tap quick clauses below."
+          [placeholder]="dealType() === 'service'
+            ? 'Write what both sides agree on — deliverables, milestones, timeline, revision or refund rule — or tap quick clauses below.'
+            : 'Write what both sides agree on — condition, handover, installment or refund rule — or tap quick clauses below.'"
         ></textarea>
         @if (f['terms_text'].touched && f['terms_text'].invalid) {
           <span class="dw-field-error">Enter your deal terms (at least 10 characters), or tap a quick clause below.</span>
         }
 
         <div class="quick-clauses-block" aria-label="Quick-add deal terms">
-          <span class="quick-clauses-label">Tap to add common terms:</span>
+          <span class="quick-clauses-label">Tap to add common {{ dealType() === 'service' ? 'service' : 'product' }} terms:</span>
           <div class="accessory-chips">
-            @for (clause of quickTermClauses; track clause.label) {
+            @for (clause of quickTermClauses(); track clause.label) {
               <button
                 type="button"
                 class="acc-chip clause-chip"

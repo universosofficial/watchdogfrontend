@@ -42,7 +42,12 @@
       <article class="dw-card dw-card-padded public-card">
 
         <div class="card-meta-row">
-          <span class="font-mono text-xs text-muted">{{ data.deal.reference_no }}</span>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="font-mono text-xs text-muted">{{ data.deal.reference_no }}</span>
+            <span class="dw-badge" style="background:rgba(91,49,161,0.1);color:#5b31a1;">
+              {{ data.deal.deal_type === 'service' ? 'Service deal' : 'Product deal' }}
+            </span>
+          </div>
           <span class="dw-badge" [ngClass]="data.deal.status === 'active' ? 'dw-badge-success' : 'dw-badge-warning'">
             <span class="dw-badge-dot"></span>
             <span>{{ data.deal.status === 'active' ? 'Active deal' : 'Waiting for signature' }}</span>
@@ -74,12 +79,10 @@
                   </svg>
                   <span>Verified ID</span>
                 </span>
-              } @else {
-                <span class="unverified-pill">Unverified ID</span>
               }
             </div>
             <span class="creator-sub">
-              Deal initiator
+              {{ data.deal.creator_role === 'seller' ? (data.deal.deal_type === 'service' ? 'Service Provider' : 'Seller') : (data.deal.deal_type === 'service' ? 'Client' : 'Buyer') }}
               @if (data.creator.reputation) {
                 &middot; ★ {{ data.creator.reputation.average_rating > 0 ? (data.creator.reputation.average_rating | number:'1.1-1') : 'New' }}
                 ({{ data.creator.reputation.completed_deals }} completed)
@@ -88,20 +91,31 @@
           </div>
         </div>
 
-        <!-- Condition Photos -->
+        <!-- Condition Photos / Service Files -->
         <section class="public-section">
-          <h2 class="section-heading">Item photos</h2>
+          <h2 class="section-heading">{{ data.deal.deal_type === 'service' ? 'Project brief &amp; samples' : 'Item photos' }}</h2>
           @if (data.evidence && data.evidence.length > 0) {
             <div class="photos-grid">
               @for (photo of data.evidence; track photo.id; let idx = $index) {
-                <div class="photo-box" (click)="openLightbox(photo.url)">
-                  <img [src]="photo.url" [alt]="photo.file_name" />
-                  <span class="photo-num">#{{ idx + 1 }}</span>
-                </div>
+                @if ((photo.mime_type || '').startsWith('image/')) {
+                  <div class="photo-box" (click)="openLightbox(photo.url)">
+                    <img [src]="photo.url" [alt]="photo.file_name" />
+                    <span class="photo-num">#{{ idx + 1 }}</span>
+                  </div>
+                } @else {
+                  <a class="photo-box" [href]="photo.url" target="_blank" rel="noopener" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px;text-align:center;text-decoration:none;background:#f4f5f7;color:#5b31a1;font-size:0.75rem;font-weight:700;">
+                    <span>PDF / File</span>
+                    <span style="font-size:0.68rem;color:#6c727f;word-break:break-all;">{{ photo.file_name }}</span>
+                  </a>
+                }
               }
             </div>
           } @else {
-            <p class="text-sm text-muted">No photos uploaded yet. The seller will upload condition photos before payment.</p>
+            <p class="text-sm text-muted">
+              {{ data.deal.deal_type === 'service'
+                ? 'No scope files or samples attached yet.'
+                : 'No photos uploaded yet. The seller can upload item photos before payment.' }}
+            </p>
           }
         </section>
 

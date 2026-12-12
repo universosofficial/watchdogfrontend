@@ -40,6 +40,9 @@
         <span class="sep">&middot;</span>
         <span class="font-mono text-xs text-muted">{{ details.deal.reference_no }}</span>
         <dw-status-badge [status]="details.deal.status"></dw-status-badge>
+        <span class="deal-kind-pill" [class.service]="isServiceDeal()">
+          {{ isServiceDeal() ? 'Service' : 'Product' }}
+        </span>
       </div>
 
       <div class="deal-top-main">
@@ -52,16 +55,30 @@
                 {{ completingDeal() ? 'Completing...' : '✓ Complete deal' }}
               </button>
             }
-            @if (getDealRole(details.deal) === 'supplying') {
-              <button type="button" class="dw-btn" [ngClass]="(reconciliation().confirmedValue > 0 && reconciliation().outstandingValue <= 0) ? 'dw-btn-secondary' : 'dw-btn-primary'" (click)="showWaybillDrawer.set(true)">
-                Upload delivery proof
-              </button>
-            }
-            @if (getDealRole(details.deal) === 'buying' && reconciliation().outstandingValue > 0) {
-              <button type="button" class="dw-btn dw-btn-primary" (click)="openPaymentDrawer()">
-                Record payment
-              </button>
-            }
+
+            <!-- BOTH Buyer and Seller can record/upload payment proof (full or installment) -->
+            <button
+              type="button"
+              class="dw-btn"
+              [ngClass]="(getDealRole(details.deal) === 'buying' && reconciliation().outstandingValue > 0) ? 'dw-btn-primary' : 'dw-btn-secondary'"
+              (click)="openPaymentDrawer()"
+            >
+              {{ getDealRole(details.deal) === 'buying' ? 'Record payment' : 'Upload payment receipt' }}
+            </button>
+
+            <!-- BOTH Seller and Buyer can mark product delivered / service completed -->
+            <button
+              type="button"
+              class="dw-btn"
+              [ngClass]="(getDealRole(details.deal) === 'supplying' && !hasConfirmedDelivery()) ? 'dw-btn-primary' : 'dw-btn-secondary'"
+              (click)="openWaybillDrawer()"
+            >
+              @if (isServiceDeal()) {
+                {{ getDealRole(details.deal) === 'supplying' ? 'Mark service completed' : 'Confirm service done' }}
+              } @else {
+                {{ getDealRole(details.deal) === 'supplying' ? 'Mark delivered / proof' : 'Mark item delivered' }}
+              }
+            </button>
           }
 
           <button
@@ -73,7 +90,9 @@
             Share
           </button>
 
-          <button type="button" class="dw-btn dw-btn-ghost" (click)="showTermsModal.set(true)">Terms</button>
+          <button type="button" class="dw-btn dw-btn-ghost" (click)="showTermsModal.set(true)">
+            Terms (v{{ details.deal.current_version }})
+          </button>
           <button type="button" class="dw-btn dw-btn-ghost" (click)="openCertificateModal()">Certificate</button>
 
           @if (details.deal.status === 'active') {
@@ -94,7 +113,7 @@
 
       <div class="step-item" [class.done]="(details.deliveries?.length || 0) > 0" [class.current]="details.deal.status === 'active' && (details.deliveries?.length || 0) === 0">
         <span class="step-dot">{{ (details.deliveries?.length || 0) > 0 ? '✓' : '2' }}</span>
-        <span class="step-name">Delivered</span>
+        <span class="step-name">{{ isServiceDeal() ? 'Work done' : 'Delivered' }}</span>
       </div>
 
       <div class="step-item" [class.done]="reconciliation().confirmedValue > 0" [class.current]="details.deal.status === 'active' && reconciliation().confirmedValue === 0">
@@ -108,11 +127,11 @@
       </div>
     </section>
 
-    <!-- 3. Seller-Only Verification Notice (Never shown on the Buyer side) -->
+    <!-- 3. Seller-Only Verification Notice (STRICTLY hidden from Buyers) -->
     @if (getDealRole(details.deal) === 'supplying' && !verificationService.isCompleteDualVerified()) {
       <div class="alert alert-warning deal-alert-row">
         <div class="flex-1">
-          <strong>One-time seller verification required.</strong>
+          <strong>One-time {{ isServiceDeal() ? 'provider' : 'seller' }} verification required.</strong>
           You will complete a quick Face check and Government ID upload when accepting this deal. Once done, you stay verified across all of Watchdog.
         </div>
       </div>
@@ -141,24 +160,49 @@
       </section>
     }
 
-    <!-- 5. Awaiting Signature Banner -->
+    <!-- 5. Awaiting Signature / Terms Revision Banner -->
     @if (details.deal.status === 'draft' || details.deal.status === 'awaiting_acceptance') {
       @if (!hasCurrentUserAccepted()) {
-        <section class="dw-card dw-card-padded action-card" aria-label="Review and Sign Deal">
-          <h2 class="banner-title">Review &amp; sign deal with {{ getPartnerName() }}</h2>
-          <p class="banner-desc">
-            Agreed total: <strong class="font-mono">{{ formatMoney(details.deal.amount, details.deal.currency) }}</strong>
-            @if (details.deal.current_version > 1) {
-              <span> &middot; Revised terms v{{ details.deal.current_version }}.0</span>
-            }
-            . Once you sign, terms and photos lock for both sides.
-          </p>
+        <section class="dw-card dw-card-padded action-card" [class.revision-highlight]="details.deal.current_version > 1" aria-label="Review and Sign Deal">
+          @if (details.deal.current_version > 1 && didPartnerProposeCurrentVersion()) {
+            <span class="revision-pill">Terms updated &middot; Version {{ details.deal.current_version }}.0</span>
+            <h2 class="banner-title mt-2">{{ details.acceptances_status.proposed_by_business_name || getPartnerName() }} updated the terms &mdash; please review &amp; confirm</h2>
+            <p class="banner-desc">
+              Agreed total: <strong class="font-mono">{{ formatMoney(details.deal.amount, details.deal.currency) }}</strong>.
+              Confirm the updated terms below to lock v{{ details.deal.current_version }}.0, or suggest another change.
+            </p>
+          } @else if (details.deal.current_version > 1) {
+            <span class="revision-pill">Your revision &middot; Version {{ details.deal.current_version }}.0</span>
+            <h2 class="banner-title mt-2">Your revised terms (v{{ details.deal.current_version }}.0) were sent to {{ getPartnerName() }}</h2>
+            <p class="banner-desc">
+              Agreed total: <strong class="font-mono">{{ formatMoney(details.deal.amount, details.deal.currency) }}</strong>.
+              Sign below to confirm your side (you&rsquo;ll complete quick one-time verification if selling), and wait for {{ getPartnerName() }} to confirm.
+            </p>
+          } @else {
+            <h2 class="banner-title">Review &amp; sign deal with {{ getPartnerName() }}</h2>
+            <p class="banner-desc">
+              Agreed total: <strong class="font-mono">{{ formatMoney(details.deal.amount, details.deal.currency) }}</strong>.
+              Once you sign, terms lock for both sides.
+            </p>
+          }
 
           <div class="terms-snippet">{{ details.current_version.terms_text || 'Standard Watchdog protection rules apply.' }}</div>
 
+          @if (previousAgreementVersion(); as prevVer) {
+            <button type="button" class="diff-toggle-btn mt-2" (click)="showPreviousTermsDiff.set(!showPreviousTermsDiff())">
+              {{ showPreviousTermsDiff() ? 'Hide previous terms (v' + prevVer.version_number + '.0)' : 'Compare with previous terms (v' + prevVer.version_number + '.0)' }}
+            </button>
+            @if (showPreviousTermsDiff()) {
+              <div class="terms-snippet prev-terms-box">
+                <span class="prev-terms-label">Previous Version v{{ prevVer.version_number }}.0</span>
+                <div>{{ prevVer.terms_text }}</div>
+              </div>
+            }
+          }
+
           <div class="banner-actions">
             <button type="button" class="dw-btn dw-btn-primary dw-btn-lg" (click)="onSlideAcceptDeal(details.deal.id)">
-              Accept &amp; sign deal
+              {{ details.deal.current_version > 1 ? '✓ Confirm & accept v' + details.deal.current_version + '.0' : 'Accept & sign deal' }}
             </button>
             <button type="button" class="dw-btn dw-btn-secondary" (click)="openTermsEdit()">
               Suggest changes
@@ -170,19 +214,28 @@
           </p>
         </section>
       } @else {
-        <section class="dw-card dw-card-padded action-card" aria-label="Share Signing Link">
-          <h2 class="banner-title">Send signing link to {{ details.deal.counterparty_business_name || getPartnerName() || 'your partner' }}</h2>
-          <p class="banner-desc">Share this link or deal reference (<span class="font-mono">{{ details.deal.reference_no }}</span>) so they can review the price, photos, and terms, then sign to start the deal.</p>
+        <section class="dw-card dw-card-padded action-card" [class.revision-highlight]="details.deal.current_version > 1" aria-label="Waiting for Partner Confirmation">
+          @if (details.deal.current_version > 1) {
+            <span class="revision-pill">Revised terms &middot; Version {{ details.deal.current_version }}.0</span>
+            <h2 class="banner-title mt-2">Revised terms sent &mdash; waiting for {{ getPartnerName() }} to confirm</h2>
+            <p class="banner-desc">
+              You have accepted v{{ details.deal.current_version }}.0. As soon as {{ getPartnerName() }} reviews and confirms these changes, the deal activates immediately.
+            </p>
+            <div class="terms-snippet compact">{{ details.current_version.terms_text }}</div>
+          } @else {
+            <h2 class="banner-title">Send signing link to {{ details.deal.counterparty_business_name || getPartnerName() || 'your partner' }}</h2>
+            <p class="banner-desc">Share this link or deal reference (<span class="font-mono">{{ details.deal.reference_no }}</span>) so they can review the price and terms, then sign to start the deal.</p>
+          }
 
           <div class="banner-actions">
             <button type="button" class="dw-btn dw-btn-primary" (click)="copyInviteLink(details.deal.id)">
-              {{ copiedInviteLink() ? 'Link copied' : 'Copy signing link' }}
+              {{ copiedInviteLink() ? 'Link copied' : 'Copy deal link' }}
             </button>
             <button type="button" class="dw-btn dw-btn-secondary" (click)="sendWhatsAppInvite(details.deal)">
               WhatsApp
             </button>
-            <button type="button" class="dw-btn dw-btn-secondary" (click)="sendTelegramInvite(details.deal)">
-              Telegram
+            <button type="button" class="dw-btn dw-btn-secondary" (click)="openTermsEdit()">
+              Edit terms
             </button>
             @if (!isProduction) {
               <button type="button" class="dw-btn dw-btn-sm dw-btn-ghost" (click)="onSimulateAccept(details.deal.id)">
@@ -232,58 +285,187 @@
       </section>
     }
 
-    <!-- 7. Agreed Item Photos -->
-    @if (details.evidence && details.evidence.length > 0) {
-      <section class="dw-card dw-card-padded photos-card" aria-label="Item Photos">
+    <!-- 7. Agreed Item Photos / Service Project Files (Seller-only upload prompt on Product deals; NEVER shown to Buyer!) -->
+    @if (baselineEvidence().length > 0) {
+      <section class="dw-card dw-card-padded photos-card" aria-label="Agreed Files">
         <div class="photos-head">
           <div>
-            <h2 class="dw-card-title">Agreed item photos</h2>
-            <p class="dw-card-subtitle">Saved before payment to check condition at delivery.</p>
+            <h2 class="dw-card-title">{{ isServiceDeal() ? 'Project brief &amp; work samples' : 'Agreed item photos' }}</h2>
+            <p class="dw-card-subtitle">
+              {{ isServiceDeal()
+                ? 'Attached scope files, quotes, or reference samples for this service.'
+                : 'Saved before payment to verify item condition at delivery.' }}
+            </p>
           </div>
-          <span class="text-xs text-muted">{{ details.evidence.length }} photo{{ details.evidence.length > 1 ? 's' : '' }}</span>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span class="text-xs text-muted">{{ baselineEvidence().length }} file{{ baselineEvidence().length > 1 ? 's' : '' }}</span>
+            @if ((getDealRole(details.deal) === 'supplying' || isServiceDeal()) && details.deal.status !== 'completed' && details.deal.status !== 'cancelled') {
+              <label class="dw-btn dw-btn-sm dw-btn-secondary" for="seller-add-photos-input" [class.disabled]="uploadingItemPhotos()">
+                {{ uploadingItemPhotos() ? 'Uploading...' : '+ Add' }}
+              </label>
+              <input
+                type="file"
+                id="seller-add-photos-input"
+                class="sr-only"
+                [attr.accept]="isServiceDeal() ? 'image/*,.pdf' : 'image/*'"
+                multiple
+                (change)="onSellerUploadPhotos($event)"
+                [disabled]="uploadingItemPhotos()"
+              />
+            }
+          </div>
         </div>
 
         <div class="photos-strip">
-          @for (photo of details.evidence; track photo.id; let idx = $index) {
-            <div
-              class="photo-tile"
-              (click)="openLightbox(getEvidenceUrl(photo))"
-              title="View full photo"
-            >
-              <img
-                [src]="getEvidenceUrl(photo)"
-                [alt]="photo.file_name"
-                class="photo-img"
-              />
-              <span class="photo-tag">#{{ idx + 1 }}</span>
-              <span class="photo-zoom-hint">Zoom</span>
-            </div>
+          @for (photo of baselineEvidence(); track photo.id; let idx = $index) {
+            @if (isImageFile(photo.mime_type, photo.file_name)) {
+              <div
+                class="photo-tile"
+                (click)="openLightbox(getEvidenceUrl(photo))"
+                title="View full photo"
+              >
+                <img
+                  [src]="getEvidenceUrl(photo)"
+                  [alt]="photo.file_name"
+                  class="photo-img"
+                />
+                <span class="photo-tag">#{{ idx + 1 }}</span>
+                <span class="photo-zoom-hint">Zoom</span>
+              </div>
+            } @else {
+              <a
+                class="photo-tile doc-tile"
+                [href]="getEvidenceUrl(photo)"
+                target="_blank"
+                rel="noopener"
+                title="Open document"
+              >
+                <span class="doc-tile-badge">PDF</span>
+                <span class="doc-tile-name">{{ photo.file_name }}</span>
+              </a>
+            }
           }
         </div>
       </section>
-    } @else if (getDealRole(details.deal) === 'supplying' && details.deal.status === 'active') {
+    } @else if (getDealRole(details.deal) === 'supplying' && (details.deal.status === 'active' || details.deal.status === 'draft' || details.deal.status === 'awaiting_acceptance')) {
       <section class="dw-card dw-card-padded upload-prompt-card">
         <div>
-          <h2 class="dw-card-title">Upload item photos</h2>
-          <p class="dw-card-subtitle">Add clear photos of the item so the buyer can check its condition before paying.</p>
+          @if (isServiceDeal()) {
+            <h2 class="dw-card-title">Add scope brief or work samples (optional)</h2>
+            <p class="dw-card-subtitle">Share a project quote, design sample, or scope file with the client.</p>
+          } @else {
+            <h2 class="dw-card-title">Upload item photos</h2>
+            <p class="dw-card-subtitle">Add clear photos of the item so the buyer can check its condition before paying.</p>
+          }
         </div>
         <label class="dw-btn dw-btn-primary" for="seller-add-photos-input" [class.disabled]="uploadingItemPhotos()">
           @if (uploadingItemPhotos()) {
             <span class="spinner"></span>
             <span>Uploading...</span>
           } @else {
-            <span>+ Upload photos</span>
+            <span>{{ isServiceDeal() ? '+ Attach files' : '+ Upload photos' }}</span>
           }
         </label>
         <input
           type="file"
           id="seller-add-photos-input"
           class="sr-only"
-          accept="image/*"
+          [attr.accept]="isServiceDeal() ? 'image/*,.pdf' : 'image/*'"
           multiple
           (change)="onSellerUploadPhotos($event)"
           [disabled]="uploadingItemPhotos()"
         />
+      </section>
+    }
+
+    <!-- 7b. Payments & Receipts Ledger Card (Visible to BOTH Buyer & Seller whenever payments exist) -->
+    @if (details.payments && details.payments.length > 0) {
+      <section class="dw-card dw-card-padded payments-ledger-card" aria-label="Payments and Receipts">
+        <div class="photos-head">
+          <div>
+            <h2 class="dw-card-title">Payments &amp; receipts ({{ details.payments.length }})</h2>
+            <p class="dw-card-subtitle">
+              Confirmed: <strong class="font-mono text-emerald">{{ formatMoney(reconciliation().confirmedValue, reconciliation().currency) }}</strong>
+              @if (reconciliation().pendingValue > 0) {
+                <span> &middot; Pending review: <strong class="font-mono">{{ formatMoney(reconciliation().pendingValue, reconciliation().currency) }}</strong></span>
+              }
+              &middot; Remaining: <strong class="font-mono">{{ formatMoney(reconciliation().outstandingValue, reconciliation().currency) }}</strong>
+            </p>
+          </div>
+          @if (details.deal.status === 'active') {
+            <button type="button" class="dw-btn dw-btn-sm dw-btn-secondary" (click)="openPaymentDrawer()">
+              + Add payment / receipt
+            </button>
+          }
+        </div>
+
+        <div class="payment-receipt-list">
+          @for (pmt of details.payments; track pmt.id) {
+            <div class="payment-receipt-row">
+              <div class="pmt-row-main">
+                <div class="pmt-row-top">
+                  <strong class="font-mono pmt-row-amount">{{ formatMoney(pmt.reported_amount || pmt.expected_amount, pmt.currency || details.deal.currency) }}</strong>
+                  <span class="pmt-type-pill">
+                    {{ pmt.payment_type === 'installment' ? (pmt.installment_label || 'Installment') : 'Full payment' }}
+                  </span>
+                  <span
+                    class="dw-badge"
+                    [class.dw-badge-success]="pmt.status === 'confirmed'"
+                    [class.dw-badge-warning]="pmt.status === 'reported' || pmt.status === 'acknowledged'"
+                    [class.dw-badge-danger]="pmt.status === 'disputed'"
+                  >
+                    {{ pmt.status === 'confirmed' ? '✓ Confirmed' : (pmt.status === 'disputed' ? 'Disputed' : 'Awaiting confirmation') }}
+                  </span>
+                </div>
+                <div class="pmt-row-meta">
+                  <span>Logged by {{ getPaymentRecorderLabel(pmt) }}</span>
+                  <span>&middot;</span>
+                  <span class="font-mono">{{ pmt.reference_no || pmt.external_reference || 'RECEIPT' }}</span>
+                  <span>&middot;</span>
+                  <span>{{ formatDate(pmt.created_at) }} {{ formatTime(pmt.created_at) }}</span>
+                </div>
+                @if (pmt.notes) {
+                  <p class="pmt-row-note">{{ pmt.notes }}</p>
+                }
+              </div>
+
+              <div class="pmt-row-side">
+                @if (pmt.evidence_id || pmt.receiptUrl || pmt.receipt_url) {
+                  @if (isImageFile(pmt.evidence_mime_type, pmt.evidence_file_name)) {
+                    <button
+                      type="button"
+                      class="receipt-preview-chip"
+                      (click)="openLightbox(resolveMediaUrl(pmt.receiptUrl || pmt.receipt_url, pmt.evidence_id))"
+                    >
+                      <img [src]="resolveMediaUrl(pmt.receiptUrl || pmt.receipt_url, pmt.evidence_id)" alt="Payment receipt" />
+                      <span>View receipt</span>
+                    </button>
+                  } @else {
+                    <a
+                      class="receipt-pdf-link"
+                      [href]="resolveMediaUrl(pmt.receiptUrl || pmt.receipt_url, pmt.evidence_id)"
+                      target="_blank"
+                      rel="noopener"
+                    >
+                      Open receipt PDF &nearr;
+                    </a>
+                  }
+                }
+
+                @if (canCurrentUserConfirmPayment(pmt)) {
+                  <div class="pmt-confirm-btns">
+                    <button type="button" class="dw-btn dw-btn-sm dw-btn-primary" (click)="onConfirmPayment(details.deal.id, pmt.id)">
+                      ✓ Confirm received
+                    </button>
+                    <button type="button" class="dw-btn dw-btn-sm dw-btn-ghost text-rose" (click)="onDisputePayment(details.deal.id, pmt.id)">
+                      Flag
+                    </button>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        </div>
       </section>
     }
 
@@ -316,27 +498,74 @@
 
                 @if (item.type === 'invitation') {
                   <div class="event-card">
-                    <p>Created deal for <strong>{{ item.dealTitle }}</strong>.</p>
+                    <p>Created {{ isServiceDeal() ? 'service' : 'product' }} deal for <strong>{{ item.dealTitle }}</strong> (v1.0).</p>
                     <div class="terms-snippet compact">{{ item.termsText }}</div>
+                  </div>
+                }
+
+                @if (item.type === 'terms_revision') {
+                  <div class="event-card revision-event-card">
+                    <div class="dispute-note-head">
+                      <p><strong>Revised deal terms to v{{ item.versionNumber }}.0</strong></p>
+                      <span class="dw-badge" [class.dw-badge-warning]="item.isCurrentVersion && details.deal.status !== 'active'" [class.dw-badge-success]="!item.isCurrentVersion || details.deal.status === 'active'">
+                        {{ item.isCurrentVersion && details.deal.status !== 'active' ? 'Needs confirmation' : 'v' + item.versionNumber + '.0' }}
+                      </span>
+                    </div>
+                    <div class="terms-snippet compact">{{ item.termsText }}</div>
+                    @if (item.needsCounterpartyAcceptance) {
+                      <div class="mt-2" style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <button type="button" class="dw-btn dw-btn-sm dw-btn-primary" (click)="onSlideAcceptDeal(details.deal.id)">
+                          ✓ Confirm &amp; accept v{{ item.versionNumber }}.0
+                        </button>
+                        <button type="button" class="dw-btn dw-btn-sm dw-btn-secondary" (click)="openTermsEdit()">
+                          Suggest changes
+                        </button>
+                      </div>
+                    }
                   </div>
                 }
 
                 @if (item.type === 'delivery' && item.delivery) {
                   <div class="event-card">
                     <p>
-                      Uploaded delivery proof via <strong>{{ item.delivery.carrier }}</strong>
+                      @if (isServiceDeal()) {
+                        Marked service completed: <strong>{{ item.delivery.carrier }}</strong>
+                      } @else {
+                        Marked item delivered: <strong>{{ item.delivery.carrier }}</strong>
+                      }
                       (Ref: <span class="font-mono">{{ item.delivery.tracking_ref }}</span>).
                     </p>
                     @if (item.delivery.waybillPhotoUrl) {
-                      <div class="evidence-thumb" (click)="openLightbox(item.delivery.waybillPhotoUrl)">
-                        <img [src]="item.delivery.waybillPhotoUrl" alt="Delivery proof" />
-                        <span>View photo</span>
-                      </div>
+                      @if (item.delivery.isImageProof) {
+                        <div class="evidence-thumb" (click)="openLightbox(item.delivery.waybillPhotoUrl)">
+                          <img [src]="item.delivery.waybillPhotoUrl" alt="Delivery proof" />
+                          <span>{{ isServiceDeal() ? 'View deliverable' : 'View proof' }}</span>
+                        </div>
+                      } @else {
+                        <a class="receipt-pdf-link mt-2" [href]="item.delivery.waybillPhotoUrl" target="_blank" rel="noopener">
+                          Open proof file &nearr;
+                        </a>
+                      }
                     }
+                    <div class="dual-confirm-row mt-2">
+                      <span class="confirm-pill" [class.confirmed]="!!item.delivery.seller_confirmed_at">
+                        {{ isServiceDeal() ? 'Provider' : 'Seller' }}: {{ item.delivery.seller_confirmed_at ? 'Confirmed ✓' : 'Pending' }}
+                      </span>
+                      <span class="confirm-pill" [class.confirmed]="!!item.delivery.buyer_confirmed_at">
+                        {{ isServiceDeal() ? 'Client' : 'Buyer' }}: {{ item.delivery.buyer_confirmed_at ? 'Confirmed ✓' : 'Pending' }}
+                      </span>
+                    </div>
                     @if (item.needsBuyerAcknowledgement) {
                       <div class="mt-2">
                         <button type="button" class="dw-btn dw-btn-sm dw-btn-primary" (click)="acknowledgeDelivery(details.deal.id, item.delivery.id)">
-                          ✓ Confirm item received
+                          {{ isServiceDeal() ? '✓ Confirm service completed' : '✓ Confirm item received' }}
+                        </button>
+                      </div>
+                    }
+                    @if (item.needsSellerAcknowledgement) {
+                      <div class="mt-2">
+                        <button type="button" class="dw-btn dw-btn-sm dw-btn-primary" (click)="acknowledgeDelivery(details.deal.id, item.delivery.id)">
+                          {{ isServiceDeal() ? '✓ Confirm completion' : '✓ Confirm delivery handover' }}
                         </button>
                       </div>
                     }
@@ -345,21 +574,40 @@
 
                 @if (item.type === 'payment' && item.payment) {
                   <div class="event-card">
-                    <p>
-                      Recorded payment of
-                      <strong class="font-mono text-emerald">{{ formatMoney(item.payment.reported_amount || 0, details.deal.currency) }}</strong>
-                      (Ref: <span class="font-mono">{{ item.payment.reference_no }}</span>).
-                    </p>
+                    <div class="dispute-note-head">
+                      <p>
+                        Logged {{ item.payment.payment_type === 'installment' ? (item.payment.installment_label || 'installment') : 'payment' }} of
+                        <strong class="font-mono text-emerald">{{ formatMoney(item.payment.reported_amount || 0, item.payment.currency || details.deal.currency) }}</strong>
+                        (Ref: <span class="font-mono">{{ item.payment.reference_no }}</span>).
+                      </p>
+                      <span
+                        class="dw-badge"
+                        [class.dw-badge-success]="item.payment.status === 'confirmed'"
+                        [class.dw-badge-warning]="item.payment.status === 'reported' || item.payment.status === 'acknowledged'"
+                        [class.dw-badge-danger]="item.payment.status === 'disputed'"
+                      >
+                        {{ item.payment.status === 'confirmed' ? 'Confirmed' : (item.payment.status === 'disputed' ? 'Disputed' : 'Pending') }}
+                      </span>
+                    </div>
                     @if (item.payment.receiptUrl) {
-                      <div class="evidence-thumb" (click)="openLightbox(item.payment.receiptUrl)">
-                        <img [src]="item.payment.receiptUrl" alt="Payment receipt" />
-                        <span>View receipt</span>
-                      </div>
+                      @if (item.payment.isImageReceipt) {
+                        <div class="evidence-thumb" (click)="openLightbox(item.payment.receiptUrl)">
+                          <img [src]="item.payment.receiptUrl" alt="Payment receipt" />
+                          <span>View receipt</span>
+                        </div>
+                      } @else {
+                        <a class="receipt-pdf-link mt-2" [href]="item.payment.receiptUrl" target="_blank" rel="noopener">
+                          Open receipt PDF &nearr;
+                        </a>
+                      }
                     }
                     @if (item.needsRecipientConfirmation) {
-                      <div class="mt-2">
+                      <div class="mt-2" style="display:flex;gap:8px;flex-wrap:wrap;">
                         <button type="button" class="dw-btn dw-btn-sm dw-btn-primary" (click)="onConfirmPayment(details.deal.id, item.payment.id)">
                           ✓ Confirm payment received
+                        </button>
+                        <button type="button" class="dw-btn dw-btn-sm dw-btn-ghost text-rose" (click)="onDisputePayment(details.deal.id, item.payment.id)">
+                          Flag issue
                         </button>
                       </div>
                     }
@@ -446,14 +694,22 @@
               <div class="part-avatar">{{ details.participants.creator.name.substring(0, 2).toUpperCase() }}</div>
               <div class="part-info">
                 <strong>{{ details.participants.creator.name }}</strong>
-                <span>{{ details.deal.creator_business_id === authService.activeBusiness()?.id ? 'You' : 'Initiator' }} &middot; Signed</span>
+                <span>
+                  {{ isCurrentUserCreator() ? 'You' : (details.deal.creator_role === 'seller' ? (isServiceDeal() ? 'Provider' : 'Seller') : (isServiceDeal() ? 'Client' : 'Buyer')) }}
+                  &middot;
+                  {{ details.acceptances_status.creator_accepted ? ('Confirmed v' + details.deal.current_version + '.0') : ('Pending v' + details.deal.current_version + '.0') }}
+                </span>
               </div>
             </div>
             <div class="participant-row">
               <div class="part-avatar">{{ (details.participants.counterparty?.name || 'P').substring(0, 2).toUpperCase() }}</div>
               <div class="part-info">
                 <strong>{{ details.participants.counterparty?.name || details.deal.counterparty_business_name || 'Invited partner' }}</strong>
-                <span>{{ details.acceptances_status.counterparty_accepted ? 'Signed' : 'Waiting to sign' }}</span>
+                <span>
+                  {{ !isCurrentUserCreator() && details.participants.counterparty ? 'You' : (details.deal.creator_role === 'seller' ? (isServiceDeal() ? 'Client' : 'Buyer') : (isServiceDeal() ? 'Provider' : 'Seller')) }}
+                  &middot;
+                  {{ details.acceptances_status.counterparty_accepted ? ('Confirmed v' + details.deal.current_version + '.0') : ('Waiting to confirm v' + details.deal.current_version + '.0') }}
+                </span>
               </div>
             </div>
           </div>
@@ -485,70 +741,185 @@
          MODALS (All Clean Paper Dialogs)
          ========================================================================= -->
 
-    <!-- DELIVERY PROOF MODAL -->
+    <!-- DELIVERY / SERVICE COMPLETION MODAL (Usable by BOTH Seller & Buyer!) -->
     @if (showWaybillDrawer()) {
       <div class="modal-backdrop" (click)="showWaybillDrawer.set(false)" role="dialog" aria-modal="true">
         <div class="modal-dialog" (click)="$event.stopPropagation()">
           <div class="modal-header">
-            <h3 class="modal-title">Upload delivery proof</h3>
+            <h3 class="modal-title">
+              @if (isServiceDeal()) {
+                {{ getDealRole(details.deal) === 'supplying' ? 'Mark service completed' : 'Confirm service completed' }}
+              } @else {
+                {{ getDealRole(details.deal) === 'supplying' ? 'Mark product delivered / proof' : 'Mark item delivered & received' }}
+              }
+            </h3>
             <button type="button" class="modal-close" (click)="showWaybillDrawer.set(false)">&times;</button>
           </div>
           <div class="modal-body">
+            <p class="text-xs text-muted mb-4">
+              @if (isServiceDeal()) {
+                Record completed work or deliverables. Both sides can confirm completion on the timeline.
+              } @else {
+                Record handover or delivery proof. Both buyer and seller can mark and confirm delivery.
+              }
+            </p>
             <div class="dw-form-group">
-              <label class="dw-label">Delivery method or courier *</label>
-              <input type="text" class="dw-input" placeholder="e.g. In-person handover, DHL, Dispatch rider" [ngModel]="waybillCarrier()" (ngModelChange)="waybillCarrier.set($event)" />
+              <label class="dw-label">
+                {{ isServiceDeal() ? 'Completion summary (optional)' : 'Delivery method or courier (optional)' }}
+              </label>
+              <input
+                type="text"
+                class="dw-input"
+                [placeholder]="isServiceDeal()
+                  ? 'e.g. Website launched, Painting finished, Files delivered'
+                  : 'e.g. In-person handover, Dispatch rider, DHL'"
+                [ngModel]="waybillCarrier()"
+                (ngModelChange)="waybillCarrier.set($event)"
+              />
             </div>
             <div class="dw-form-group">
-              <label class="dw-label">Tracking number or ref (optional)</label>
-              <input type="text" class="dw-input font-mono" placeholder="e.g. TRK-948201" [ngModel]="waybillPlate()" (ngModelChange)="waybillPlate.set($event)" />
+              <label class="dw-label">
+                {{ isServiceDeal() ? 'Deliverable link or reference (optional)' : 'Tracking number or ref (optional)' }}
+              </label>
+              <input
+                type="text"
+                class="dw-input font-mono"
+                [placeholder]="isServiceDeal() ? 'e.g. Drive link, invoice or job ref' : 'e.g. TRK-948201'"
+                [ngModel]="waybillPlate()"
+                (ngModelChange)="waybillPlate.set($event)"
+              />
             </div>
+            @if (!isServiceDeal()) {
+              <div class="dw-form-group">
+                <label class="dw-label">Courier / contact phone (optional)</label>
+                <input type="text" class="dw-input" placeholder="e.g. 0801 234 5678" [ngModel]="waybillDriver()" (ngModelChange)="waybillDriver.set($event)" />
+              </div>
+            }
             <div class="dw-form-group">
-              <label class="dw-label">Courier phone (optional)</label>
-              <input type="text" class="dw-input" placeholder="e.g. 0801 234 5678" [ngModel]="waybillDriver()" (ngModelChange)="waybillDriver.set($event)" />
-            </div>
-            <div class="dw-form-group">
-              <label class="dw-label">Delivery notes</label>
-              <textarea class="dw-textarea" rows="3" placeholder="Package or handover details..." [ngModel]="waybillChecklist()" (ngModelChange)="waybillChecklist.set($event)"></textarea>
+              <label class="dw-label">{{ isServiceDeal() ? 'Completion notes (optional)' : 'Delivery notes (optional)' }}</label>
+              <textarea
+                class="dw-textarea"
+                rows="3"
+                [placeholder]="isServiceDeal() ? 'Summary of work completed or handover details...' : 'Package or handover details...'"
+                [ngModel]="waybillChecklist()"
+                (ngModelChange)="waybillChecklist.set($event)"
+              ></textarea>
             </div>
             <div class="dw-form-group mb-0">
-              <label class="dw-label">Photo or waybill receipt *</label>
+              <label class="dw-label">{{ isServiceDeal() ? 'Work proof / screenshot / PDF (optional)' : 'Photo or waybill receipt (optional)' }}</label>
               <input type="file" accept="image/*,.pdf" (change)="onWaybillFileSelected($event)" class="dw-input file-input-pad" />
             </div>
           </div>
           <div class="modal-footer">
             <button type="button" class="dw-btn dw-btn-secondary" (click)="showWaybillDrawer.set(false)">Cancel</button>
-            <button type="button" class="dw-btn dw-btn-primary" (click)="submitWaybillProof()">Submit proof &rarr;</button>
+            <button type="button" class="dw-btn dw-btn-primary" [disabled]="waybillSubmitting()" (click)="submitWaybillProof()">
+              @if (waybillSubmitting()) {
+                Saving...
+              } @else if (isServiceDeal()) {
+                Mark completed &rarr;
+              } @else {
+                Mark delivered &rarr;
+              }
+            </button>
           </div>
         </div>
       </div>
     }
 
-    <!-- RECORD PAYMENT MODAL -->
+    <!-- RECORD PAYMENT / UPLOAD RECEIPT MODAL (Usable by BOTH Buyer & Seller, Full or Installmental!) -->
     @if (showPaymentDrawer()) {
       <div class="modal-backdrop" (click)="showPaymentDrawer.set(false)" role="dialog" aria-modal="true">
         <div class="modal-dialog" (click)="$event.stopPropagation()">
           <div class="modal-header">
-            <h3 class="modal-title">Record payment</h3>
+            <h3 class="modal-title">
+              {{ getDealRole(details.deal) === 'supplying' ? 'Upload payment receipt' : 'Record payment' }}
+            </h3>
             <button type="button" class="modal-close" (click)="showPaymentDrawer.set(false)">&times;</button>
           </div>
           <div class="modal-body">
-            <p class="text-xs text-muted mb-4">Direct transfer &middot; Watchdog never holds your money.</p>
-            <div class="dw-tabs mb-4">
-              <button type="button" class="dw-tab-btn" [class.active]="paymentMode() === 'full'" (click)="setPaymentMode('full')">Full amount</button>
-              <button type="button" class="dw-tab-btn" [class.active]="paymentMode() === 'instalment'" (click)="setPaymentMode('instalment')">Partial payment</button>
+            <p class="text-xs text-muted mb-3">
+              Remaining balance: <strong class="font-mono">{{ formatMoney(reconciliation().outstandingValue, details.deal.currency) }}</strong>
+              &middot; Direct transfer (Watchdog never holds funds).
+            </p>
+
+            <div class="dw-tabs mb-3">
+              <button type="button" class="dw-tab-btn" [class.active]="paymentMode() === 'full'" (click)="setPaymentMode('full')">Full payment</button>
+              <button type="button" class="dw-tab-btn" [class.active]="paymentMode() === 'instalment'" (click)="setPaymentMode('instalment')">Installment / partial</button>
             </div>
+
+            @if (paymentMode() === 'instalment') {
+              <div class="quick-pct-row mb-3">
+                <button type="button" class="pct-chip" (click)="setInstallmentPercent(25)">25%</button>
+                <button type="button" class="pct-chip" (click)="setInstallmentPercent(50)">50%</button>
+                <button type="button" class="pct-chip" (click)="setInstallmentPercent(75)">75%</button>
+                <button type="button" class="pct-chip" (click)="setInstallmentPercent(100)">Full remaining</button>
+              </div>
+              <div class="dw-form-group">
+                <label class="dw-label">Installment label (optional)</label>
+                <input
+                  type="text"
+                  class="dw-input"
+                  placeholder="e.g. Deposit, 1st installment, Final balance"
+                  [ngModel]="paymentInstallmentLabel()"
+                  (ngModelChange)="paymentInstallmentLabel.set($event)"
+                />
+              </div>
+            }
+
+            <div class="form-row-modal-2">
+              <div class="dw-form-group">
+                <label class="dw-label">Amount ({{ details.deal.currency }}) *</label>
+                <input type="number" class="dw-input font-mono" placeholder="0.00" [ngModel]="paymentAmount()" (ngModelChange)="paymentAmount.set($event)" />
+              </div>
+
+              <div class="dw-form-group">
+                <label class="dw-label">Payment method</label>
+                <select class="dw-select" [ngModel]="paymentMethod()" (ngModelChange)="paymentMethod.set($event)">
+                  <option value="bank_transfer">Bank transfer</option>
+                  <option value="cash">Cash</option>
+                  <option value="pos_card">POS / Card</option>
+                  <option value="mobile_money">Mobile money</option>
+                  <option value="other">Other</option>
+                </select>
+              </div>
+            </div>
+
             <div class="dw-form-group">
-              <label class="dw-label">Amount paid ({{ details.deal.currency }}) *</label>
-              <input type="number" class="dw-input font-mono" placeholder="0.00" [ngModel]="paymentAmount()" (ngModelChange)="paymentAmount.set($event)" />
+              <label class="dw-label">Bank reference / receipt ID (optional)</label>
+              <input type="text" class="dw-input font-mono" placeholder="e.g. TXN-9841204 (auto-generated if blank)" [ngModel]="paymentBankRef()" (ngModelChange)="paymentBankRef.set($event)" />
             </div>
+
             <div class="dw-form-group">
-              <label class="dw-label">Bank reference / transaction ID *</label>
-              <input type="text" class="dw-input font-mono" placeholder="e.g. TXN-9841204" [ngModel]="paymentBankRef()" (ngModelChange)="paymentBankRef.set($event)" />
-            </div>
-            <div class="dw-form-group mb-0">
-              <label class="dw-label">Transfer receipt or screenshot *</label>
+              <label class="dw-label">Receipt photo, screenshot, or PDF</label>
               <input type="file" accept="image/*,.pdf" (change)="onPaymentReceiptSelected($event)" class="dw-input file-input-pad" />
+              @if (paymentReceiptPreview(); as preview) {
+                <div class="receipt-upload-preview mt-2">
+                  <img [src]="preview" alt="Receipt preview" />
+                  <button type="button" class="dw-btn dw-btn-sm dw-btn-ghost" (click)="clearPaymentReceipt()">Remove</button>
+                </div>
+              } @else if (paymentReceiptFile(); as rFile) {
+                <div class="receipt-upload-preview mt-2">
+                  <span class="text-xs font-mono">{{ rFile.name }}</span>
+                  <button type="button" class="dw-btn dw-btn-sm dw-btn-ghost" (click)="clearPaymentReceipt()">Remove</button>
+                </div>
+              }
             </div>
+
+            <div class="dw-form-group mb-0">
+              <label class="dw-label">Notes (optional)</label>
+              <input type="text" class="dw-input" placeholder="e.g. Paid via GTBank transfer" [ngModel]="paymentPayerNotes()" (ngModelChange)="paymentPayerNotes.set($event)" />
+            </div>
+
+            @if (getDealRole(details.deal) === 'supplying') {
+              <label class="seller-confirm-check mt-3">
+                <input
+                  type="checkbox"
+                  [ngModel]="paymentConfirmImmediately()"
+                  (ngModelChange)="paymentConfirmImmediately.set($event)"
+                />
+                <span>Confirm this payment as received immediately (uncheck to leave pending for review)</span>
+              </label>
+            }
           </div>
           <div class="modal-footer">
             <button type="button" class="dw-btn dw-btn-secondary" (click)="showPaymentDrawer.set(false)">Cancel</button>
@@ -560,7 +931,7 @@
       </div>
     }
 
-    <!-- REPORT ISSUE MODAL -->
+    <!-- REPORT ISSUE MODAL (Adapts cleanly for Product vs Service deals) -->
     @if (showDiscrepancyModal()) {
       <div class="modal-backdrop" (click)="closeDiscrepancyModal()" role="dialog" aria-modal="true">
         <div class="modal-dialog" (click)="$event.stopPropagation()">
@@ -572,9 +943,15 @@
             <div class="dw-form-group">
               <label class="dw-label">What happened? *</label>
               <select class="dw-select" [ngModel]="discrepancyType()" (ngModelChange)="discrepancyType.set($event)">
-                <option value="partial_delivery">Item does not match agreed photos</option>
-                <option value="delayed">Delivery is delayed or missing</option>
-                <option value="funds_not_seen">Payment not received</option>
+                @if (isServiceDeal()) {
+                  <option value="partial_delivery">Work does not match agreed scope</option>
+                  <option value="delayed">Service is delayed or incomplete</option>
+                  <option value="funds_not_seen">Payment not received</option>
+                } @else {
+                  <option value="partial_delivery">Item does not match agreed photos</option>
+                  <option value="delayed">Delivery is delayed or missing</option>
+                  <option value="funds_not_seen">Payment not received</option>
+                }
               </select>
             </div>
             <div class="dw-form-group mb-0">
@@ -592,18 +969,38 @@
       </div>
     }
 
-    <!-- VIEW TERMS MODAL -->
+    <!-- VIEW TERMS MODAL (With Full Version History!) -->
     @if (showTermsModal()) {
       <div class="modal-backdrop" (click)="showTermsModal.set(false)" role="dialog" aria-modal="true">
         <div class="modal-dialog" (click)="$event.stopPropagation()">
           <div class="modal-header">
-            <h3 class="modal-title">Agreed terms (v{{ details.deal.current_version }}.0)</h3>
+            <div>
+              <h3 class="modal-title">Deal terms (v{{ details.deal.current_version }}.0)</h3>
+              @if (details.current_version.created_by_business_name) {
+                <p class="modal-subtitle">Latest version by {{ details.current_version.created_by_business_name }}</p>
+              }
+            </div>
             <button type="button" class="modal-close" (click)="showTermsModal.set(false)">&times;</button>
           </div>
-          <div class="modal-body text-sm" style="white-space:pre-wrap;line-height:1.65;">{{ details.current_version.terms_text || 'Standard Watchdog protection rules apply.' }}</div>
+          <div class="modal-body text-sm">
+            <div class="terms-snippet mt-0">{{ details.current_version.terms_text || 'Standard Watchdog protection rules apply.' }}</div>
+            @if (details.all_versions && details.all_versions.length > 1) {
+              <div class="version-history-list mt-4">
+                <span class="summary-label">Previous versions ({{ details.all_versions.length - 1 }})</span>
+                @for (ver of details.all_versions.slice(1); track ver.id) {
+                  <div class="prev-terms-box mt-2">
+                    <span class="prev-terms-label">v{{ ver.version_number }}.0 &middot; {{ ver.created_by_business_name || 'Participant' }} &middot; {{ formatDate(ver.created_at) }}</span>
+                    <div style="white-space:pre-wrap;">{{ ver.terms_text }}</div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
           <div class="modal-footer">
             <button type="button" class="dw-btn dw-btn-secondary" (click)="showTermsModal.set(false)">Close</button>
-            <button type="button" class="dw-btn dw-btn-primary" (click)="openTermsEdit()">Suggest revision</button>
+            @if (details.deal.status !== 'completed' && details.deal.status !== 'cancelled' && details.deal.status !== 'terminated') {
+              <button type="button" class="dw-btn dw-btn-primary" (click)="openTermsEdit()">Revise / suggest changes</button>
+            }
           </div>
         </div>
       </div>
@@ -614,7 +1011,10 @@
       <div class="modal-backdrop" (click)="closeTermsEdit()" role="dialog" aria-modal="true">
         <div class="modal-dialog" (click)="$event.stopPropagation()">
           <div class="modal-header">
-            <h3 class="modal-title">Suggest revision (v{{ details.deal.current_version + 1 }}.0)</h3>
+            <div>
+              <h3 class="modal-title">Revise terms (v{{ details.deal.current_version + 1 }}.0)</h3>
+              <p class="modal-subtitle">Your partner will see the updated terms and must confirm them.</p>
+            </div>
             <button type="button" class="modal-close" (click)="closeTermsEdit()">&times;</button>
           </div>
           <div class="modal-body">
@@ -623,7 +1023,7 @@
           <div class="modal-footer">
             <button type="button" class="dw-btn dw-btn-secondary" (click)="closeTermsEdit()">Cancel</button>
             <button type="button" class="dw-btn dw-btn-primary" [disabled]="termsEditSubmitting()" (click)="submitTermsRevision()">
-              {{ termsEditSubmitting() ? 'Saving...' : 'Save revision' }}
+              {{ termsEditSubmitting() ? 'Saving...' : 'Send revision for confirmation' }}
             </button>
           </div>
         </div>
@@ -645,20 +1045,21 @@
       <div class="mobile-action-bar">
         @if ((details.deal.status === 'draft' || details.deal.status === 'awaiting_acceptance') && !hasCurrentUserAccepted()) {
           <button type="button" class="dw-btn dw-btn-primary dw-btn-lg w-100" (click)="onSlideAcceptDeal(details.deal.id)">
-            Accept &amp; sign deal
+            {{ details.deal.current_version > 1 ? '✓ Confirm & accept v' + details.deal.current_version + '.0' : 'Accept & sign deal' }}
           </button>
         } @else if (reconciliation().confirmedValue > 0 && reconciliation().outstandingValue <= 0) {
           <button type="button" class="dw-btn dw-btn-primary dw-btn-lg w-100" [disabled]="completingDeal()" (click)="onCompleteDeal(details.deal.id)">
             {{ completingDeal() ? 'Completing...' : '✓ Complete deal' }}
           </button>
-        } @else if (getDealRole(details.deal) === 'buying') {
-          <button type="button" class="dw-btn dw-btn-primary dw-btn-lg w-100" (click)="openPaymentDrawer()">
-            Record payment ({{ formatMoney(details.deal.amount, details.deal.currency) }})
-          </button>
-        } @else if (getDealRole(details.deal) === 'supplying') {
-          <button type="button" class="dw-btn dw-btn-primary dw-btn-lg w-100" (click)="showWaybillDrawer.set(true)">
-            Upload delivery proof
-          </button>
+        } @else {
+          <div class="mobile-dual-actions">
+            <button type="button" class="dw-btn dw-btn-primary flex-1" (click)="openPaymentDrawer()">
+              {{ getDealRole(details.deal) === 'buying' ? 'Record payment' : 'Payment receipt' }}
+            </button>
+            <button type="button" class="dw-btn dw-btn-secondary flex-1" (click)="openWaybillDrawer()">
+              {{ isServiceDeal() ? 'Mark done' : 'Mark delivered' }}
+            </button>
+          </div>
         }
       </div>
     }
@@ -825,7 +1226,7 @@
             </div>
 
             <div class="cert-section">
-              <span class="cert-label">DELIVERY PROOF</span>
+              <span class="cert-label">{{ isServiceDeal() ? 'SERVICE COMPLETION PROOF' : 'DELIVERY PROOF' }}</span>
               @if (details.deliveries && details.deliveries.length > 0) {
                 <table class="cert-table">
                   <thead>
@@ -846,7 +1247,7 @@
                   </tbody>
                 </table>
               } @else {
-                <p class="cert-empty-note">Direct handover confirmed between both parties.</p>
+                <p class="cert-empty-note">{{ isServiceDeal() ? 'Service completion confirmed between both parties.' : 'Direct handover confirmed between both parties.' }}</p>
               }
             </div>
 

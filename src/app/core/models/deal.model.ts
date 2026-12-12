@@ -7,6 +7,8 @@ export type DealStatus =
   | 'cancelled'
   | 'terminated';
 
+export type DealType = 'product' | 'service';
+
 export interface Deal {
   id: string;
   reference_no: string;
@@ -16,6 +18,10 @@ export interface Deal {
   currency: string;
   status: DealStatus;
   current_version: number;
+  deal_type?: DealType;
+  caller_deal_role?: 'buyer' | 'seller';
+  buyer_business_id?: string | null;
+  seller_business_id?: string | null;
   cure_status?: 'none' | 'cure_period_active' | 'cured' | 'defaulted_escalated';
   cure_deadline?: string | null;
   breach_reported_at?: string | null;
@@ -75,6 +81,8 @@ export interface AcceptanceRecord {
 export interface AcceptancesStatus {
   version_id: string;
   version_number: number;
+  proposed_by_business_id?: string | null;
+  proposed_by_business_name?: string | null;
   creator_accepted: boolean;
   counterparty_accepted: boolean;
   fully_accepted: boolean;
@@ -130,6 +138,8 @@ export interface PaymentRecord {
   evidence_id?: string | null;
   payer_business_id: string;
   recipient_business_id: string;
+  recorded_by_business_id?: string | null;
+  recorded_by_business_name?: string | null;
   expected_amount: number;
   reported_amount: number;
   currency: string;
@@ -141,13 +151,20 @@ export interface PaymentRecord {
   status: 'reported' | 'acknowledged' | 'confirmed' | 'disputed';
   paid_at: string;
   payment_method?: string | null;
+  payment_type?: 'full' | 'installment';
+  installment_label?: string | null;
   external_reference?: string | null;
   payer_notes?: string | null;
+  notes?: string | null;
   confirmation_notes?: string | null;
   created_at: string;
   payer_business_name?: string;
   recipient_business_name?: string;
+  evidence_file_name?: string | null;
+  evidence_mime_type?: string | null;
+  evidence_file_size?: number | null;
   receipt_url?: string | null;
+  receiptUrl?: string | null;
 }
 
 export interface PaymentSummary {
@@ -162,16 +179,20 @@ export interface PaymentSummary {
 export interface DeliveryRecord {
   id: string;
   deal_id: string;
+  recorded_by_business_id?: string | null;
+  recorded_by_business_name?: string | null;
   obligation_id?: string | null;
   evidence_id?: string | null;
   sender_business_id: string;
-  recipient_business_id: string;
+  recipient_business_id?: string | null;
   tracking_ref: string;
   carrier?: string | null;
   dispatch_date: string;
   items_json?: any;
   items?: Array<{ name: string; quantity: number; unit?: string }>;
   receipt_date?: string | null;
+  seller_confirmed_at?: string | null;
+  buyer_confirmed_at?: string | null;
   delivery_reference?: string | null;
   status: 'dispatched' | 'in_transit' | 'delivered' | 'accepted' | 'confirmed' | 'acknowledged_with_discrepancy' | 'disputed';
   notes?: string | null;
@@ -179,7 +200,10 @@ export interface DeliveryRecord {
   created_at: string;
   sender_business_name?: string;
   recipient_business_name?: string;
+  evidence_file_name?: string | null;
+  evidence_mime_type?: string | null;
   waybill_url?: string | null;
+  waybillPhotoUrl?: string | null;
 }
 
 export interface DisputeRecord {
@@ -206,6 +230,7 @@ export interface DisputeRecord {
 
 export interface DealDetailsResponse {
   deal: Deal;
+  caller_deal_role?: 'buyer' | 'seller';
   settlementDetails?: SettlementDetails;
   settlement_details?: SettlementDetails;
   access_role: 'creator' | 'counterparty';
@@ -257,7 +282,7 @@ export interface DealDetailsResponse {
   payments?: PaymentRecord[];
   deliveries?: DeliveryRecord[];
   disputes?: DisputeRecord[];
-  evidence?: Array<EvidenceRecord & { preview_url?: string; notes?: string | null }>;
+  evidence?: Array<EvidenceRecord & { preview_url?: string; notes?: string | null; is_linked_receipt_or_delivery?: boolean }>;
 }
 
 export interface DashboardMetrics {
@@ -293,7 +318,7 @@ export interface DashboardSummary {
 
 export interface CreateDealRequest {
   title: string;
-  description?: string;
+  description?: string | null;
   counterparty_business_id?: string;
   counterparty_phone?: string;
   invited_phone?: string;
@@ -302,4 +327,6 @@ export interface CreateDealRequest {
   currency: string;
   terms_text?: string;
   expected_delivery_date?: string;
+  creator_role?: 'buyer' | 'seller';
+  deal_type?: DealType;
 }

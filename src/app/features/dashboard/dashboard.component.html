@@ -41,28 +41,28 @@
         </div>
       </div>
 
-      <!-- Card 2: Signature Caku Green Geometric Pattern + Dark Bottom (Verified vs Unverified Counts) -->
+      <!-- Card 2: Signature Caku Green Geometric Pattern + Dark Bottom (Deal Activity Summary) -->
       <div class="caku-hero-card card-green">
         <div class="card-green-top">
           <img src="/assets/caku/card-green-pattern.svg" alt="" aria-hidden="true" class="card-green-pattern" />
           <img src="/assets/caku/card-noise.png" alt="" aria-hidden="true" class="card-noise-img" />
           <div class="card-top-content">
             <div class="card-top-row">
-              <span class="card-chip-label dark">Partner verification</span>
+              <span class="card-chip-label dark">Deal status</span>
               <span class="card-badge-white">Direct P2P</span>
             </div>
           </div>
         </div>
         <div class="card-green-bottom">
-          <a [routerLink]="['/deals']" [queryParams]="{ filter: 'verified' }" class="card-stat-link">
+          <a [routerLink]="['/deals']" [queryParams]="{ status: 'active' }" class="card-stat-link">
             <span class="card-stat-dot verified">&#10003;</span>
-            <span class="card-stat-lbl">Verified deals</span>
-            <strong class="card-stat-val font-mono">{{ verifiedDealsCount() }}</strong>
+            <span class="card-stat-lbl">Active deals</span>
+            <strong class="card-stat-val font-mono">{{ activeDealsCount() }}</strong>
           </a>
-          <a [routerLink]="['/deals']" [queryParams]="{ filter: 'unverified' }" class="card-stat-link">
-            <span class="card-stat-dot unverified">!</span>
-            <span class="card-stat-lbl">Unverified deals</span>
-            <strong class="card-stat-val font-mono">{{ unverifiedDealsCount() }}</strong>
+          <a [routerLink]="['/deals']" [queryParams]="{ status: 'awaiting_acceptance' }" class="card-stat-link">
+            <span class="card-stat-dot unverified">&bull;</span>
+            <span class="card-stat-lbl">Pending deals</span>
+            <strong class="card-stat-val font-mono">{{ pendingDealsCount() }}</strong>
           </a>
         </div>
       </div>
@@ -94,15 +94,15 @@
     </div>
   </section>
 
-  <!-- 4. Seller Verification Watchlist (Compact, prominent alert for creators with unverified sellers) -->
-  @if (unverifiedSellerDeals().length > 0) {
-    <section class="ov-watchlist dw-card" aria-label="Unverified sellers">
+  <!-- 4. Seller-Only Verification Prompt (NEVER shown on the Buyer side) -->
+  @if (sellerPendingVerificationDeals().length > 0) {
+    <section class="ov-watchlist dw-card" aria-label="Seller verification required">
       <div class="ov-wl-head">
         <div>
-          <h2 class="ov-wl-title">Seller not verified yet ({{ unverifiedSellerDeals().length }})</h2>
-          <p class="ov-wl-sub">Wait for Government ID verification before transferring money.</p>
+          <h2 class="ov-wl-title">One-time seller verification ({{ sellerPendingVerificationDeals().length }})</h2>
+          <p class="ov-wl-sub">Open a deal below to complete your one-time Face check &amp; Government ID when signing.</p>
         </div>
-        @if (unverifiedSellerDeals().length > 2) {
+        @if (sellerPendingVerificationDeals().length > 2) {
           <button type="button" class="ov-wl-toggle" (click)="showAllWatchlist.set(!showAllWatchlist())">
             {{ showAllWatchlist() ? 'Less' : 'See all' }}
           </button>
@@ -110,24 +110,19 @@
       </div>
 
       <div class="ov-wl-list">
-        @for (d of (showAllWatchlist() ? unverifiedSellerDeals() : unverifiedSellerDeals().slice(0, 2)); track d.id) {
+        @for (d of (showAllWatchlist() ? sellerPendingVerificationDeals() : sellerPendingVerificationDeals().slice(0, 2)); track d.id) {
           <div class="ov-wl-row">
             <div class="ov-wl-info">
               <strong>{{ cleanTitle(d.title) }}</strong>
-              <span>{{ d.counterparty_business_name || 'Seller' }} &middot; <span class="font-mono">{{ d.reference_no }}</span></span>
+              <span>{{ getPartnerLabel(d) }} &middot; <span class="font-mono">{{ d.reference_no }}</span></span>
             </div>
-            <a [routerLink]="['/deals', d.id]" [queryParams]="{ share: 'true' }" class="caku-change-pill">
-              Remind
+            <a [routerLink]="['/deals', d.id]" class="caku-change-pill">
+              Review &amp; sign
             </a>
           </div>
         }
       </div>
     </section>
-  } @else if (unverifiedDealsCount() > 0) {
-    <div class="ov-single-notice warning">
-      <span><strong>Verification pending</strong> &mdash; {{ unverifiedDealsCount() }} deal(s) awaiting partner ID verification.</span>
-      <a [routerLink]="['/deals']" [queryParams]="{ filter: 'unverified' }" class="ov-notice-link">Review &rarr;</a>
-    </div>
   }
 
   <!-- 5. Signature Caku White Rounded Sheet (Transactions / Recent Deals) -->
@@ -187,17 +182,15 @@
             <div class="caku-tx-body">
               <div class="caku-tx-title-row">
                 <strong class="caku-tx-title">{{ cleanTitle(deal.title) }}</strong>
-                @if (deal.is_counterparty_verified || deal.counterparty_verified || deal.is_partner_verified) {
+                @if (deal.deal_type === 'service') {
+                  <span class="ov-mini-badge" style="background:rgba(91,49,161,0.12);color:#5b31a1;width:auto;padding:0 6px;font-size:0.65rem;" title="Service deal">Service</span>
+                }
+                @if (deal.is_partner_verified) {
                   <span class="ov-mini-badge verified" title="Verified identity">&#10003;</span>
-                } @else {
-                  <span class="ov-mini-badge unverified" title="Identity pending">!</span>
                 }
               </div>
               <span class="caku-tx-meta">
-                {{ getDealRole(deal) === 'buying'
-                  ? (deal.counterparty_business_name || deal.creator_business_name || 'Seller')
-                  : (deal.creator_business_name || deal.counterparty_business_name || 'Buyer') }}
-                &bull; {{ deal.reference_no }}
+                {{ getPartnerLabel(deal) }} &bull; {{ deal.reference_no }}
               </span>
             </div>
 

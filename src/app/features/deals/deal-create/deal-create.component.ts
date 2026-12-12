@@ -1,4 +1,4 @@
-import { Component, inject, signal, OnInit } from '@angular/core';
+import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -7,11 +7,13 @@ import { catchError } from 'rxjs/operators';
 import { DealService } from '../../../core/services/deal.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { DealType } from '../../../core/models/deal.model';
 
 export interface PrePaymentPhoto {
   file: File;
-  previewUrl: string;
+  previewUrl: string | null;
   name: string;
+  isImage: boolean;
 }
 
 @Component({
@@ -34,11 +36,14 @@ export class DealCreateComponent implements OnInit {
   errorMessage = signal<string | null>(null);
   showDetailedFlawsAndSerial = signal(false);
 
+  // Deal type flexibility: Product / Goods vs Service / Work
+  dealType = signal<DealType>('product');
+
   // Quick-add terms helpers (never prefilled — user taps to build terms effortlessly or types freely)
-  readonly quickTermClauses = [
+  readonly productQuickTermClauses = [
     {
       label: 'Matches photos & condition',
-      text: 'Item or service must match the agreed description and condition photos.'
+      text: 'Item must match the agreed description and condition photos.'
     },
     {
       label: 'Inspect at handover',
@@ -47,6 +52,10 @@ export class DealCreateComponent implements OnInit {
     {
       label: 'Direct transfer (0% fee)',
       text: 'Payment is made directly via bank transfer with the receipt uploaded to Watchdog.'
+    },
+    {
+      label: 'Installment payments allowed',
+      text: 'Payment may be made in agreed installments, with each payment receipt logged on Watchdog.'
     },
     {
       label: 'Refund if item differs',
@@ -61,6 +70,37 @@ export class DealCreateComponent implements OnInit {
       text: 'Seller delivers on or before the agreed delivery date.'
     }
   ];
+
+  readonly serviceQuickTermClauses = [
+    {
+      label: 'Agreed scope & deliverables',
+      text: 'Service provider will deliver the exact scope and deliverables described in this agreement.'
+    },
+    {
+      label: 'Deposit & balance installments',
+      text: 'Payment is made in agreed installments (e.g. deposit upfront, balance on completion), with every receipt logged on Watchdog.'
+    },
+    {
+      label: 'Revisions before sign-off',
+      text: 'Reasonable revisions to match the agreed brief are included before final sign-off.'
+    },
+    {
+      label: 'Direct transfer (0% fee)',
+      text: 'Payment is made directly between client and service provider with receipts uploaded to Watchdog.'
+    },
+    {
+      label: 'Completed by due date',
+      text: 'Service will be completed and handed over on or before the agreed completion date.'
+    },
+    {
+      label: 'Rework or refund if undelivered',
+      text: 'If the agreed service is not delivered as specified, provider will rework or refund the affected amount.'
+    }
+  ];
+
+  quickTermClauses = computed(() =>
+    this.dealType() === 'service' ? this.serviceQuickTermClauses : this.productQuickTermClauses
+  );
 
   // Pre-Payment Condition & Photo Locking (Core USP)
   itemPhotos = signal<PrePaymentPhoto[]>([]);
@@ -109,11 +149,14 @@ export class DealCreateComponent implements OnInit {
       if (params['role'] === 'buyer' || params['role'] === 'seller') {
         this.setInitiatorRole(params['role']);
       }
+      if (params['type'] === 'service' || params['type'] === 'product') {
+        this.dealType.set(params['type']);
+      }
       if (params['partner']) {
         const partnerName = String(params['partner']).trim();
         this.dealForm.patchValue({
           title: `Deal with ${partnerName}`,
-          description: `Protected trade agreement with ${partnerName}. Condition and photos locked before payment.`
+          description: `Protected trade agreement with ${partnerName}.`
         });
       }
     });
@@ -135,6 +178,14 @@ export class DealCreateComponent implements OnInit {
     const raw = this.dealForm.get('amount')?.value;
     const str = raw !== null && raw !== undefined && String(raw).length > 0 ? String(raw) : '0';
     return Math.min(9.5, Math.max(1.4, str.length + 0.45));
+  }
+
+  setDealType(type: DealType): void {
+    if (this.dealType() === type) return;
+    this.dealType.set(type);
+    if (type === 'service') {
+      this.showDetailedFlawsAndSerial.set(false);
+    }
   }
 
   setInitiatorRole(role: 'seller' | 'buyer'): void {
@@ -199,16 +250,19 @@ export class DealCreateComponent implements OnInit {
 
     const filesToAdd = Array.from(input.files).slice(0, remainingSlots);
     const newPhotos: PrePaymentPhoto[] = [];
+    const allowDocs = this.dealType() === 'service';
 
     for (const file of filesToAdd) {
-      if (!file.type.startsWith('image/')) {
+      const isImage = file.type.startsWith('image/');
+      if (!isImage && !allowDocs) {
         continue;
       }
-      const previewUrl = URL.createObjectURL(file);
+      const previewUrl = isImage ? URL.createObjectURL(file) : null;
       newPhotos.push({
         file,
         previewUrl,
-        name: file.name
+        name: file.name,
+        isImage
       });
     }
 
@@ -241,12 +295,13 @@ export class DealCreateComponent implements OnInit {
     this.statusFeedback.set('Creating deal...');
     this.errorMessage.set(null);
 
-    // Build tamper-proof terms with locked condition details
+    // Build tamper-proof terms with locked condition / scope details
     let finalTerms = val.terms_text.trim();
-    const photosToUpload = this.itemPhotos();
-    const serial = this.serialNumber().trim();
-    const flaws = this.disclosedFlaws().trim();
-    const accessories = this.selectedAccessories();
+    const isService = this.dealType() === 'service';
+    const photosToUpload = (isService || isSeller) ? this.itemPhotos() : [];
+    const serial = !isService ? this.serialNumber().trim() : '';
+    const flaws = !isService ? this.disclosedFlaws().trim() : '';
+    const accessories = !isService ? this.selectedAccessories() : [];
 
     if (serial) {
       finalTerms += `\n[VERIFIED SERIAL/IMEI/MODEL]: ${serial}`;
@@ -258,7 +313,9 @@ export class DealCreateComponent implements OnInit {
       finalTerms += `\n[INCLUDED ACCESSORIES]: ${accessories.join(', ')}`;
     }
     if (photosToUpload.length > 0) {
-      finalTerms += `\n[PRE-PAYMENT EVIDENCE]: ${photosToUpload.length} item baseline photos sealed to contract ledger.`;
+      finalTerms += isService
+        ? `\n[PROJECT ATTACHMENTS]: ${photosToUpload.length} brief / reference file(s) sealed to contract ledger.`
+        : `\n[PRE-PAYMENT EVIDENCE]: ${photosToUpload.length} item baseline photos sealed to contract ledger.`;
     }
 
     const payload = {
@@ -271,12 +328,15 @@ export class DealCreateComponent implements OnInit {
       currency: val.currency.toUpperCase(),
       expected_delivery_date: val.expected_end_date || undefined,
       terms_text: finalTerms,
-      creator_role: this.initiatorRole()
+      creator_role: this.initiatorRole(),
+      deal_type: this.dealType()
     };
 
     this.dealService.createDeal(payload).subscribe({
       next: (created) => {
-        const recipient = isSeller ? 'Buyer' : 'Seller';
+        const recipient = isSeller
+          ? (isService ? 'Client' : 'Buyer')
+          : (isService ? 'Service provider' : 'Seller');
 
         if (photosToUpload.length === 0) {
           this.loading.set(false);
@@ -285,16 +345,16 @@ export class DealCreateComponent implements OnInit {
           return;
         }
 
-        this.statusFeedback.set(`Uploading ${photosToUpload.length} photos...`);
+        this.statusFeedback.set(`Uploading ${photosToUpload.length} file(s)...`);
 
-        // Upload baseline photos sequentially/in-parallel to evidence ledger
+        // Upload baseline photos / service briefs sequentially/in-parallel to evidence ledger
         const uploadObservables = photosToUpload.map((p, idx) => {
           const fd = new FormData();
           fd.append('file', p.file, p.name);
-          fd.append('notes', `Pre-Payment Baseline Proof #${idx + 1} (${p.name})`);
+          fd.append('notes', isService ? `Project Brief / Sample #${idx + 1} (${p.name})` : `Pre-Payment Baseline Proof #${idx + 1} (${p.name})`);
           return this.dealService.uploadEvidence(created.id, fd).pipe(
             catchError(err => {
-              console.warn(`Failed uploading evidence photo ${p.name}:`, err);
+              console.warn(`Failed uploading evidence file ${p.name}:`, err);
               return of(null);
             })
           );

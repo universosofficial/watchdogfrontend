@@ -73,17 +73,40 @@ export class DealListComponent implements OnInit {
   });
 
   getDealRole(deal: Deal): 'buying' | 'selling' {
+    if (deal.caller_deal_role === 'seller') return 'selling';
+    if (deal.caller_deal_role === 'buyer') return 'buying';
+
     const currentBizId = this.authService.activeBusiness()?.id;
+    const isCreator = deal.caller_role === 'creator'
+      || (!!currentBizId && deal.creator_business_id === currentBizId);
+
     if (deal.creator_role === 'buyer' || deal.creator_role === 'seller') {
-      const isCreator = !!currentBizId && deal.creator_business_id === currentBizId;
       const myRole = isCreator
         ? deal.creator_role
         : (deal.creator_role === 'buyer' ? 'seller' : 'buyer');
       return myRole === 'seller' ? 'selling' : 'buying';
     }
-    if (this.authService.isSeller()) return 'selling';
-    if (this.authService.isBuyer()) return 'buying';
-    return deal.creator_business_id === currentBizId ? 'buying' : 'selling';
+    return isCreator ? 'buying' : 'selling';
+  }
+
+  getPartnerLabel(deal: Deal): string {
+    const currentBizId = this.authService.activeBusiness()?.id;
+    const isCreator = deal.caller_role === 'creator'
+      || (!!currentBizId && deal.creator_business_id === currentBizId);
+    const partnerName = isCreator ? deal.counterparty_business_name : deal.creator_business_name;
+    const isService = deal.deal_type === 'service';
+    const fallback = this.getDealRole(deal) === 'buying'
+      ? (isService ? 'Service provider' : 'Seller')
+      : (isService ? 'Client' : 'Buyer');
+    return (partnerName && partnerName.trim()) ? partnerName.trim() : fallback;
+  }
+
+  getRoleVerb(deal: Deal): string {
+    const isService = deal.deal_type === 'service';
+    if (this.getDealRole(deal) === 'buying') {
+      return isService ? 'Hiring' : 'Buying from';
+    }
+    return isService ? 'Providing to' : 'Selling to';
   }
 
   filteredDeals = computed(() => {

@@ -158,17 +158,17 @@
               <div class="deal-item-title-line">
                 <strong class="deal-item-title">{{ deal.title }}</strong>
 
-                @if (deal.is_counterparty_verified || deal.counterparty_verified || deal.is_partner_verified) {
+                @if (deal.deal_type === 'service') {
+                  <span class="trust-tag" style="background:rgba(91,49,161,0.1);color:#5b31a1;" title="Service deal">Service</span>
+                }
+
+                @if (deal.is_partner_verified) {
                   <span class="trust-tag verified" title="Partner verified with Government ID">&#10003; Verified</span>
-                } @else {
-                  <span class="trust-tag unverified" title="Partner has not verified Government ID">Unverified</span>
                 }
               </div>
 
               <div class="deal-item-sub">
-                <span>{{ getDealRole(deal) === 'buying' ? 'Buying from' : 'Selling to' }} {{ getDealRole(deal) === 'buying'
-                  ? (deal.counterparty_business_name || deal.creator_business_name || 'Seller')
-                  : (deal.creator_business_name || deal.counterparty_business_name || 'Buyer') }}</span>
+                <span>{{ getRoleVerb(deal) }} {{ getPartnerLabel(deal) }}</span>
                 <span>&bull;</span>
                 <span>{{ formatDate(deal.created_at) }}</span>
                 <span>&bull;</span>

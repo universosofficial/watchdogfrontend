@@ -104,15 +104,13 @@ export class DashboardComponent implements OnInit {
       .slice(0, 6);
   });
 
-  // Deals where the user is buying from a seller who has not completed verification yet
-  unverifiedSellerDeals = computed(() => {
-    const bizId = this.authService.activeBusiness()?.id;
-    return this.deals().filter(d => {
-      const isBuying = this.getDealRole(d) === 'buying';
-      const isCreator = d.caller_role === 'creator' || d.creator_business_id === bizId;
-      const isVerified = Boolean(d.is_counterparty_verified || d.counterparty_verified);
-      return isBuying && isCreator && !isVerified;
-    });
+  // Deals where the CURRENT user is the Seller and needs one-time Watchdog seller verification to sign
+  sellerPendingVerificationDeals = computed(() => {
+    if (this.verificationService.isCompleteDualVerified()) return [];
+    return this.deals().filter(d =>
+      this.getDealRole(d) === 'supplying' &&
+      (d.status === 'draft' || d.status === 'awaiting_acceptance')
+    );
   });
 
   // Filtered Recent Deals
@@ -158,17 +156,32 @@ export class DashboardComponent implements OnInit {
 
   getDealRole(deal: Deal | undefined | null): 'buying' | 'supplying' {
     if (!deal) return 'buying';
+    if (deal.caller_deal_role === 'seller') return 'supplying';
+    if (deal.caller_deal_role === 'buyer') return 'buying';
+
     const currentBizId = this.authService.activeBusiness()?.id;
+    const isCreator = deal.caller_role === 'creator'
+      || (!!currentBizId && deal.creator_business_id === currentBizId);
+
     if (deal.creator_role === 'buyer' || deal.creator_role === 'seller') {
-      const isCreator = !!currentBizId && deal.creator_business_id === currentBizId;
       const myRole = isCreator
         ? deal.creator_role
         : (deal.creator_role === 'buyer' ? 'seller' : 'buyer');
       return myRole === 'seller' ? 'supplying' : 'buying';
     }
-    if (this.authService.isSeller()) return 'supplying';
-    if (this.authService.isBuyer()) return 'buying';
-    return deal.creator_business_id === currentBizId ? 'buying' : 'supplying';
+    return isCreator ? 'buying' : 'supplying';
+  }
+
+  getPartnerLabel(deal: Deal): string {
+    const currentBizId = this.authService.activeBusiness()?.id;
+    const isCreator = deal.caller_role === 'creator'
+      || (!!currentBizId && deal.creator_business_id === currentBizId);
+    const partnerName = isCreator ? deal.counterparty_business_name : deal.creator_business_name;
+    if (partnerName && partnerName.trim()) return partnerName.trim();
+    const isService = deal.deal_type === 'service';
+    return this.getDealRole(deal) === 'buying'
+      ? (isService ? 'Service provider' : 'Seller')
+      : (isService ? 'Client' : 'Buyer');
   }
 
   cleanTitle(title: string): string {

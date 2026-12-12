@@ -234,6 +234,9 @@ export class DealService {
     reference_no?: string;
     external_reference?: string;
     payment_method?: string;
+    payment_type?: 'full' | 'installment';
+    installment_label?: string;
+    confirm_immediately?: boolean;
     sending_institution?: string;
     recipient_institution?: string;
     paid_at?: string;
@@ -288,19 +291,21 @@ export class DealService {
     tracking_ref?: string;
     delivery_reference?: string;
     carrier?: string;
-    dispatch_date: string;
-    items: Array<{ name: string; quantity: number; unit?: string }>;
+    dispatch_date?: string;
+    items?: Array<{ name: string; quantity: number; unit?: string }>;
     obligation_id?: string;
     evidence_id?: string;
     notes?: string;
   }): Observable<DeliveryRecord> {
     const postBody = {
       ...payload,
-      delivery_reference: payload.delivery_reference || payload.tracking_ref || `WAYBILL-${Date.now()}`
+      dispatch_date: payload.dispatch_date || new Date().toISOString(),
+      items: payload.items || [],
+      delivery_reference: payload.delivery_reference || payload.tracking_ref || undefined
     };
     return this.http.post<ApiResponse<DeliveryRecord>>(`${this.apiUrl}/${dealId}/deliveries`, postBody).pipe(
       map(res => {
-        if (!res.success) throw new Error(res.error?.message || 'Failed recording delivery dispatch');
+        if (!res.success) throw new Error(res.error?.message || 'Failed recording delivery status');
         return res.data;
       })
     );

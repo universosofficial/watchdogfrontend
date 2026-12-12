@@ -21,7 +21,7 @@ import { formatMoneyAmount } from '../../../shared/utils/money.util';
 import { triggerHapticFeedback } from '../../../shared/utils/haptics.util';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 
-export type FeedEventType = 'payment' | 'delivery' | 'invitation' | 'dispute' | 'milestone' | 'terms';
+export type FeedEventType = 'payment' | 'delivery' | 'invitation' | 'dispute' | 'milestone' | 'terms' | 'terms_revision';
 
 export interface SocialFeedItem {
   id: string;
@@ -33,15 +33,17 @@ export interface SocialFeedItem {
   actorName: string;
   actorRole: 'buyer' | 'supplier' | 'system';
   isCurrentUserActor: boolean;
-  payment?: PaymentRecord & { receiptUrl?: string };
-  delivery?: DeliveryRecord & { waybillPhotoUrl?: string };
+  payment?: PaymentRecord & { receiptUrl?: string; isImageReceipt?: boolean };
+  delivery?: DeliveryRecord & { waybillPhotoUrl?: string; isImageProof?: boolean };
   dispute?: DisputeRecord;
   obligation?: Obligation;
   dealData?: Deal;
   termsText?: string;
   versionNumber?: number;
+  isCurrentVersion?: boolean;
   needsRecipientConfirmation?: boolean;
   needsBuyerAcknowledgement?: boolean;
+  needsSellerAcknowledgement?: boolean;
   needsCounterpartyAcceptance?: boolean;
 }
 
@@ -97,61 +99,101 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
   feedItems = signal<SocialFeedItem[]>([]);
   chatInputText = signal<string>('');
 
-  // Financial reconciliation summary
+  // Financial reconciliation summary (supports single & multi-installment payments)
   reconciliation = computed(() => {
     const details = this.activeDealDetails();
     if (!details || !details.deal) {
-      return { agreedValue: 0, reportedValue: 0, confirmedValue: 0, outstandingValue: 0, currency: 'NGN' };
+      return {
+        agreedValue: 0,
+        reportedValue: 0,
+        pendingValue: 0,
+        confirmedValue: 0,
+        outstandingValue: 0,
+        paymentCount: 0,
+        currency: 'NGN'
+      };
     }
 
     const agreedValue = Number(details.deal.amount || 0);
     const payments = details.payments || [];
-    const reportedValue = payments.reduce((acc, p) => acc + Number(p.reported_amount || p.expected_amount || 0), 0);
+    const reportedValue = payments
+      .filter(p => p.status !== 'disputed')
+      .reduce((acc, p) => acc + Number(p.reported_amount || p.expected_amount || 0), 0);
     const confirmedValue = payments
       .filter(p => p.status === 'confirmed')
+      .reduce((acc, p) => acc + Number(p.reported_amount || p.expected_amount || 0), 0);
+    const pendingValue = payments
+      .filter(p => p.status === 'reported' || p.status === 'acknowledged')
       .reduce((acc, p) => acc + Number(p.reported_amount || p.expected_amount || 0), 0);
     const outstandingValue = Math.max(0, agreedValue - confirmedValue);
 
     return {
       agreedValue,
-      reportedValue: reportedValue > 0 ? reportedValue : agreedValue,
+      reportedValue,
+      pendingValue,
       confirmedValue,
       outstandingValue,
+      paymentCount: payments.length,
       currency: details.deal.currency || 'NGN'
     };
+  });
+
+  // Deal type helpers (Product / Goods vs Service / Work)
+  isServiceDeal = computed(() => this.activeDealDetails()?.deal?.deal_type === 'service');
+
+  // Filter item/project evidence cleanly so payment receipts & delivery waybills don't clutter the item gallery
+  baselineEvidence = computed(() => {
+    const details = this.activeDealDetails();
+    if (!details?.evidence) return [];
+    return details.evidence.filter(e => !e.is_linked_receipt_or_delivery);
+  });
+
+  // Delivery / completion status summary
+  hasConfirmedDelivery = computed(() => {
+    const deliveries = this.activeDealDetails()?.deliveries || [];
+    return deliveries.some(d => d.status === 'confirmed' || d.status === 'delivered' || Boolean(d.buyer_confirmed_at));
+  });
+
+  unconfirmedSellerDelivery = computed(() => {
+    const deliveries = this.activeDealDetails()?.deliveries || [];
+    return deliveries.find(d => !d.buyer_confirmed_at && d.status === 'dispatched') || null;
   });
 
   isBuyer = computed(() => this.authService.isBuyer());
   isSeller = computed(() => this.authService.isSeller());
 
-  // Per-deal Role resolution (deterministic via deal.creator_role first, fallback to activePersona for legacy deals)
+  // Per-deal Role resolution: ALWAYS trusts authoritative server `caller_deal_role` first,
+  // then deterministic `access_role` + `creator_role`. NEVER misclassifies a Buyer as a Seller.
   getDealRole(deal: Deal | undefined | null): 'buying' | 'supplying' {
     const details = this.activeDealDetails();
     const effectiveDeal = deal || details?.deal;
+
+    const serverRole = details?.caller_deal_role || effectiveDeal?.caller_deal_role;
+    if (serverRole === 'seller') return 'supplying';
+    if (serverRole === 'buyer') return 'buying';
+
     const currentBizId = this.authService.activeBusiness()?.id;
     const creatorId = effectiveDeal?.creator_business_id || details?.participants?.creator?.id;
+    const isCreator = details?.access_role === 'creator'
+      || effectiveDeal?.caller_role === 'creator'
+      || (!!currentBizId && creatorId === currentBizId);
 
     if (effectiveDeal?.creator_role === 'buyer' || effectiveDeal?.creator_role === 'seller') {
-      const isCreator = !!currentBizId && creatorId === currentBizId;
       const myRole = isCreator
         ? effectiveDeal.creator_role
         : (effectiveDeal.creator_role === 'buyer' ? 'seller' : 'buyer');
       return myRole === 'seller' ? 'supplying' : 'buying';
     }
 
-    if (this.authService.isSeller()) return 'supplying';
-    if (this.authService.isBuyer()) return 'buying';
     if (!effectiveDeal) return 'buying';
-    const creatorIsVerified = details?.participants?.creator?.is_bank_verified;
-    if (creatorIsVerified) {
-      return creatorId === currentBizId ? 'supplying' : 'buying';
-    }
-    return creatorId === currentBizId ? 'buying' : 'supplying';
+    return isCreator ? 'buying' : 'supplying';
   }
 
   isCurrentUserCreator(): boolean {
     const details = this.activeDealDetails();
     if (!details) return false;
+    if (details.access_role === 'creator') return true;
+    if (details.access_role === 'counterparty') return false;
     const currentBizId = this.authService.activeBusiness()?.id;
     const creatorId = details.deal.creator_business_id || details.participants?.creator?.id;
     return !!currentBizId && creatorId === currentBizId;
@@ -166,26 +208,107 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
       : Boolean(details.acceptances_status.counterparty_accepted);
   }
 
+  didPartnerProposeCurrentVersion(): boolean {
+    const details = this.activeDealDetails();
+    if (!details || (details.deal.current_version || 1) <= 1) return false;
+    const proposerBizId = details.acceptances_status?.proposed_by_business_id || details.current_version?.created_by_business_id;
+    const myBizId = this.authService.activeBusiness()?.id
+      || (this.isCurrentUserCreator() ? details.deal.creator_business_id : details.deal.counterparty_business_id);
+    if (!proposerBizId || !myBizId) return false;
+    return proposerBizId !== myBizId;
+  }
+
+  previousAgreementVersion() {
+    const details = this.activeDealDetails();
+    if (!details?.all_versions || details.all_versions.length < 2) return null;
+    const currentNum = details.deal.current_version || 1;
+    return details.all_versions.find(v => v.version_number === currentNum - 1) || details.all_versions[1] || null;
+  }
+
   getSellerName(): string {
     const details = this.activeDealDetails();
-    if (!details) return 'Seller';
+    const fallback = this.isServiceDeal() ? 'Service Provider' : 'Seller';
+    if (!details) return fallback;
     const creatorRole = details.deal.creator_role;
     if (creatorRole === 'seller') {
-      return details.participants?.creator?.name || 'Seller';
+      return details.participants?.creator?.name || fallback;
     }
     if (creatorRole === 'buyer') {
-      return details.participants?.counterparty?.name || details.deal.counterparty_business_name || 'Seller';
+      return details.participants?.counterparty?.name || details.deal.counterparty_business_name || fallback;
     }
-    return details.participants?.counterparty?.name || details.participants?.creator?.name || 'Seller';
+    return details.participants?.counterparty?.name || details.participants?.creator?.name || fallback;
+  }
+
+  getBuyerName(): string {
+    const details = this.activeDealDetails();
+    const fallback = this.isServiceDeal() ? 'Client' : 'Buyer';
+    if (!details) return fallback;
+    const creatorRole = details.deal.creator_role;
+    if (creatorRole === 'buyer') {
+      return details.participants?.creator?.name || fallback;
+    }
+    if (creatorRole === 'seller') {
+      return details.participants?.counterparty?.name || details.deal.counterparty_business_name || fallback;
+    }
+    return details.participants?.creator?.name || fallback;
+  }
+
+  resolveMediaUrl(rawUrl?: string | null, evidenceId?: string | null): string {
+    const apiOrigin = environment.apiUrl.replace(/\/api\/v1\/?$/, '');
+    if (rawUrl) {
+      if (/^https?:\/\//i.test(rawUrl)) return rawUrl;
+      if (rawUrl.startsWith('/')) return `${apiOrigin}${rawUrl}`;
+      return `${apiOrigin}/${rawUrl}`;
+    }
+    if (evidenceId) {
+      const dealId = this.activeDealDetails()?.deal?.id || this.dealId();
+      const token = this.authService.getToken() || '';
+      return `${this.dealService.apiUrl}/${dealId}/evidence/${evidenceId}/download?token=${encodeURIComponent(token)}`;
+    }
+    return '';
+  }
+
+  isImageFile(mimeType?: string | null, fileName?: string | null): boolean {
+    if (mimeType) {
+      return mimeType.toLowerCase().startsWith('image/');
+    }
+    if (fileName) {
+      return /\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(fileName);
+    }
+    return true;
   }
 
   getEvidenceUrl(photo: { id: string; preview_url?: string }): string {
-    const dealId = this.activeDealDetails()?.deal?.id || this.dealId();
-    if (photo.preview_url && /^https?:\/\//i.test(photo.preview_url)) {
-      return photo.preview_url;
+    return this.resolveMediaUrl(photo.preview_url, photo.id);
+  }
+
+  canCurrentUserConfirmPayment(pmt: PaymentRecord): boolean {
+    if (!pmt || pmt.status !== 'reported') return false;
+    const details = this.activeDealDetails();
+    if (!details) return false;
+    const myDealRole = this.getDealRole(details.deal);
+    const myBizId = this.authService.activeBusiness()?.id
+      || (this.isCurrentUserCreator() ? details.deal.creator_business_id : details.deal.counterparty_business_id);
+    const recordedByBiz = pmt.recorded_by_business_id || pmt.payer_business_id;
+    const recordedBySeller = recordedByBiz === pmt.recipient_business_id && pmt.recipient_business_id !== pmt.payer_business_id;
+
+    // Seller can ALWAYS confirm any pending payment (especially Buyer's payment proofs).
+    // Buyer can confirm/acknowledge a pending payment receipt that the Seller uploaded.
+    if (myDealRole === 'supplying') return true;
+    if (myDealRole === 'buying' && recordedBySeller && recordedByBiz !== myBizId) return true;
+    return false;
+  }
+
+  getPaymentRecorderLabel(pmt: PaymentRecord): string {
+    const details = this.activeDealDetails();
+    const isService = this.isServiceDeal();
+    const recordedByBiz = pmt.recorded_by_business_id || pmt.payer_business_id;
+    const sellerBizId = details?.deal?.seller_business_id || pmt.recipient_business_id;
+    const isSellerRecorder = recordedByBiz === sellerBizId && sellerBizId !== pmt.payer_business_id;
+    if (pmt.recorded_by_business_name) {
+      return `${pmt.recorded_by_business_name} (${isSellerRecorder ? (isService ? 'Provider' : 'Seller') : (isService ? 'Client' : 'Buyer')})`;
     }
-    const token = this.authService.getToken() || '';
-    return `${this.dealService.apiUrl}/${dealId}/evidence/${photo.id}/download?token=${encodeURIComponent(token)}`;
+    return isSellerRecorder ? (isService ? 'Service Provider' : 'Seller') : (isService ? 'Client' : 'Buyer');
   }
 
   getShareLink(dealId: string): string {
@@ -215,12 +338,19 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
 
   getPartnerName(): string {
     const details = this.activeDealDetails();
+    const isService = this.isServiceDeal();
     if (!details) return 'Trading Partner';
     const isCreator = this.isCurrentUserCreator();
     if (isCreator) {
-      return details.participants?.counterparty?.name || details.deal.counterparty_business_name || 'Supplier Partner';
+      const fallback = this.getDealRole(details.deal) === 'buying'
+        ? (isService ? 'Service Provider' : 'Seller')
+        : (isService ? 'Client' : 'Buyer');
+      return details.participants?.counterparty?.name || details.deal.counterparty_business_name || fallback;
     } else {
-      return details.participants?.creator?.name || details.deal.creator_business_name || 'Buyer Partner';
+      const fallback = this.getDealRole(details.deal) === 'buying'
+        ? (isService ? 'Service Provider' : 'Seller')
+        : (isService ? 'Client' : 'Buyer');
+      return details.participants?.creator?.name || details.deal.creator_business_name || fallback;
     }
   }
 
@@ -290,24 +420,29 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
     return this.verifyIdTypes.find(x => x.value === t) || this.verifyIdTypes[0];
   });
 
-  // Waybill Form State
+  // Waybill / Delivery / Service Completion Form State
   waybillCarrier = signal('');
   waybillPlate = signal('');
   waybillDriver = signal('');
   waybillChecklist = signal('');
   waybillFile = signal<File | null>(null);
+  waybillSubmitting = signal(false);
 
-  // Payment Form State
+  // Payment Form State (supports Full & Installments for BOTH Buyer and Seller)
   paymentMode = signal<'full' | 'instalment'>('full');
   paymentAmount = signal<number | null>(null);
+  paymentMethod = signal<string>('bank_transfer');
+  paymentInstallmentLabel = signal<string>('');
   paymentBankRef = signal('');
   paymentPayerNotes = signal('');
+  paymentConfirmImmediately = signal<boolean>(true);
   paymentReceiptFile = signal<File | null>(null);
   paymentReceiptPreview = signal<string | null>(null);
   paymentSubmitting = signal(false);
 
-  // Terms Edit State
+  // Terms Edit & Diff State
   showTermsEditModal = signal(false);
+  showPreviousTermsDiff = signal(false);
   termsEditText = signal('');
   termsEditSubmitting = signal(false);
 
@@ -473,14 +608,17 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
   }
 
   private assembleSocialFeed(details: DealDetailsResponse): void {
-    const currentBizId = this.authService.activeBusiness()?.id;
-    const isCreator = details.deal.creator_business_id === currentBizId;
+    const currentBizId = this.authService.activeBusiness()?.id
+      || (this.isCurrentUserCreator() ? details.deal.creator_business_id : details.deal.counterparty_business_id);
+    const isCreator = this.isCurrentUserCreator();
+    const myDealRole = this.getDealRole(details.deal);
+    const isService = details.deal.deal_type === 'service';
     const items: SocialFeedItem[] = [];
 
-    // 1. Contract Terms & Agreement
-    const partnerAccepted = details.acceptances_status?.counterparty_accepted;
-    const isPendingMySignature = !isCreator && !partnerAccepted;
+    const sortedVersions = [...(details.all_versions || [])].sort((a, b) => a.version_number - b.version_number);
+    const v1 = sortedVersions[0];
 
+    // 1. Original Deal Creation Event (v1.0)
     items.push({
       id: `deal-created-${details.deal.id}`,
       dealId: details.deal.id,
@@ -489,28 +627,59 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
       type: 'invitation',
       timestamp: details.deal.created_at,
       actorName: details.participants.creator.name,
-      actorRole: 'supplier',
+      actorRole: details.deal.creator_role === 'seller' ? 'supplier' : 'buyer',
       isCurrentUserActor: isCreator,
       dealData: details.deal,
-      termsText: details.current_version?.terms_text || 'Mutual commercial agreement under Digital Watchdog trade protection.',
-      versionNumber: details.deal.current_version,
-      needsCounterpartyAcceptance: isPendingMySignature
+      termsText: v1?.terms_text || details.current_version?.terms_text || 'Mutual commercial agreement under Digital Watchdog.',
+      versionNumber: 1,
+      isCurrentVersion: details.deal.current_version === 1,
+      needsCounterpartyAcceptance: details.deal.current_version === 1 && !this.hasCurrentUserAccepted()
     });
 
-    const token = this.authService.getToken() || '';
+    // 1b. Terms Revisions (v2.0, v3.0, ...) rendered prominently in Timeline so BOTH parties see changes & confirm!
+    sortedVersions
+      .filter(v => v.version_number > 1)
+      .forEach(ver => {
+        const isSelfProposer = Boolean(currentBizId && ver.created_by_business_id === currentBizId);
+        const isCurrent = ver.version_number === details.deal.current_version;
+        const awaitingMyConfirm = isCurrent
+          && ['draft', 'awaiting_acceptance'].includes(details.deal.status)
+          && !this.hasCurrentUserAccepted();
 
-    const myDealRole = this.getDealRole(details.deal);
+        items.push({
+          id: `terms-v${ver.version_number}-${ver.id}`,
+          dealId: details.deal.id,
+          dealRef: details.deal.reference_no,
+          dealTitle: details.deal.title,
+          type: 'terms_revision',
+          timestamp: ver.created_at,
+          actorName: isSelfProposer
+            ? (this.authService.activeBusiness()?.name || 'You')
+            : (ver.created_by_business_name || this.getPartnerName()),
+          actorRole: 'system',
+          isCurrentUserActor: isSelfProposer,
+          termsText: ver.terms_text,
+          versionNumber: ver.version_number,
+          isCurrentVersion: isCurrent,
+          needsCounterpartyAcceptance: awaitingMyConfirm
+        });
+      });
+
     const sellerDisplayName = this.getSellerName();
-    const buyerDisplayName = details.deal.creator_role === 'buyer'
-      ? details.participants.creator.name
-      : (details.participants.counterparty?.name || details.participants.creator.name || 'Buyer');
+    const buyerDisplayName = this.getBuyerName();
 
-    // 2. Deliveries / Waybills
+    // 2. Deliveries / Service Completions (supports BOTH Seller & Buyer marking delivered/completed!)
     (details.deliveries || []).forEach(del => {
-      const isUploader = myDealRole === 'supplying';
-      const waybillPhoto = del.evidence_id
-        ? `${this.dealService.apiUrl}/${details.deal.id}/evidence/${del.evidence_id}/download?token=${encodeURIComponent(token)}`
-        : ((del as any).waybillPhotoUrl || (del as any).photo_url || '');
+      const recordedByBiz = del.recorded_by_business_id || del.sender_business_id;
+      const isSelfRecorder = Boolean(currentBizId && recordedByBiz === currentBizId);
+      const recordedBySeller = recordedByBiz === details.deal.seller_business_id || recordedByBiz === del.sender_business_id;
+      const actorName = isSelfRecorder
+        ? (this.authService.activeBusiness()?.name || 'You')
+        : (del.recorded_by_business_name || (recordedBySeller ? sellerDisplayName : buyerDisplayName));
+
+      const rawProofUrl = (del as any).waybillPhotoUrl || del.waybill_url || null;
+      const waybillPhoto = this.resolveMediaUrl(rawProofUrl, del.evidence_id);
+      const isImg = this.isImageFile(del.evidence_mime_type, del.evidence_file_name);
 
       items.push({
         id: `del-${del.id}`,
@@ -519,28 +688,34 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
         dealTitle: details.deal.title,
         type: 'delivery',
         timestamp: del.dispatch_date || del.created_at,
-        actorName: isUploader ? (this.authService.activeBusiness()?.name || 'You') : sellerDisplayName,
-        actorRole: 'supplier',
-        isCurrentUserActor: isUploader,
+        actorName,
+        actorRole: recordedBySeller ? 'supplier' : 'buyer',
+        isCurrentUserActor: isSelfRecorder,
         delivery: {
           ...del,
-          carrier: del.carrier || del.notes || 'Courier / Handover',
-          tracking_ref: del.tracking_ref || del.delivery_reference || 'DISPATCH',
-          waybillPhotoUrl: waybillPhoto
+          carrier: del.carrier || del.notes || (isService ? 'Service completion' : 'Direct handover'),
+          tracking_ref: del.tracking_ref || del.delivery_reference || (isService ? 'SERVICE' : 'HANDOVER'),
+          waybillPhotoUrl: waybillPhoto,
+          isImageProof: isImg
         },
-        needsBuyerAcknowledgement: myDealRole === 'buying' && del.status === 'dispatched'
+        needsBuyerAcknowledgement: myDealRole === 'buying' && !del.buyer_confirmed_at && del.status !== 'confirmed',
+        needsSellerAcknowledgement: myDealRole === 'supplying' && !del.seller_confirmed_at && del.status !== 'confirmed'
       });
     });
 
-    // 3. Payments
+    // 3. Payments & Receipts (supports Full & Installments logged by EITHER Buyer or Seller!)
     (details.payments || []).forEach(pmt => {
-      const isPayer = pmt.payer_business_id === currentBizId;
-      const receiptPhoto = pmt.evidence_id
-        ? `${this.dealService.apiUrl}/${details.deal.id}/evidence/${pmt.evidence_id}/download?token=${encodeURIComponent(token)}`
-        : ((pmt as any).receiptUrl || (pmt as any).receipt_url || '');
-      const payerName = pmt.payer_business_id === details.participants.creator.id
-        ? details.participants.creator.name
-        : (details.participants.counterparty?.name || buyerDisplayName);
+      const recordedByBiz = pmt.recorded_by_business_id || pmt.payer_business_id;
+      const isSelfRecorder = Boolean(currentBizId && recordedByBiz === currentBizId);
+      const rawReceiptUrl = pmt.receiptUrl || pmt.receipt_url || null;
+      const receiptPhoto = this.resolveMediaUrl(rawReceiptUrl, pmt.evidence_id);
+      const isImg = this.isImageFile(pmt.evidence_mime_type, pmt.evidence_file_name);
+
+      const recorderName = isSelfRecorder
+        ? (this.authService.activeBusiness()?.name || 'You')
+        : (pmt.recorded_by_business_name || (recordedByBiz === details.participants.creator.id
+            ? details.participants.creator.name
+            : (details.participants.counterparty?.name || buyerDisplayName)));
 
       items.push({
         id: `pmt-${pmt.id}`,
@@ -549,14 +724,15 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
         dealTitle: details.deal.title,
         type: 'payment',
         timestamp: pmt.created_at,
-        actorName: isPayer ? (this.authService.activeBusiness()?.name || 'You') : payerName,
-        actorRole: 'buyer',
-        isCurrentUserActor: isPayer,
+        actorName: recorderName,
+        actorRole: recordedByBiz === pmt.recipient_business_id ? 'supplier' : 'buyer',
+        isCurrentUserActor: isSelfRecorder,
         payment: {
           ...pmt,
-          receiptUrl: receiptPhoto
+          receiptUrl: receiptPhoto,
+          isImageReceipt: isImg
         },
-        needsRecipientConfirmation: !isPayer && pmt.status === 'reported'
+        needsRecipientConfirmation: this.canCurrentUserConfirmPayment(pmt)
       });
     });
 
@@ -570,7 +746,7 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
         dealTitle: details.deal.title,
         type: 'dispute',
         timestamp: disp.created_at,
-        actorName: isRaiser ? (this.authService.activeBusiness()?.name || 'You') : 'Trading Partner',
+        actorName: isRaiser ? (this.authService.activeBusiness()?.name || 'You') : this.getPartnerName(),
         actorRole: 'buyer',
         isCurrentUserActor: isRaiser,
         dispute: disp
@@ -924,10 +1100,10 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
   }
 
   executeConfirmedPayment(dealId: string, paymentId: string): void {
-    this.dealService.updatePaymentStatus(dealId, paymentId, 'confirmed', 'Direct transfer verified on bank account').subscribe({
+    this.dealService.updatePaymentStatus(dealId, paymentId, 'confirmed', 'Payment proof verified and confirmed on ledger').subscribe({
       next: () => {
         triggerHapticFeedback('success');
-        this.notificationService.showSuccess('Payment receipt confirmed! Direct transfer marked verified on ledger.');
+        this.notificationService.showSuccess('Payment confirmed! Ledger balance updated.');
         this.loadDealContext(dealId);
       },
       error: (err: any) => {
@@ -937,19 +1113,47 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
     });
   }
 
-  acknowledgeDelivery(dealId: string, deliveryId: string): void {
-    this.dealService.updateDeliveryStatus(dealId, deliveryId, 'delivered', 'Verified intact on site').subscribe({
+  onDisputePayment(dealId: string, paymentId: string): void {
+    this.dealService.updatePaymentStatus(dealId, paymentId, 'disputed', 'Payment proof flagged for review').subscribe({
       next: () => {
-        this.notificationService.showSuccess('Delivery verified intact on site!');
+        triggerHapticFeedback('warning');
+        this.notificationService.showWarning('Payment receipt flagged as disputed.');
         this.loadDealContext(dealId);
       },
       error: (err: any) => {
-        this.notificationService.showError(err.error?.error?.message || 'Failed verifying delivery');
+        this.notificationService.showError(err.error?.error?.message || 'Failed flagging payment');
       }
     });
   }
 
-  // --- Waybill Upload Drawer ---
+  acknowledgeDelivery(dealId: string, deliveryId: string): void {
+    const isService = this.isServiceDeal();
+    const note = isService ? 'Service completion confirmed' : 'Delivery confirmed intact';
+    this.dealService.updateDeliveryStatus(dealId, deliveryId, 'confirmed', note).subscribe({
+      next: () => {
+        triggerHapticFeedback('success');
+        this.notificationService.showSuccess(
+          isService ? 'Service completion confirmed!' : 'Delivery confirmed!'
+        );
+        this.loadDealContext(dealId);
+      },
+      error: (err: any) => {
+        this.notificationService.showError(err.error?.error?.message || 'Failed confirming delivery');
+      }
+    });
+  }
+
+  // --- Delivery / Service Completion Drawer (Available to BOTH Seller & Buyer!) ---
+  openWaybillDrawer(): void {
+    this.waybillCarrier.set('');
+    this.waybillPlate.set('');
+    this.waybillDriver.set('');
+    this.waybillChecklist.set('');
+    this.waybillFile.set(null);
+    this.waybillSubmitting.set(false);
+    this.showWaybillDrawer.set(true);
+  }
+
   onWaybillFileSelected(event: Event): void {
     const target = event.target as HTMLInputElement;
     if (target.files && target.files.length > 0) {
@@ -959,22 +1163,33 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
 
   submitWaybillProof(): void {
     const dealId = this.dealId();
-    if (!dealId) return;
+    if (!dealId || this.waybillSubmitting()) return;
 
-    const carrier = this.waybillCarrier().trim();
-    if (!carrier) {
-      this.notificationService.showError('Please enter the carrier or logistics company.');
-      return;
-    }
+    const isService = this.isServiceDeal();
+    const isSeller = this.getDealRole(this.activeDealDetails()?.deal) === 'supplying';
+    const methodText = this.waybillCarrier().trim()
+      || (isService
+        ? (isSeller ? 'Service completed & delivered' : 'Service received & confirmed')
+        : (isSeller ? 'Direct handover / delivery' : 'Item received in person'));
+    const refText = this.waybillPlate().trim();
+
+    this.waybillSubmitting.set(true);
 
     const payload: any = {
-      tracking_ref: `WB-${Math.floor(100000 + Math.random() * 900000)}`,
-      carrier: this.waybillPlate().trim() ? `${carrier} (${this.waybillPlate().trim()})` : carrier,
+      delivery_reference: refText || undefined,
+      carrier: methodText,
       dispatch_date: new Date().toISOString(),
       items: [
-        { name: this.waybillChecklist().trim() || 'Contract Consignment', quantity: 1, unit: 'Consignment' }
+        {
+          name: this.waybillChecklist().trim() || this.activeDealDetails()?.deal?.title || (isService ? 'Agreed Service' : 'Agreed Item'),
+          quantity: 1,
+          unit: isService ? 'Service' : 'Item'
+        }
       ],
-      notes: this.waybillDriver().trim() ? `Driver: ${this.waybillDriver().trim()}` : 'Dispatched via verified carrier'
+      notes: [
+        this.waybillDriver().trim() ? `Contact: ${this.waybillDriver().trim()}` : '',
+        this.waybillChecklist().trim()
+      ].filter(Boolean).join(' | ') || (isService ? 'Marked service completed' : 'Marked product delivered')
     };
 
     const proceedWithDelivery = (evidenceId: string | null = null) => {
@@ -984,13 +1199,20 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
 
       this.dealService.recordDelivery(dealId, payload).subscribe({
         next: () => {
-          this.notificationService.showSuccess('Waybill photo uploaded to trade timeline!');
+          this.waybillSubmitting.set(false);
+          triggerHapticFeedback('success');
+          this.notificationService.showSuccess(
+            isService
+              ? 'Service completion logged on the timeline!'
+              : (isSeller ? 'Delivery logged on the timeline!' : 'Product marked as delivered & received!')
+          );
           this.showWaybillDrawer.set(false);
           this.waybillFile.set(null);
           this.loadDealContext(dealId);
         },
         error: (err: any) => {
-          this.notificationService.showError(err.error?.error?.message || 'Failed dispatching waybill');
+          this.waybillSubmitting.set(false);
+          this.notificationService.showError(err.error?.error?.message || 'Failed recording delivery update');
         }
       });
     };
@@ -999,14 +1221,15 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
     if (file) {
       const formData = new FormData();
       formData.append('file', file);
-      formData.append('notes', `Waybill dispatch document for carrier ${carrier}`);
+      formData.append('notes', isService ? `Service deliverable / proof (${methodText})` : `Delivery proof (${methodText})`);
 
       this.dealService.uploadEvidence(dealId, formData).subscribe({
         next: (res) => {
           proceedWithDelivery(res.id);
         },
         error: (err: any) => {
-          this.notificationService.showError(err.error?.error?.message || 'Failed uploading waybill proof');
+          this.waybillSubmitting.set(false);
+          this.notificationService.showError(err.error?.error?.message || 'Failed uploading proof file');
         }
       });
     } else {
@@ -1014,13 +1237,20 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
     }
   }
 
-  // --- Payment Drawer ---
+  // --- Payment & Receipt Drawer (Available to BOTH Buyer & Seller, Full or Installments!) ---
   openPaymentDrawer(): void {
     const remaining = this.reconciliation().outstandingValue;
-    this.paymentMode.set('full');
-    this.paymentAmount.set(remaining > 0 ? remaining : null);
+    const agreed = this.reconciliation().agreedValue;
+    const isSeller = this.getDealRole(this.activeDealDetails()?.deal) === 'supplying';
+    const existingCount = this.reconciliation().paymentCount;
+
+    this.paymentMode.set(remaining > 0 && remaining < agreed ? 'instalment' : 'full');
+    this.paymentAmount.set(remaining > 0 ? remaining : (agreed > 0 ? agreed : null));
+    this.paymentMethod.set('bank_transfer');
+    this.paymentInstallmentLabel.set(existingCount > 0 ? `Installment #${existingCount + 1}` : '');
     this.paymentBankRef.set('');
     this.paymentPayerNotes.set('');
+    this.paymentConfirmImmediately.set(isSeller);
     this.paymentReceiptFile.set(null);
     this.paymentReceiptPreview.set(null);
     this.paymentSubmitting.set(false);
@@ -1029,9 +1259,25 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
 
   setPaymentMode(mode: 'full' | 'instalment'): void {
     this.paymentMode.set(mode);
+    const remaining = this.reconciliation().outstandingValue;
     if (mode === 'full') {
-      const remaining = this.reconciliation().outstandingValue;
       this.paymentAmount.set(remaining > 0 ? remaining : null);
+      this.paymentInstallmentLabel.set('');
+    } else {
+      const existingCount = this.reconciliation().paymentCount;
+      if (!this.paymentInstallmentLabel().trim()) {
+        this.paymentInstallmentLabel.set(existingCount === 0 ? '1st installment / Deposit' : `Installment #${existingCount + 1}`);
+      }
+    }
+  }
+
+  setInstallmentPercent(percent: number): void {
+    const base = this.reconciliation().outstandingValue > 0
+      ? this.reconciliation().outstandingValue
+      : this.reconciliation().agreedValue;
+    const computedAmt = Math.round((base * percent) / 100);
+    if (computedAmt > 0) {
+      this.paymentAmount.set(computedAmt);
     }
   }
 
@@ -1060,19 +1306,17 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
 
   submitPaymentReport(): void {
     const dealId = this.dealId();
-    if (!dealId) return;
+    if (!dealId || this.paymentSubmitting()) return;
 
     const amount = Number(this.paymentAmount()) || 0;
     if (amount <= 0) {
-      this.notificationService.showError('Please enter a valid transfer amount.');
+      this.notificationService.showError('Please enter a valid payment amount.');
       return;
     }
 
-    const bankRef = this.paymentBankRef().trim();
-    if (!bankRef) {
-      this.notificationService.showError('Please enter a bank reference or NIP session ID.');
-      return;
-    }
+    const bankRef = this.paymentBankRef().trim() || `RCPT-${Date.now().toString().slice(-6)}`;
+    const isSeller = this.getDealRole(this.activeDealDetails()?.deal) === 'supplying';
+    const isInstallment = this.paymentMode() === 'instalment';
 
     this.paymentSubmitting.set(true);
 
@@ -1083,8 +1327,12 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
         reported_amount: amount,
         currency: dealCurrency,
         reference_no: bankRef,
+        payment_method: this.paymentMethod() || 'bank_transfer',
+        payment_type: isInstallment ? 'installment' : 'full',
+        installment_label: isInstallment ? (this.paymentInstallmentLabel().trim() || 'Installment payment') : null,
+        confirm_immediately: isSeller ? this.paymentConfirmImmediately() : false,
         paid_at: new Date().toISOString(),
-        payer_notes: this.paymentPayerNotes().trim() || (this.paymentMode() === 'instalment' ? 'Milestone direct transfer' : 'Direct payment transfer')
+        notes: this.paymentPayerNotes().trim() || (isInstallment ? 'Installment payment receipt' : 'Full payment receipt')
       };
 
       if (evidenceId) {
@@ -1094,10 +1342,12 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
       this.dealService.recordPayment(dealId, payload).subscribe({
         next: () => {
           this.paymentSubmitting.set(false);
+          triggerHapticFeedback('success');
+          const formattedAmt = this.formatMoney(amount, dealCurrency);
           this.notificationService.showSuccess(
-            this.paymentMode() === 'instalment'
-              ? `Milestone direct transfer of ₦${amount.toLocaleString()} logged on timeline with proof!`
-              : `Direct payment proof of ₦${amount.toLocaleString()} logged on timeline with proof!`
+            isSeller && this.paymentConfirmImmediately()
+              ? `Payment receipt of ${formattedAmt} uploaded & confirmed!`
+              : `Payment receipt of ${formattedAmt} uploaded to timeline!`
           );
           this.showPaymentDrawer.set(false);
           this.clearPaymentReceipt();
@@ -1114,7 +1364,7 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
     if (file) {
       const formData = new FormData();
       formData.append('file', file);
-      formData.append('notes', `Payment debit advice / transfer receipt for ref ${bankRef}`);
+      formData.append('notes', `Payment receipt (${isInstallment ? 'installment' : 'full'}) ref ${bankRef}`);
 
       this.dealService.uploadEvidence(dealId, formData).subscribe({
         next: (res) => {
@@ -1130,7 +1380,7 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
     }
   }
 
-  // --- Terms Editing ---
+  // --- Terms Editing & Revision Confirmation ---
   openTermsEdit(): void {
     const details = this.activeDealDetails();
     const currentTerms = details?.current_version?.terms_text || '';
@@ -1154,11 +1404,17 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
 
   submitTermsRevision(): void {
     const dealId = this.dealId();
-    if (!dealId) return;
+    if (!dealId || this.termsEditSubmitting()) return;
 
     const newTerms = this.termsEditText().trim();
     if (!newTerms) {
       this.notificationService.showError('Agreement terms cannot be empty.');
+      return;
+    }
+
+    const currentTerms = (this.activeDealDetails()?.current_version?.terms_text || '').trim();
+    if (newTerms === currentTerms) {
+      this.notificationService.showInfo('Make a change to the terms text before saving a new version.');
       return;
     }
 
@@ -1168,7 +1424,10 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
       next: (res: any) => {
         this.termsEditSubmitting.set(false);
         const ver = res?.new_version || res?.current_version || ((this.activeDealDetails()?.deal?.current_version || 1) + 1);
-        this.notificationService.showSuccess(`Agreement revised to Version ${ver}.0! Both parties must review and sign.`);
+        triggerHapticFeedback('success');
+        this.notificationService.showSuccess(
+          `Terms updated to v${ver}.0! ${this.getPartnerName()} will see the changes and confirm.`
+        );
         this.showTermsEditModal.set(false);
         this.loadDealContext(dealId);
       },
@@ -1612,8 +1871,11 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
     if (typeof window === 'undefined') return;
     const inviteUrl = `${window.location.origin}/d/${deal.id}`;
     const formatted = this.formatMoney(deal.amount, deal.currency);
+    const kindNote = deal.deal_type === 'service'
+      ? 'Review the service terms & confirm the deal here'
+      : 'Review the terms & confirm the deal here';
     const text = encodeURIComponent(
-      `Hello! Our protected agreement for "${deal.title}" (${formatted}) is ready on Digital Watchdog. Review item photos & lock the deal here: ${inviteUrl}`
+      `Hello! Our protected agreement for "${deal.title}" (${formatted}) is ready on Digital Watchdog. ${kindNote}: ${inviteUrl}`
     );
     window.open(`https://wa.me/?text=${text}`, '_blank');
   }
@@ -1622,8 +1884,11 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
     if (typeof window === 'undefined') return;
     const inviteUrl = `${window.location.origin}/d/${deal.id}`;
     const formatted = this.formatMoney(deal.amount, deal.currency);
+    const kindNote = deal.deal_type === 'service'
+      ? 'Review the service terms & confirm the deal here'
+      : 'Review the terms & confirm the deal here';
     const text = encodeURIComponent(
-      `Hello! Our protected agreement for "${deal.title}" (${formatted}) is ready on Digital Watchdog. Review item photos & lock the deal here: ${inviteUrl}`
+      `Hello! Our protected agreement for "${deal.title}" (${formatted}) is ready on Digital Watchdog. ${kindNote}: ${inviteUrl}`
     );
     window.open(`https://t.me/share/url?url=${encodeURIComponent(inviteUrl)}&text=${text}`, '_blank');
   }
