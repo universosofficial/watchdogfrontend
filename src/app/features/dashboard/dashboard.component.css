@@ -748,7 +748,7 @@
   .ov-deals-sheet {
     flex: 1 0 auto;
     border-radius: 33px 33px 0 0;
-    padding: 12px calc(20px + var(--safe-right, 0px)) calc(112px + var(--safe-bottom, 0px)) calc(20px + var(--safe-left, 0px));
+    padding: 12px calc(20px + var(--safe-right, 0px)) var(--bottom-nav-clearance, calc(126px + var(--safe-bottom, 0px))) calc(20px + var(--safe-left, 0px));
     min-height: clamp(220px, 34dvh, 380px);
   }
 }
@@ -774,6 +774,6 @@
 
   .ov-deals-sheet {
     min-height: 180px;
-    padding-bottom: calc(96px + var(--safe-bottom, 0px));
+    padding-bottom: var(--bottom-nav-clearance, calc(116px + var(--safe-bottom, 0px)));
   }
 }

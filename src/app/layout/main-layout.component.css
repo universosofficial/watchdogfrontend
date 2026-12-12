@@ -627,25 +627,29 @@
 
 /* Main Scroll Canvas */
 .workspace-main-content {
-  flex: 1;
+  position: relative;
+  flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;
 }
 
 /* Command Palette */
 .palette-backdrop {
   position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.18);
-  backdrop-filter: blur(5px);
+  top: var(--vv-offset-top, 0px);
+  left: 0;
+  right: 0;
+  height: var(--app-height, 100dvh);
+  background: rgba(15, 14, 24, 0.36);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   display: flex;
   align-items: flex-start;
   justify-content: center;
   padding: calc(min(12dvh, 84px) + var(--safe-top, 0px)) calc(16px + var(--safe-right, 0px)) calc(16px + var(--safe-bottom, 0px)) calc(16px + var(--safe-left, 0px));
-  z-index: 1100;
+  z-index: 3000;
 }
 
 .palette-dialog {
@@ -836,7 +840,7 @@
     display: grid;
     grid-template-columns: repeat(5, 1fr);
     align-items: center;
-    height: calc(78px + var(--safe-bottom, 0px));
+    height: var(--bottom-nav-height, calc(78px + var(--safe-bottom, 0px)));
     width: 100%;
     position: fixed;
     bottom: 0;
@@ -888,11 +892,11 @@
 
   .mob-plus-circle {
     position: absolute;
-    top: -32px;
+    top: -26px;
     left: 50%;
     transform: translateX(-50%);
-    width: 56px;
-    height: 56px;
+    width: 54px;
+    height: 54px;
     border-radius: 50%;
     background: var(--caku-purple-gradient);
     color: #ffffff;
@@ -917,14 +921,14 @@
   }
 
   .mobile-bottom-nav {
-    height: calc(60px + var(--safe-bottom, 0px));
+    height: var(--bottom-nav-height, calc(60px + var(--safe-bottom, 0px)));
     padding: 6px calc(6px + var(--safe-right, 0px)) calc(6px + var(--safe-bottom, 0px)) calc(6px + var(--safe-left, 0px));
   }
 
   .mob-plus-circle {
-    top: -22px;
-    width: 46px;
-    height: 46px;
+    top: -20px;
+    width: 44px;
+    height: 44px;
   }
 
   .mob-nav-item {

@@ -416,7 +416,7 @@
   .history-sheet {
     flex: 1 0 auto;
     border-radius: 33px 33px 0 0;
-    padding: 20px calc(18px + var(--safe-right, 0px)) calc(112px + var(--safe-bottom, 0px)) calc(18px + var(--safe-left, 0px));
+    padding: 20px calc(18px + var(--safe-right, 0px)) var(--bottom-nav-clearance, calc(126px + var(--safe-bottom, 0px))) calc(18px + var(--safe-left, 0px));
     min-height: 0;
   }
 

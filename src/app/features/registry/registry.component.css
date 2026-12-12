@@ -10,7 +10,7 @@
 .registry-page-container {
   max-width: 1280px;
   margin: 0 auto;
-  padding: 8px 4px 60px;
+  padding: 8px 4px var(--bottom-nav-clearance, 60px);
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -754,15 +754,20 @@
    ========================================================================== */
 .dossier-modal-backdrop {
   position: fixed;
-  inset: 0;
+  top: var(--vv-offset-top, 0px);
+  left: 0;
+  right: 0;
+  height: var(--app-height, 100dvh);
   background: rgba(3, 17, 48, 0.65);
   backdrop-filter: blur(6px);
-  z-index: 2000;
+  -webkit-backdrop-filter: blur(6px);
+  z-index: 3000;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: calc(16px + var(--safe-top, 0px)) calc(16px + var(--safe-right, 0px)) calc(16px + var(--safe-bottom, 0px)) calc(16px + var(--safe-left, 0px));
+  padding: calc(16px + var(--safe-top, 0px)) calc(16px + var(--safe-right, 0px)) calc(20px + var(--safe-bottom, 0px)) calc(16px + var(--safe-left, 0px));
   animation: fadeIn 0.15s ease-out;
+  overflow: hidden;
 }
 
 .dossier-modal-window {

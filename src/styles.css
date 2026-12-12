@@ -110,15 +110,6 @@
   --sidebar-width: 244px;
   --topbar-height: 60px;
 
-  /* Cross-device dynamic viewport height & edge-to-edge safe areas
-     (--safe-area-inset-* injected by Capacitor 8 SystemBars on Android 15/16 WebView;
-      env(safe-area-inset-*) used on iOS, PWAs & browsers) */
-  --safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
-  --safe-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
-  --safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
-  --safe-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
-  --app-height: 100vh;
-
   /* Legacy Aliases */
   --dw-brand: var(--accent-primary);
   --dw-brand-hover: var(--accent-primary-hover);
@@ -186,6 +177,20 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+}
+
+:root {
+  /* Cross-device dynamic viewport height & edge-to-edge safe areas
+     (--safe-area-inset-* injected by Capacitor 8 SystemBars on Android 15/16 WebView;
+      env(safe-area-inset-*) used on iOS, PWAs & browsers) */
+  --safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --safe-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
+  --safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --safe-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+  --app-height: 100vh;
+  --vv-offset-top: 0px;
+  --bottom-nav-height: 0px;
+  --bottom-nav-clearance: 40px;
 }
 
 @supports (height: 100dvh) {
@@ -785,19 +790,25 @@ button, input, select, textarea {
 
 /* ==========================================================================
    Caku Modals (Exact Frame 4 "Confirm" Spec: Blur 5px · 32px Radius)
+   Flex-Column Architecture: Pinned Header + Scrollable Body + Pinned Footer
+   Guaranteed above bottom nav and within exact visible viewport height
    ========================================================================== */
 .modal-backdrop,
 .dw-modal-backdrop {
   position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.18);
-  backdrop-filter: blur(5px);
-  -webkit-backdrop-filter: blur(5px);
+  top: var(--vv-offset-top, 0px);
+  left: 0;
+  right: 0;
+  height: var(--app-height, 100dvh);
+  background: rgba(15, 14, 24, 0.36);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1000;
-  padding: calc(16px + var(--safe-top)) calc(16px + var(--safe-right)) calc(16px + var(--safe-bottom)) calc(16px + var(--safe-left));
+  z-index: 3000;
+  padding: calc(16px + var(--safe-top)) calc(16px + var(--safe-right)) calc(20px + var(--safe-bottom)) calc(16px + var(--safe-left));
+  overflow: hidden;
 }
 
 .modal-card,
@@ -806,14 +817,25 @@ button, input, select, textarea {
   background: var(--bg-surface);
   color: var(--text-primary);
   border: none;
-  border-radius: 32px;
+  border-radius: 28px;
   box-shadow: var(--shadow-lg);
   max-width: 480px;
   width: 100%;
-  max-height: calc(var(--app-height) - 32px - var(--safe-top) - var(--safe-bottom));
-  overflow-y: auto;
+  max-height: calc(var(--app-height, 100dvh) - 36px - var(--safe-top) - var(--safe-bottom));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
+}
+
+.modal-card > form,
+.modal-dialog > form,
+.dw-modal > form {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .modal-card.modal-lg,
@@ -828,14 +850,16 @@ button, input, select, textarea {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 24px 24px 16px;
+  padding: 20px 22px 14px;
   border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+  background: var(--bg-surface);
 }
 
 .modal-title,
 .dw-modal-title {
   font-family: var(--font-heading);
-  font-size: 1.25rem;
+  font-size: 1.2rem;
   font-weight: 800;
   color: var(--text-primary);
   margin: 0;
@@ -849,7 +873,11 @@ button, input, select, textarea {
 }
 
 .modal-body {
-  padding: 20px 24px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 18px 22px;
 }
 
 .modal-footer,
@@ -858,12 +886,16 @@ button, input, select, textarea {
   align-items: center;
   justify-content: flex-end;
   gap: 10px;
-  padding: 16px 24px 24px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+  padding: 14px 22px 18px;
   border-top: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
 }
 
 .dw-modal {
   padding: 24px;
+  overflow-y: auto;
 }
 
 /* Dev Tools Floating Pill (Dev Mode Only) */
@@ -906,30 +938,58 @@ button, input, select, textarea {
 }
 
 /* ==========================================================================
-   Mobile Ergonomics (375px Caku Mobile Proportions)
+   Mobile Ergonomics (All Screen Heights & Edge-to-Edge Safe Areas)
    ========================================================================== */
 @media (max-width: 860px) {
   .dw-page-shell {
-    padding: 16px calc(16px + var(--safe-right)) calc(116px + var(--safe-bottom)) calc(16px + var(--safe-left));
+    padding: 16px calc(16px + var(--safe-right)) var(--bottom-nav-clearance) calc(16px + var(--safe-left));
   }
   .dw-dev-pill-wrapper {
     display: none !important;
   }
 }
 
+@media (max-width: 768px) {
+  :root {
+    --bottom-nav-height: calc(78px + var(--safe-bottom));
+    --bottom-nav-clearance: calc(126px + var(--safe-bottom));
+  }
+}
+
+@media (max-width: 768px) and (max-height: 560px) {
+  :root {
+    --bottom-nav-height: calc(60px + var(--safe-bottom));
+    --bottom-nav-clearance: calc(98px + var(--safe-bottom));
+  }
+}
+
 @media (max-width: 640px) {
   .modal-backdrop,
   .dw-modal-backdrop {
-    align-items: flex-end;
-    padding: calc(12px + var(--safe-top)) calc(12px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(12px + var(--safe-left));
+    align-items: center;
+    padding: calc(14px + var(--safe-top)) calc(12px + var(--safe-right)) calc(20px + var(--safe-bottom)) calc(12px + var(--safe-left));
   }
 
   .modal-dialog,
   .modal-card,
   .dw-modal {
     max-width: 100%;
-    border-radius: 32px;
-    max-height: calc(var(--app-height) - 24px - var(--safe-top) - var(--safe-bottom));
+    border-radius: 26px;
+    max-height: calc(var(--app-height, 100dvh) - 34px - var(--safe-top) - var(--safe-bottom));
+  }
+
+  .modal-header,
+  .dw-modal-header {
+    padding: 16px 18px 12px;
+  }
+
+  .modal-body {
+    padding: 16px 18px;
+  }
+
+  .modal-footer,
+  .dw-modal-footer {
+    padding: 12px 18px 16px;
   }
 
   .dw-input,
@@ -948,34 +1008,50 @@ button, input, select, textarea {
   .modal-backdrop,
   .dw-modal-backdrop {
     align-items: center;
-    padding: calc(10px + var(--safe-top)) calc(12px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(12px + var(--safe-left));
+    padding: calc(8px + var(--safe-top)) calc(12px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(12px + var(--safe-left));
   }
 
   .modal-dialog,
   .modal-card,
   .dw-modal {
-    border-radius: 24px;
-    max-height: calc(var(--app-height) - 20px - var(--safe-top) - var(--safe-bottom));
+    border-radius: 22px;
+    max-height: calc(var(--app-height, 100dvh) - 20px - var(--safe-top) - var(--safe-bottom));
   }
 
   .modal-header,
   .dw-modal-header {
-    padding: 16px 18px 12px;
+    padding: 14px 16px 10px;
   }
 
   .modal-body {
-    padding: 14px 18px;
+    padding: 12px 16px;
   }
 
   .modal-footer,
   .dw-modal-footer {
-    padding: 12px 18px 16px;
+    padding: 10px 16px 14px;
   }
 
   .dw-page-shell {
     padding-top: 12px;
-    padding-bottom: calc(88px + var(--safe-bottom));
+    padding-bottom: var(--bottom-nav-clearance);
   }
+}
+
+/* Whenever ANY modal is open across the app, hide bottom nav & floating mobile bars
+   and elevate main scroll container so modal footers can NEVER be trapped underneath */
+html.modal-open .mobile-bottom-nav,
+html.modal-open .mobile-action-bar,
+html:has(.modal-backdrop, .dw-modal-backdrop, .dossier-modal-backdrop, .palette-backdrop) .mobile-bottom-nav,
+html:has(.modal-backdrop, .dw-modal-backdrop, .dossier-modal-backdrop, .palette-backdrop) .mobile-action-bar {
+  display: none !important;
+  pointer-events: none !important;
+}
+
+html.modal-open .workspace-main-content,
+html:has(.modal-backdrop, .dw-modal-backdrop, .dossier-modal-backdrop, .palette-backdrop) .workspace-main-content {
+  overflow: hidden !important;
+  z-index: 2500 !important;
 }
 
 /* Reclaim full vertical space while virtual keyboard is open on mobile */

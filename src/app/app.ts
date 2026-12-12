@@ -77,6 +77,7 @@ export class App implements OnInit, OnDestroy {
       const vv = window.visualViewport;
       const currentW = Math.round(vv?.width || window.innerWidth);
       const currentH = Math.round(vv?.height || window.innerHeight);
+      const offsetTop = Math.max(0, Math.round(vv?.offsetTop || 0));
 
       if (currentH <= 0) return;
 
@@ -91,6 +92,7 @@ export class App implements OnInit, OnDestroy {
       }
 
       root.style.setProperty('--app-height', `${currentH}px`);
+      root.style.setProperty('--vv-offset-top', `${offsetTop}px`);
 
       const shrunkVsWindow = window.innerHeight - currentH;
       const shrunkVsBaseline = this.baselineViewportHeight - currentH;
@@ -103,6 +105,24 @@ export class App implements OnInit, OnDestroy {
     };
 
     syncViewport();
+
+    // Keep html.modal-open synchronized whenever any modal/dialog mounts or unmounts anywhere in the app
+    const syncModalState = () => {
+      const hasModal = Boolean(
+        document.querySelector('.modal-backdrop, .dw-modal-backdrop, .dossier-modal-backdrop, .palette-backdrop')
+      );
+      root.classList.toggle('modal-open', hasModal);
+    };
+    syncModalState();
+
+    const modalObserver = new MutationObserver(syncModalState);
+    if (document.body) {
+      modalObserver.observe(document.body, { childList: true, subtree: true });
+      this.viewportCleanup.push(() => {
+        modalObserver.disconnect();
+        root.classList.remove('modal-open');
+      });
+    }
 
     const onResize = () => syncViewport();
     const onOrientation = () => {
@@ -127,7 +147,11 @@ export class App implements OnInit, OnDestroy {
 
     if (window.visualViewport) {
       window.visualViewport.addEventListener('resize', onResize);
-      this.viewportCleanup.push(() => window.visualViewport?.removeEventListener('resize', onResize));
+      window.visualViewport.addEventListener('scroll', onResize);
+      this.viewportCleanup.push(
+        () => window.visualViewport?.removeEventListener('resize', onResize),
+        () => window.visualViewport?.removeEventListener('scroll', onResize)
+      );
     }
   }
 
