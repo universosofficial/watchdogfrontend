@@ -153,10 +153,30 @@
         </div>
         @if (verificationService.isIdVerified() || verificationService.isBankVerified()) {
           <span class="dw-badge dw-badge-success">✓ Verified</span>
+        } @else if (verificationService.isIdPending()) {
+          <span class="dw-badge dw-badge-warning">Pending review</span>
+        } @else if (verificationService.isIdRejected()) {
+          <span class="dw-badge dw-badge-danger">Re-upload needed</span>
         } @else {
           <span class="dw-badge dw-badge-neutral">Done on first deal</span>
         }
       </div>
+
+      @if (verificationService.isIdRejected() && verificationService.idReviewNotes()) {
+        <div class="alert alert-danger mt-2 mb-0 text-xs">
+          <strong>Review note:</strong> {{ verificationService.idReviewNotes() }}
+        </div>
+      }
+
+      @if (verificationService.isBankVerified()) {
+        <div class="status-row">
+          <div>
+            <strong>CBN Bank Name Anchor</strong>
+            <div class="text-xs text-muted">{{ authService.activeBusiness()?.bank_name }} &middot; {{ authService.activeBusiness()?.verified_account_name }}</div>
+          </div>
+          <span class="dw-badge dw-badge-success">✓ Matched</span>
+        </div>
+      }
     </div>
   </section>
 
@@ -234,6 +254,16 @@
     <p class="dw-card-subtitle">Manage workspace settings or sign out of this device.</p>
 
     <div class="status-list mt-3">
+      @if (authService.currentUser()?.is_platform_admin) {
+        <div class="status-row">
+          <div>
+            <strong>KYC Review Queue (Admin)</strong>
+            <div class="text-xs text-muted">Review &amp; approve Seller/Service Provider Government IDs</div>
+          </div>
+          <a routerLink="/admin/kyc" class="dw-btn dw-btn-sm dw-btn-primary">Open Queue &rarr;</a>
+        </div>
+      }
+
       <div class="status-row">
         <div>
           <strong>Workspace settings</strong>

@@ -1563,6 +1563,12 @@
             <!-- STEP 2: GOVERNMENT ID -->
             @if (acceptVerifyStep() === 'id') {
               <div class="av-pane">
+                @if (verificationService.isIdRejected() && verificationService.idReviewNotes()) {
+                  <div class="alert alert-danger mb-3">
+                    <strong>Previous ID rejected:</strong> {{ verificationService.idReviewNotes() }}
+                  </div>
+                }
+
                 <div class="dw-form-group">
                   <label class="dw-label">Government ID type</label>
                   <div class="av-id-grid">
@@ -1637,10 +1643,90 @@
                 >
                   @if (verifyIdSubmitting()) {
                     <span class="spinner"></span>
-                    <span>Verifying &amp; signing deal...</span>
+                    <span>Submitting ID...</span>
                   } @else {
-                    <span>Verify &amp; accept deal &rarr;</span>
+                    <span>{{ verificationService.manualReviewRequired() ? 'Submit ID & continue' : 'Verify & accept deal' }} &rarr;</span>
                   }
+                </button>
+              </div>
+            }
+
+            <!-- PENDING REVIEW + OPTIONAL INSTANT CBN BANK NAME FAST-TRACK -->
+            @if (acceptVerifyStep() === 'pending_review') {
+              <div class="av-pane">
+                <div class="av-center mb-3">
+                  <span class="dw-badge dw-badge-warning mb-2">Pending Quick Review</span>
+                  <h4 class="av-heading">Government ID Submitted</h4>
+                  <p class="av-desc">
+                    Your ID is stored privately and queued for compliance approval. Once approved, your Verified badge unlocks across all deals.
+                  </p>
+                </div>
+
+                @if (verificationService.nubanLiveEnabled()) {
+                  <div style="background:#f8f7fc;border:1px solid #e7e3f3;border-radius:12px;padding:14px;margin-bottom:14px;">
+                    <strong style="font-size:13.5px;display:block;margin-bottom:4px;">Want instant approval right now? (₦0)</strong>
+                    <p class="text-xs text-muted mb-3">
+                      Match your Nigerian bank account name (read-only CBN check &mdash; never debited) to verify instantly without waiting for manual review.
+                    </p>
+
+                    <div class="dw-form-group mb-2">
+                      <label class="dw-label" for="verifyBankSelect">Bank</label>
+                      <select
+                        id="verifyBankSelect"
+                        class="dw-select"
+                        [ngModel]="verifyBankCode()"
+                        (ngModelChange)="onVerifyBankCodeChange($event)"
+                        [disabled]="verifyBankAnchoring()"
+                      >
+                        <option value="">Select your bank...</option>
+                        @for (b of verifyBanks(); track b.code) {
+                          <option [value]="b.code">{{ b.name }}</option>
+                        }
+                      </select>
+                    </div>
+
+                    <div class="dw-form-group mb-2">
+                      <label class="dw-label" for="verifyBankNum">10-digit account number</label>
+                      <input
+                        id="verifyBankNum"
+                        type="text"
+                        inputmode="numeric"
+                        maxlength="10"
+                        class="dw-input font-mono"
+                        placeholder="0123456789"
+                        [ngModel]="verifyBankAccount()"
+                        (ngModelChange)="onVerifyBankAccountInput($event)"
+                        [disabled]="verifyBankAnchoring()"
+                      />
+                    </div>
+
+                    @if (verifyBankResolving()) {
+                      <div class="text-xs text-muted mb-2">Checking CBN account name...</div>
+                    }
+                    @if (verifyBankResolvedName()) {
+                      <div class="alert alert-success mb-2" style="padding:8px 10px;font-size:12.5px;">
+                        Resolved Name: <strong>{{ verifyBankResolvedName() }}</strong>
+                      </div>
+                    }
+                    @if (verifyBankError()) {
+                      <div class="alert alert-danger mb-2" style="padding:8px 10px;font-size:12.5px;">
+                        {{ verifyBankError() }}
+                      </div>
+                    }
+
+                    <button
+                      type="button"
+                      class="dw-btn dw-btn-primary w-100"
+                      (click)="anchorVerifyBankAndContinue()"
+                      [disabled]="verifyBankAnchoring() || verifyBankAccount().length !== 10 || !verifyBankCode()"
+                    >
+                      {{ verifyBankAnchoring() ? 'Matching bank name...' : 'Match Bank Name & Accept Deal →' }}
+                    </button>
+                  </div>
+                }
+
+                <button type="button" class="dw-btn dw-btn-secondary w-100" (click)="closeAcceptVerifyModal()">
+                  Wait for team review &amp; close
                 </button>
               </div>
             }

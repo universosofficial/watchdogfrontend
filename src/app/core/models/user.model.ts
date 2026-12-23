@@ -14,6 +14,10 @@ export interface User {
   phone_verified_at?: string | null;
   is_verified?: boolean;
   is_id_verified?: boolean;
+  id_type?: string | null;
+  id_status?: 'unverified' | 'pending' | 'verified' | 'rejected';
+  id_review_notes?: string | null;
+  is_platform_admin?: boolean;
   is_biometric_verified?: boolean;
   biometric_confidence?: number;
   biometric_verified_at?: string | null;

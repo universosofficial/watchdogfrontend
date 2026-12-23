@@ -82,6 +82,30 @@ export class VerificationService {
     return Boolean(user?.id_status === 'verified' || user?.is_id_verified || biz?.id_status === 'verified');
   });
 
+  readonly idStatus = computed<'unverified' | 'pending' | 'verified' | 'rejected'>(() => {
+    const s = this.status() as any;
+    const raw = s?.user?.id_status || (this.authService.currentUser() as any)?.id_status || 'unverified';
+    return raw;
+  });
+
+  readonly isIdPending = computed<boolean>(() => this.idStatus() === 'pending');
+  readonly isIdRejected = computed<boolean>(() => this.idStatus() === 'rejected');
+
+  readonly idReviewNotes = computed<string | null>(() => {
+    const s = this.status() as any;
+    return s?.user?.id_review_notes || (this.authService.currentUser() as any)?.id_review_notes || null;
+  });
+
+  readonly nubanLiveEnabled = computed<boolean>(() => {
+    const s = this.status() as any;
+    return s?.nuban_live_enabled !== false;
+  });
+
+  readonly manualReviewRequired = computed<boolean>(() => {
+    const s = this.status() as any;
+    return Boolean(s?.manual_review_required);
+  });
+
   readonly isVerified = computed<boolean>(() => {
     return this.isIdVerified() || this.isBiometricVerified() || this.isBankVerified();
   });
@@ -396,10 +420,10 @@ export class VerificationService {
       tap((res) => {
         this.loading.set(false);
         if (res.success) {
-          const isPending = res.data?.id_status === 'pending_review';
+          const isPending = res.data?.id_status === 'pending' || res.data?.id_status === 'pending_review';
           this.notificationService.showSuccess(
             isPending
-              ? 'Government ID submitted for verification review.'
+              ? 'Government ID submitted for quick compliance review.'
               : 'Government ID verified successfully!'
           );
           this.fetchStatus().subscribe({ error: () => {} });
@@ -453,6 +477,72 @@ export class VerificationService {
           this.authService.activeBusiness.set(updatedBiz);
         }
         this.fetchStatus().subscribe();
+      })
+    );
+  }
+
+  /**
+   * Platform Admin: Fetch KYC Government ID review queue
+   */
+  getAdminKycQueue(status: 'pending' | 'verified' | 'rejected' | 'all' = 'pending'): Observable<{
+    status_filter: string;
+    counts: { pending: number; verified: number; rejected: number };
+    items: Array<{
+      user_id: string;
+      full_name: string;
+      phone: string;
+      email: string;
+      account_type: string;
+      id_type: string;
+      id_number: string;
+      id_status: string;
+      id_verified_at: string | null;
+      id_review_notes: string | null;
+      id_reviewed_at: string | null;
+      verification_method: string | null;
+      is_biometric_verified: boolean;
+      biometric_confidence: number | null;
+      submitted_at: string;
+      has_document: boolean;
+      business_id: string | null;
+      business_name: string | null;
+      is_bank_verified: boolean;
+      bank_name: string | null;
+      verified_account_name: string | null;
+    }>;
+  }> {
+    return this.http.get<ApiResponse<any>>(`${this.apiUrl}/admin/kyc-queue?status=${encodeURIComponent(status)}`).pipe(
+      map(res => {
+        if (!res.success || !res.data) {
+          throw new Error(res.error?.message || 'Failed loading KYC review queue');
+        }
+        return res.data;
+      })
+    );
+  }
+
+  /**
+   * Platform Admin: Download a user's private Government ID document as authenticated Blob
+   */
+  getAdminKycDocumentBlob(userId: string): Observable<Blob> {
+    return this.http.get(`${this.apiUrl}/admin/kyc/${encodeURIComponent(userId)}/document`, {
+      responseType: 'blob'
+    });
+  }
+
+  /**
+   * Platform Admin: Approve or Reject a user's Government ID submission
+   */
+  submitAdminKycDecision(userId: string, decision: 'approve' | 'reject', notes = ''): Observable<any> {
+    return this.http.post<ApiResponse<any>>(
+      `${this.apiUrl}/admin/kyc/${encodeURIComponent(userId)}/decision`,
+      { decision, notes }
+    ).pipe(
+      map(res => {
+        if (!res.success || !res.data) {
+          throw new Error(res.error?.message || 'Failed submitting review decision');
+        }
+        return res.data;
       })
     );
   }

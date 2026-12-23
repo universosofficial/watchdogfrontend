@@ -388,8 +388,18 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
   // --- One-Time Just-In-Time Verification Modal (Triggered strictly on first Deal Acceptance) ---
   showAcceptVerifyModal = signal<boolean>(false);
   acceptVerifyPendingDealId = signal<string | null>(null);
-  acceptVerifyStep = signal<'face' | 'id' | 'done'>('face');
+  acceptVerifyStep = signal<'face' | 'id' | 'pending_review' | 'done'>('face');
   verifyConsentAccepted = signal<boolean>(false);
+
+  // Hybrid 0-Cost CBN Bank Name Fast-Track (NUBAN via Paystack)
+  verifyBanks = signal<Array<{ name: string; code: string }>>([]);
+  verifyBankCode = signal<string>('');
+  verifyBankAccount = signal<string>('');
+  verifyBankResolvedName = signal<string | null>(null);
+  verifyBankResolving = signal<boolean>(false);
+  verifyBankAnchoring = signal<boolean>(false);
+  verifyBankError = signal<string | null>(null);
+  showBankFastTrack = signal<boolean>(false);
 
   // Step 1: Face Check
   verifyCameraActive = signal<boolean>(false);
@@ -799,9 +809,21 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
     this.verifyIdError.set(null);
     this.verifyFaceSubmitting.set(false);
     this.verifyIdSubmitting.set(false);
+    this.verifyBankError.set(null);
+    this.verifyBankResolvedName.set(null);
+    this.showBankFastTrack.set(false);
 
-    // Resume at Government ID if user already passed Face Check earlier
-    if (this.verificationService.isBiometricVerified()) {
+    if (this.verifyBanks().length === 0) {
+      this.verificationService.getSupportedBanks().subscribe({
+        next: (banks) => this.verifyBanks.set(banks),
+        error: () => {}
+      });
+    }
+
+    // Resume at appropriate step if user already completed earlier steps
+    if (this.verificationService.isBiometricVerified() && this.verificationService.isIdPending()) {
+      this.acceptVerifyStep.set('pending_review');
+    } else if (this.verificationService.isBiometricVerified()) {
       this.acceptVerifyStep.set('id');
     } else {
       this.acceptVerifyStep.set('face');
@@ -1013,13 +1035,86 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
       id_document_url: this.verifyIdFile() ? undefined : (this.verifyIdPreview() || undefined),
       identity_consent: this.verifyConsentAccepted()
     }).subscribe({
-      next: () => {
+      next: (res: any) => {
         this.verifyIdSubmitting.set(false);
+        if (res?.id_status === 'pending') {
+          this.acceptVerifyStep.set('pending_review');
+          this.verificationService.fetchStatus().subscribe({ error: () => {} });
+          this.authService.getMe().subscribe({ error: () => {} });
+          return;
+        }
         this.completeVerificationAndSignDeal();
       },
       error: (err: any) => {
         this.verifyIdSubmitting.set(false);
         this.verifyIdError.set(err?.error?.error?.message || err?.message || 'Could not verify Government ID.');
+      }
+    });
+  }
+
+  onVerifyBankAccountInput(val: string): void {
+    const digits = (val || '').replace(/\D/g, '').slice(0, 10);
+    this.verifyBankAccount.set(digits);
+    this.verifyBankResolvedName.set(null);
+    this.verifyBankError.set(null);
+    if (digits.length === 10 && this.verifyBankCode()) {
+      this.resolveVerifyBank();
+    }
+  }
+
+  onVerifyBankCodeChange(code: string): void {
+    this.verifyBankCode.set(code);
+    this.verifyBankResolvedName.set(null);
+    this.verifyBankError.set(null);
+    if (this.verifyBankAccount().length === 10 && code) {
+      this.resolveVerifyBank();
+    }
+  }
+
+  resolveVerifyBank(): void {
+    const acc = this.verifyBankAccount().trim();
+    const code = this.verifyBankCode().trim();
+    if (acc.length !== 10 || !code) return;
+
+    this.verifyBankResolving.set(true);
+    this.verifyBankError.set(null);
+    this.verificationService.resolveBankAccount(acc, code).subscribe({
+      next: (res) => {
+        this.verifyBankResolving.set(false);
+        this.verifyBankResolvedName.set(res.account_name);
+      },
+      error: (err: any) => {
+        this.verifyBankResolving.set(false);
+        this.verifyBankResolvedName.set(null);
+        this.verifyBankError.set(err?.error?.error?.message || err?.message || 'Could not resolve bank account name.');
+      }
+    });
+  }
+
+  anchorVerifyBankAndContinue(): void {
+    const acc = this.verifyBankAccount().trim();
+    const code = this.verifyBankCode().trim();
+    const bank = this.verifyBanks().find(b => b.code === code);
+    if (acc.length !== 10 || !code) {
+      this.verifyBankError.set('Select your bank and enter your 10-digit account number.');
+      return;
+    }
+
+    this.verifyBankAnchoring.set(true);
+    this.verifyBankError.set(null);
+    this.verificationService.anchorBankAccount({
+      accountNumber: acc,
+      bankCode: code,
+      bankName: bank?.name || code
+    }).subscribe({
+      next: () => {
+        this.verifyBankAnchoring.set(false);
+        this.notificationService.showSuccess('CBN bank name matched! Your Watchdog identity is now verified.');
+        this.completeVerificationAndSignDeal();
+      },
+      error: (err: any) => {
+        this.verifyBankAnchoring.set(false);
+        this.verifyBankError.set(err?.error?.error?.message || err?.message || 'Bank account name did not match your registered profile.');
       }
     });
   }
