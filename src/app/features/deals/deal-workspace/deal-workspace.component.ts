@@ -264,8 +264,7 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
     }
     if (evidenceId) {
       const dealId = this.activeDealDetails()?.deal?.id || this.dealId();
-      const token = this.authService.getToken() || '';
-      return `${this.dealService.apiUrl}/${dealId}/evidence/${evidenceId}/download?token=${encodeURIComponent(token)}`;
+      return `${this.dealService.apiUrl}/${dealId}/evidence/${evidenceId}/download`;
     }
     return '';
   }

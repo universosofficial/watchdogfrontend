@@ -393,6 +393,13 @@ export class AuthService {
   }
 
   logout(): void {
+    const activeToken = this.token();
+    if (activeToken) {
+      // Revoke server-side JWT immediately via token_version bump before clearing local state
+      this.http.post(`${this.apiUrl}/logout`, {}, {
+        headers: { Authorization: `Bearer ${activeToken}` }
+      }).subscribe({ error: () => {} });
+    }
     this.clearSessionState();
     this.router.navigate(['/auth/login']);
   }
@@ -429,6 +436,11 @@ export class AuthService {
       map(res => {
         if (!res.success) {
           throw new Error(res.error?.message || 'Failed to change password');
+        }
+        // Rotate local JWT cleanly after backend increments token_version to sign out other devices
+        if (res.data?.token) {
+          this.token.set(res.data.token);
+          try { sessionStorage.setItem(TOKEN_KEY, res.data.token); } catch {}
         }
         return res.data;
       })
