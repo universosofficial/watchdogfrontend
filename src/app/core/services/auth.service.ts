@@ -143,6 +143,9 @@ export class AuthService {
     country_code?: string;
     default_currency?: string;
     active_persona?: 'buyer' | 'seller';
+    account_type?: 'individual' | 'corporate';
+    terms_accepted?: boolean;
+    age_confirmed?: boolean;
     business_name?: string;
   }): Observable<any> {
     return this.http.post<ApiResponse<any>>(`${this.apiUrl}/register-phone`, payload).pipe(
@@ -452,6 +455,28 @@ export class AuthService {
       map(res => {
         if (!res.success) {
           throw new Error(res.error?.message || 'Failed to export account data');
+        }
+        return res.data;
+      })
+    );
+  }
+
+  getUserConsents(): Observable<{ policy_version: string; consents: Array<{ id: string; consent_type: string; status: string; policy_version: string; created_at: string }> }> {
+    return this.http.get<ApiResponse<any>>(`${this.apiUrl}/consents`).pipe(
+      map(res => {
+        if (!res.success || !res.data) {
+          throw new Error(res.error?.message || 'Failed to load consent records');
+        }
+        return res.data;
+      })
+    );
+  }
+
+  withdrawConsent(consentType: 'biometric_liveness' | 'government_id'): Observable<{ consent_type: string; status: string; deleted_files: string[]; message: string }> {
+    return this.http.post<ApiResponse<any>>(`${this.apiUrl}/consents/withdraw`, { consent_type: consentType }).pipe(
+      map(res => {
+        if (!res.success || !res.data) {
+          throw new Error(res.error?.message || 'Failed to withdraw consent');
         }
         return res.data;
       })

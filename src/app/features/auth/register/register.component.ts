@@ -200,6 +200,7 @@ export class RegisterComponent implements OnDestroy {
       active_persona: this.activePersona(),
       account_type: this.accountType(),
       terms_accepted: !!step1Val.terms_accepted,
+      age_confirmed: !!step1Val.terms_accepted,
       business_name: isInd
         ? (step1Val.business_name?.trim() || `${step1Val.full_name.trim()} (Trading)`)
         : step1Val.business_name?.trim()

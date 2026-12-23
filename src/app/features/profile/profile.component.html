@@ -169,7 +169,7 @@
       <div class="status-row">
         <div>
           <strong>Terms of Service &amp; Privacy Policy</strong>
-          <div class="text-xs text-muted">Version 2.0 &middot; Non-custodial &amp; NDPA 2023 compliant</div>
+          <div class="text-xs text-muted">Version 2.1 &middot; Non-custodial &amp; NDPA 2023 compliant</div>
         </div>
         <div style="display:flex;gap:8px;">
           <a routerLink="/terms" class="dw-btn dw-btn-sm dw-btn-secondary">Terms</a>
@@ -180,12 +180,43 @@
       <div class="status-row">
         <div>
           <strong>Download my data</strong>
-          <div class="text-xs text-muted">Export your profile, consent timestamps, and deals (JSON)</div>
+          <div class="text-xs text-muted">Export your profile, consents, deals, chat, receipts &amp; disputes (JSON)</div>
         </div>
         <button type="button" class="dw-btn dw-btn-sm dw-btn-secondary" [disabled]="exportingData()" (click)="onExportMyData()">
           {{ exportingData() ? 'Exporting...' : 'Export JSON' }}
         </button>
       </div>
+
+      @if (verificationService.isBiometricVerified() || verificationService.isIdVerified()) {
+        <div class="status-row">
+          <div>
+            <strong>Withdraw verification consent</strong>
+            <div class="text-xs text-muted">NDPA &sect; 26(4) &middot; Delete stored KYC artifacts and revoke verification consent</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
+            @if (verificationService.isBiometricVerified()) {
+              <button
+                type="button"
+                class="dw-btn dw-btn-sm dw-btn-secondary"
+                [disabled]="withdrawingConsent() !== null"
+                (click)="openWithdrawModal('biometric_liveness')"
+              >
+                {{ withdrawingConsent() === 'biometric_liveness' ? 'Removing...' : 'Withdraw face' }}
+              </button>
+            }
+            @if (verificationService.isIdVerified()) {
+              <button
+                type="button"
+                class="dw-btn dw-btn-sm dw-btn-secondary"
+                [disabled]="withdrawingConsent() !== null"
+                (click)="openWithdrawModal('government_id')"
+              >
+                {{ withdrawingConsent() === 'government_id' ? 'Removing...' : 'Withdraw Gov ID' }}
+              </button>
+            }
+          </div>
+        </div>
+      }
 
       <div class="status-row">
         <div>
@@ -220,6 +251,32 @@
       </div>
     </div>
   </section>
+
+  <!-- Withdraw Consent Confirmation Modal (NDPA § 26(4)) -->
+  @if (confirmWithdrawType()) {
+    <div class="modal-backdrop" (click)="closeWithdrawModal()" role="dialog" aria-modal="true" aria-label="Withdraw Verification Consent">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <div>
+            <h3 class="modal-title">Withdraw {{ confirmWithdrawType() === 'biometric_liveness' ? 'face check' : 'Government ID' }} consent</h3>
+            <p class="modal-subtitle">NDPA 2023 Section 26(4) self-service withdrawal.</p>
+          </div>
+          <button type="button" class="modal-close" (click)="closeWithdrawModal()" aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+          <p class="text-sm text-secondary mb-0">
+            Withdrawing this consent immediately deletes the associated verification files and records from Watchdog&rsquo;s storage and removes your verified badge until you choose to verify again. Existing sealed deals remain intact for evidentiary integrity.
+          </p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="dw-btn dw-btn-secondary" (click)="closeWithdrawModal()">Cancel</button>
+          <button type="button" class="dw-btn dw-btn-danger" [disabled]="withdrawingConsent() !== null" (click)="confirmWithdrawConsent()">
+            {{ withdrawingConsent() !== null ? 'Deleting...' : 'Confirm withdrawal' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
 
   <!-- Deactivate Account Modal -->
   @if (showDeactivateModal()) {

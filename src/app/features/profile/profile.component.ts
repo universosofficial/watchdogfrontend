@@ -24,6 +24,8 @@ export class ProfileComponent implements OnInit {
   saving = signal(false);
   uploadingAvatar = signal(false);
   exportingData = signal(false);
+  withdrawingConsent = signal<'biometric_liveness' | 'government_id' | null>(null);
+  confirmWithdrawType = signal<'biometric_liveness' | 'government_id' | null>(null);
   showDeactivateModal = signal(false);
   deactivatePassword = signal('');
   deactivating = signal(false);
@@ -168,6 +170,33 @@ export class ProfileComponent implements OnInit {
       error: (err) => {
         this.exportingData.set(false);
         this.notificationService.showError(err.error?.error?.message || err.message || 'Failed exporting data');
+      }
+    });
+  }
+
+  openWithdrawModal(type: 'biometric_liveness' | 'government_id'): void {
+    this.confirmWithdrawType.set(type);
+  }
+
+  closeWithdrawModal(): void {
+    this.confirmWithdrawType.set(null);
+  }
+
+  confirmWithdrawConsent(): void {
+    const type = this.confirmWithdrawType();
+    if (!type || this.withdrawingConsent()) return;
+    this.withdrawingConsent.set(type);
+    this.authService.withdrawConsent(type).subscribe({
+      next: (res) => {
+        this.withdrawingConsent.set(null);
+        this.confirmWithdrawType.set(null);
+        this.verificationService.fetchStatus().subscribe({ error: () => {} });
+        this.authService.getMe().subscribe({ error: () => {} });
+        this.notificationService.showSuccess(res.message || 'Verification consent withdrawn and artifacts deleted.');
+      },
+      error: (err) => {
+        this.withdrawingConsent.set(null);
+        this.notificationService.showError(err.error?.error?.message || err.message || 'Failed withdrawing consent');
       }
     });
   }

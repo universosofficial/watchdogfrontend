@@ -169,6 +169,11 @@ export class VerificationComponent implements OnInit, OnDestroy {
     const num = this.idNumber().trim();
     const type = this.selectedIdType();
 
+    if (!this.identityConsentAccepted()) {
+      this.idVerificationError.set('Please confirm NDPA identity processing consent before uploading your Government ID.');
+      return;
+    }
+
     if (!num) {
       this.idVerificationError.set('Please enter your Government ID number.');
       return;
@@ -191,7 +196,8 @@ export class VerificationComponent implements OnInit, OnDestroy {
       id_type: type,
       id_number: num,
       file: this.idDocumentFile(),
-      id_document_url: this.idDocumentFile() ? undefined : (this.idDocumentPreview() || undefined)
+      id_document_url: this.idDocumentFile() ? undefined : (this.idDocumentPreview() || undefined),
+      identity_consent: this.identityConsentAccepted()
     }).subscribe({
       next: () => {
         this.idUploading.set(false);
@@ -491,16 +497,25 @@ export class VerificationComponent implements OnInit, OnDestroy {
     this.notificationService.showInfo('Using simulated 3D test snapshot.');
   }
 
+  // NDPA 2023 Explicit Opt-In Consents
+  biometricConsentAccepted = signal<boolean>(false);
+  identityConsentAccepted = signal<boolean>(false);
+
   runBiometricLiveness(): void {
     const selfie = this.capturedSelfieBase64();
     if (!selfie) {
       this.notificationService.showError('Please capture your facial snapshot first.');
       return;
     }
+    if (!this.biometricConsentAccepted()) {
+      this.notificationService.showError('Please confirm NDPA biometric consent before running the face check.');
+      return;
+    }
 
     this.livenessRunning.set(true);
     this.verificationService.verifyBiometricLiveness({
-      selfie_image: selfie
+      selfie_image: selfie,
+      biometric_consent: this.biometricConsentAccepted()
     }).subscribe({
       next: (res) => {
         this.livenessRunning.set(false);

@@ -29,7 +29,7 @@
   <main class="legal-main">
     <div class="legal-head">
       <h1 class="dw-page-title">{{ activeTab() === 'terms' ? 'Terms of Service' : 'Privacy Policy' }}</h1>
-      <p class="dw-page-subtitle">Version 2.0 &middot; Effective December 2026 &middot; Watchdog by Univasos</p>
+      <p class="dw-page-subtitle">Version 2.1 &middot; Effective December 2026 &middot; Watchdog by Univasos</p>
 
       <div class="dw-tabs mt-3">
         <button type="button" class="dw-tab-btn" [class.active]="activeTab() === 'terms'" (click)="setTab('terms')">Terms of Service</button>
@@ -44,23 +44,23 @@
           <p>
             <strong>Watchdog by Univasos (&ldquo;Watchdog&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;) is strictly an independent electronic documentation and recordkeeping software platform.</strong>
             Watchdog is <strong>not</strong> a bank, payment service provider, mobile money operator, escrow agent, custodian, broker, insurer, or financial institution.
-            We never collect, hold, escrow, settle, freeze, reverse, or disburse money. All payments occur directly between buyer and seller through their own independent banks or payment channels at their sole risk.
+            We never collect, hold, escrow, settle, freeze, reverse, or disburse money. All payments occur directly between buyer/client and seller/service provider through their own independent banks or payment channels at their sole risk.
           </p>
         </section>
 
         <section class="legal-sec">
           <h2>2. Platform Neutrality &amp; Independent Contracting Parties</h2>
           <p>
-            Every deal created on Watchdog is an independent commercial contract solely between the buyer and the seller. Watchdog is not a party to any sale or service agreement, does not inspect, possess, ship, authenticate, or insure goods or services, and makes no representation or warranty regarding the quality, safety, legality, existence, or delivery of any item or the solvency or honesty of any user.
+            Every deal created on Watchdog is an independent commercial contract solely between the buyer/client and the seller/service provider. Watchdog is not a party to any sale or service agreement, does not inspect, possess, ship, authenticate, supervise, or insure goods or services, and makes no representation or warranty regarding the quality, safety, legality, existence, or delivery of any item or service or the solvency or honesty of any user.
           </p>
         </section>
 
         <section class="legal-sec">
           <h2>3. Eligibility, Accounts &amp; Identity Verification Limits</h2>
           <ul>
-            <li><strong>Age &amp; Capacity:</strong> You must be at least 18 years old and legally capable of entering binding contracts to create an account or sign a deal.</li>
-            <li><strong>Seller Identity Check:</strong> Sellers complete a one-time live face check and Government ID submission before accepting a deal. Buyers are not required to undergo identity verification to create or sign a deal.</li>
-            <li><strong>No Guarantee of Performance:</strong> A &ldquo;Verified in Watchdog&rdquo; badge confirms only that the user submitted facial and ID documentation that passed our automated/review checks at the time of verification. It is <strong>not</strong> an endorsement, credit rating, or guarantee of future honesty, product authenticity, or delivery performance.</li>
+            <li><strong>Age &amp; Capacity (NDPA Section 31):</strong> You must be at least 18 years old and legally capable of entering binding contracts to create an account or sign a deal. Watchdog is not directed to persons under 18.</li>
+            <li><strong>Seller &amp; Service Provider Identity Check:</strong> Sellers (for physical goods) and Service Providers (for service-based deals) complete a one-time live face check and Government ID submission before accepting a deal. Buyers and hiring Clients are not required to undergo identity verification to create or sign a deal.</li>
+            <li><strong>No Guarantee of Performance:</strong> A &ldquo;Verified in Watchdog&rdquo; badge confirms only that the user submitted facial and ID documentation that passed our automated/review checks at the time of verification. It is <strong>not</strong> an endorsement, credit rating, or guarantee of future honesty, product authenticity, or delivery/service performance.</li>
           </ul>
         </section>
 
@@ -122,26 +122,27 @@
         <section class="legal-sec">
           <h2>2. Personal Data We Collect</h2>
           <ul>
-            <li><strong>Account &amp; Profile Data:</strong> Full name, mobile phone number, optional email, business/shop name, delivery address, and securely salted/hashed password.</li>
-            <li><strong>Sensitive Identity &amp; Biometric Data (Sellers Only, with Explicit Consent):</strong> One-time facial liveness check and official Government ID upload (NIN, Driver&rsquo;s License, Voter&rsquo;s Card, or Passport). Raw ID numbers are never stored in plain text &mdash; we store only a masked display reference (e.g. <span class="font-mono">123*****901</span>) and a one-way cryptographic SHA-256 fingerprint.</li>
-            <li><strong>Deal &amp; Audit Records:</strong> Agreed terms, SHA-256 contract hashes, item condition photos, waybill proofs, payment receipts, dispute logs, UTC timestamps, IP addresses, and device user-agent strings recorded to preserve electronic evidentiary integrity.</li>
+            <li><strong>Account &amp; Profile Data:</strong> Full name, mobile phone number, optional email, business/shop name, delivery address, and securely salted/hashed password (bcrypt).</li>
+            <li><strong>Sensitive Identity &amp; Biometric Data (Sellers &amp; Service Providers Only, with Explicit Opt-In Consent):</strong> One-time facial liveness check and official Government ID upload (NIN, Driver&rsquo;s License, Voter&rsquo;s Card, or Passport). Facial snapshots are processed transiently and raw face images are discarded immediately after liveness verification by default. Raw ID numbers are never stored in plain text &mdash; we store only a masked display reference (e.g. <span class="font-mono">123*****901</span>) and a one-way cryptographic SHA-256 fingerprint.</li>
+            <li><strong>Deal, Chat &amp; Audit Records:</strong> Agreed terms, SHA-256 contract hashes, bilateral deal messages, item/deliverable photos, waybill proofs, payment receipts, dispute logs, UTC timestamps, IP addresses, and device user-agent strings recorded to preserve electronic evidentiary integrity.</li>
+            <li><strong>Immutable Consent Ledger:</strong> Timestamped records of every privacy, age (18+), biometric, and Government ID consent granted or withdrawn, including policy version and client metadata.</li>
           </ul>
         </section>
 
         <section class="legal-sec">
           <h2>3. Lawful Bases for Processing</h2>
           <ul>
-            <li><strong>Performance of a Contract:</strong> Operating your account, deal rooms, timelines, and deal certificates.</li>
-            <li><strong>Explicit Consent (NDPA Sections 25 &amp; 30):</strong> Processing seller facial liveness checks and Government ID scans strictly after your affirmative, opt-in consent.</li>
-            <li><strong>Legitimate Interest &amp; Fraud Prevention:</strong> Preventing impersonation, duplicate fake accounts, and evidence tampering.</li>
+            <li><strong>Performance of a Contract:</strong> Operating your account, deal rooms, timelines, bilateral chat, and deal certificates.</li>
+            <li><strong>Explicit Affirmative Consent (NDPA Sections 25, 26 &amp; 30):</strong> Processing Seller/Service Provider facial liveness checks and Government ID scans strictly after your affirmative opt-in consent.</li>
+            <li><strong>Legitimate Interest &amp; Fraud Prevention:</strong> Preventing impersonation, duplicate fake accounts, spoofed file uploads, and evidence tampering.</li>
             <li><strong>Legal Obligation:</strong> Preserving sealed bilateral records and responding to valid judicial orders or statutory requests.</li>
           </ul>
         </section>
 
         <section class="legal-sec">
-          <h2>4. Storage Security &amp; No Sale of Data</h2>
+          <h2>4. Storage Security, Automated Cleanup &amp; No Sale of Data</h2>
           <p>
-            We never sell, rent, or trade your personal, biometric, or transaction data. All connections are encrypted via TLS in transit. Government ID documents and deal evidence are stored exclusively in private, access-controlled cloud storage (never public web URLs) protected by strict tenant isolation so only authorized deal participants can view deal files.
+            We never sell, rent, or trade your personal, biometric, or transaction data. All connections are encrypted via TLS in transit. Uploaded files undergo binary magic-byte verification to block spoofed scripts. Government ID documents and deal evidence are stored exclusively in private, access-controlled cloud storage (never public web URLs) protected by strict tenant isolation and time-limited signed URLs so only authorized deal participants can view deal files. Transient SMS OTP codes (&gt;24 hours) and expired unaccepted invitations (&gt;30 days) are automatically purged under NDPA Section 24(1)(d).
           </p>
         </section>
 
@@ -149,26 +150,48 @@
           <h2>5. Data Retention</h2>
           <ul>
             <li><strong>Active Account Data:</strong> Retained while your account remains active.</li>
-            <li><strong>Biometric &amp; Verification Artifacts:</strong> Retained only as long as necessary to maintain your verified standing, prevent impersonation, or comply with applicable law, and scrubbed upon verified account deactivation where legally permissible.</li>
+            <li><strong>Biometric &amp; Verification Artifacts:</strong> Facial liveness snapshots are processed transiently and discarded immediately by default. Private Government ID scans and masked verification status are retained while your verified standing is active and permanently deleted from cloud storage immediately upon self-service consent withdrawal or account deactivation.</li>
             <li><strong>Sealed Bilateral Deal Records:</strong> Retained for up to <strong>6 years</strong> following deal completion or closure (aligned with statutory contract limitation periods) so neither party can erase shared transaction evidence needed to establish or defend legal claims.</li>
           </ul>
         </section>
 
         <section class="legal-sec">
-          <h2>6. Your Rights Under the NDPA 2023</h2>
+          <h2>6. Automated Trust Scoring &amp; Right to Human Review (NDPA Section 37)</h2>
+          <p>
+            Watchdog computes an informational Trust Radar score based on verifiable account milestones (verification status, completed deals, and unresolved disputes) to help counterparties assess transaction transparency. You have the right not to be subject to a solely automated decision with legal or similarly significant effect, and you may request human review or contest any automated verification or trust indicator at <strong class="font-mono">privacy&#64;univaswatchdog.com</strong>.
+          </p>
+        </section>
+
+        <section class="legal-sec">
+          <h2>7. Personal Data Breach Notification (NDPA Section 40)</h2>
+          <p>
+            In the unlikely event of a personal data breach likely to result in a risk to the rights and freedoms of data subjects, Watchdog will notify the <strong>Nigeria Data Protection Commission (NDPC)</strong> within <strong>72 hours</strong> of becoming aware of the breach and promptly notify affected users where high risk exists, detailing mitigation steps taken.
+          </p>
+        </section>
+
+        <section class="legal-sec">
+          <h2>8. Your Rights Under the NDPA 2023</h2>
           <ul>
-            <li><strong>Access &amp; Portability:</strong> Download a machine-readable JSON copy of your personal data directly from <em>Profile &rarr; Download my data</em> at any time.</li>
-            <li><strong>Rectification:</strong> Update inaccurate profile details directly in your Profile settings.</li>
-            <li><strong>Erasure &amp; Deactivation:</strong> Deactivate your account and scrub personal verification artifacts from <em>Profile &rarr; Deactivate account</em> (subject to mandatory retention of sealed bilateral deal records).</li>
-            <li><strong>Withdraw Consent &amp; Lodge Complaints:</strong> You may withdraw biometric consent at any time via <strong class="font-mono">privacy&#64;univaswatchdog.com</strong>, and you have the right to lodge a complaint with the <strong>Nigeria Data Protection Commission (NDPC)</strong>.</li>
+            <li><strong>Access &amp; Portability (Sections 34 &amp; 38):</strong> Download a complete machine-readable JSON copy of your profile, consent ledger, deals, messages, payments, deliveries, disputes, evidence metadata, and reviews directly from <em>Profile &rarr; Download my data</em> at any time.</li>
+            <li><strong>Rectification:</strong> Update inaccurate profile details directly in your Profile settings (verified legal names require re-verification through support to preserve identity integrity).</li>
+            <li><strong>Self-Service Consent Withdrawal (Section 26(4)):</strong> Withdraw biometric face-check or Government ID consent at any time directly from <em>Profile &rarr; Legal &amp; privacy</em> to immediately erase associated verification files from cloud storage.</li>
+            <li><strong>Erasure &amp; Deactivation (Section 34(1)(d)):</strong> Deactivate your account and permanently delete personal/KYC files from <em>Profile &rarr; Deactivate account</em> (subject to mandatory retention of pseudonymized sealed bilateral deal records).</li>
+            <li><strong>Right to Complain:</strong> Contact our Data Protection Officer at <strong class="font-mono">privacy&#64;univaswatchdog.com</strong>, or lodge a complaint directly with the <strong>Nigeria Data Protection Commission (NDPC)</strong>.</li>
           </ul>
         </section>
 
         <section class="legal-sec">
-          <h2>7. Cross-Border Infrastructure</h2>
+          <h2>9. Cross-Border Infrastructure &amp; Sub-Processors (NDPA Sections 41&ndash;43)</h2>
           <p>
-            To deliver reliable cloud availability and private encrypted file storage, Watchdog uses vetted infrastructure providers with encryption in transit and at rest and contractual data-protection safeguards consistent with NDPA cross-border transfer standards.
+            To deliver reliable cloud availability, private encrypted file storage, and OTP delivery, Watchdog engages vetted third-party data processors under contractual data-protection safeguards and TLS/at-rest encryption consistent with NDPA cross-border transfer requirements:
           </p>
+          <ul>
+            <li><strong>Railway Corp (United States):</strong> Application API runtime and managed MySQL database hosting.</li>
+            <li><strong>Vercel Inc. (Global Edge / United States):</strong> Web application delivery and TLS termination.</li>
+            <li><strong>Cloudinary Ltd. (United States / EU):</strong> Private authenticated storage for Government IDs and deal evidence files.</li>
+            <li><strong>Robase.dev (Transactional Messaging):</strong> SMS OTP verification codes and critical deal/dispute notifications.</li>
+            <li><strong>Dojah Inc. (Nigeria / Cloud):</strong> Live identity &amp; biometric liveness verification when live verification mode is enabled.</li>
+          </ul>
         </section>
       </article>
     }

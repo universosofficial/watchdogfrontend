@@ -126,12 +126,24 @@
               <img [src]="capturedSelfieBase64()" class="camera-stream" alt="Captured face" />
             </div>
 
+            <label class="consent-label" style="display:flex;align-items:flex-start;gap:10px;text-align:left;font-size:12.5px;color:#475569;margin:12px 0;">
+              <input
+                type="checkbox"
+                [checked]="biometricConsentAccepted()"
+                (change)="biometricConsentAccepted.set($any($event.target).checked)"
+                style="margin-top:2px;flex-shrink:0;"
+              />
+              <span>
+                I explicitly consent under the NDPA 2023 to transient facial liveness verification to confirm my identity. Raw face snapshots are discarded immediately after verification and may be withdrawn anytime in Profile.
+              </span>
+            </label>
+
             <div class="verify-actions">
               <button
                 type="button"
                 class="dw-btn dw-btn-primary"
                 (click)="runBiometricLiveness()"
-                [disabled]="livenessRunning()"
+                [disabled]="livenessRunning() || !biometricConsentAccepted()"
               >
                 @if (livenessRunning()) {
                   <span class="spinner"></span>
@@ -270,6 +282,18 @@
             }
           </div>
 
+          <label class="consent-label" style="display:flex;align-items:flex-start;gap:10px;text-align:left;font-size:12.5px;color:#475569;margin:4px 0 8px;">
+            <input
+              type="checkbox"
+              [checked]="identityConsentAccepted()"
+              (change)="identityConsentAccepted.set($any($event.target).checked)"
+              style="margin-top:2px;flex-shrink:0;"
+            />
+            <span>
+              I explicitly consent under the NDPA 2023 to private verification of my Government ID. Only a masked reference and one-way cryptographic hash are retained, and I can withdraw this consent anytime in Profile.
+            </span>
+          </label>
+
           @if (idVerificationError()) {
             <div class="alert alert-danger">
               <span>{{ idVerificationError() }}</span>
@@ -281,7 +305,7 @@
               type="button"
               class="dw-btn dw-btn-primary dw-btn-lg"
               (click)="submitGovernmentId()"
-              [disabled]="idUploading() || !idNumber().trim() || (!idDocumentFile() && !idDocumentPreview())"
+              [disabled]="idUploading() || !identityConsentAccepted() || !idNumber().trim() || (!idDocumentFile() && !idDocumentPreview())"
             >
               @if (idUploading()) {
                 <span class="spinner"></span>

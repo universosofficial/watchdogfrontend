@@ -385,7 +385,7 @@ export class VerificationService {
       formData.append('id_type', payload.id_type);
       formData.append('id_number', payload.id_number);
       formData.append('document', payload.file);
-      formData.append('identity_consent', String(payload.identity_consent !== false));
+      formData.append('identity_consent', String(payload.identity_consent === true));
       if (payload.notes) {
         formData.append('notes', payload.notes);
       }
