@@ -326,7 +326,7 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
       next: () => {
         this.completingDeal.set(false);
         triggerHapticFeedback('success');
-        this.notificationService.showSuccess('Deal completed and sealed! You can now download the certificate or rate your partner.');
+        this.notificationService.showSuccess('Deal finished! You can now download your certificate or rate your partner.');
         this.loadDealContext(dealId);
       },
       error: (err: any) => {
@@ -561,7 +561,7 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
           replaceUrl: true
         });
         if (res.role === 'counterparty') {
-          this.notificationService.showSuccess('Agreement linked to your account. Review the terms below to sign.');
+          this.notificationService.showSuccess('Deal added to your account. Check the terms below and sign.');
         }
         this.loadDealContext(dealId, true);
       },
@@ -569,7 +569,7 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
         // If already a participant or non-claimable, still try loading directly to show accurate error/state
         if (err.status === 403 || err.status === 400) {
           this.loading.set(false);
-          this.error.set(err.error?.error?.message || 'Unable to claim this agreement link.');
+          this.error.set(err.error?.error?.message || 'Could not open this deal link.');
         } else {
           this.loadDealContext(dealId, true);
         }
@@ -1109,12 +1109,12 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
     }).subscribe({
       next: () => {
         this.verifyBankAnchoring.set(false);
-        this.notificationService.showSuccess('CBN bank name matched! Your Watchdog identity is now verified.');
+        this.notificationService.showSuccess('Bank account name matched! You are now verified on Watchdog.');
         this.completeVerificationAndSignDeal();
       },
       error: (err: any) => {
         this.verifyBankAnchoring.set(false);
-        this.verifyBankError.set(err?.error?.error?.message || err?.message || 'Bank account name did not match your registered profile.');
+        this.verifyBankError.set(err?.error?.error?.message || err?.message || 'That bank account name does not match the name on your Watchdog profile.');
       }
     });
   }
@@ -1221,7 +1221,7 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
     this.dealService.updatePaymentStatus(dealId, paymentId, 'confirmed', 'Payment proof verified and confirmed on ledger').subscribe({
       next: () => {
         triggerHapticFeedback('success');
-        this.notificationService.showSuccess('Payment confirmed! Ledger balance updated.');
+        this.notificationService.showSuccess('Payment confirmed! Deal balance updated.');
         this.loadDealContext(dealId);
       },
       error: (err: any) => {
@@ -1606,7 +1606,7 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
     }).subscribe({
       next: () => {
         triggerHapticFeedback('warning');
-        this.notificationService.showWarning('Issue reported for review. Accountability status updated on ledger.');
+        this.notificationService.showWarning('Issue reported. Updates are paused until it is resolved.');
         this.showDisputeDrawer.set(false);
         this.loadDealContext(dealId);
       },
@@ -1685,7 +1685,7 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
     a.click();
     URL.revokeObjectURL(url);
 
-    this.notificationService.showSuccess('Sealed transaction evidence record exported.');
+    this.notificationService.showSuccess('Deal record downloaded!');
   }
 
   // --- High-Value Biometric Step-Up Authorization ---
@@ -1829,7 +1829,7 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
         this.stepUpVerifying.set(false);
         this.stepUpVerified.set(true);
         this.stepUpMatchScore.set(res.similarity_score || 96);
-        this.notificationService.showSuccess(`✓ 1:1 Biometric Match Confirmed (${res.similarity_score}% similarity). High-profile action authorized!`);
+        this.notificationService.showSuccess(`✓ Face matched (${res.similarity_score}%). Action approved!`);
 
         setTimeout(() => {
           const actionToExecute = this.stepUpPendingAction();
@@ -1846,7 +1846,7 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
       },
       error: (err: any) => {
         this.stepUpVerifying.set(false);
-        this.stepUpError.set(err.message || '1:1 Biometric match failed. Face does not match registered profile.');
+        this.stepUpError.set(err.message || 'Face check did not match your profile. Please try again.');
         this.notificationService.showError(this.stepUpError()!);
       }
     });
@@ -1894,7 +1894,7 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
     navigator.clipboard.writeText(ref);
     this.copiedDealRef.set(true);
     triggerHapticFeedback('selection');
-    this.notificationService.showSuccess(`Deal Reference ${ref} copied to clipboard!`);
+    this.notificationService.showSuccess(`Deal code ${ref} copied!`);
     setTimeout(() => this.copiedDealRef.set(false), 2500);
   }
 
@@ -1906,7 +1906,7 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
     navigator.clipboard.writeText(url);
     this.copiedDealDirectUrl.set(true);
     triggerHapticFeedback('selection');
-    this.notificationService.showSuccess('Protected deal preview link copied!');
+    this.notificationService.showSuccess('Deal link copied!');
     setTimeout(() => this.copiedDealDirectUrl.set(false), 2500);
   }
 
@@ -2163,7 +2163,7 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
         triggerHapticFeedback('success');
         this.disputeResponseSubmitting.set(false);
         this.showDisputeResponseModal.set(false);
-        this.notificationService.showSuccess('Response submitted. Your counterparty and Watchdog have been updated.');
+        this.notificationService.showSuccess('Reply sent. Your partner has been notified.');
         this.loadDealContext(dealId);
       },
       error: (err: any) => {

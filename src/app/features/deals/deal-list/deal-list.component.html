@@ -7,7 +7,7 @@
         <line x1="19" y1="12" x2="5" y2="12" /><polyline points="12 19 5 12 12 5" />
       </svg>
     </a>
-    <h1 class="caku-top-title">History</h1>
+    <h1 class="caku-top-title">All Deals</h1>
     <a routerLink="/deals/new" class="caku-header-icon-btn" title="Start new deal" aria-label="Start new deal">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
         <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
@@ -25,7 +25,7 @@
         <input
           type="text"
           class="caku-search-input"
-          placeholder="Search deals, partners, or ref..."
+          placeholder="Search deals, names, or code..."
           [value]="searchQuery()"
           (input)="onSearchChange($event)"
         />
@@ -41,7 +41,7 @@
           <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
           <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
         </svg>
-        <span>Join by ref</span>
+        <span>Join with code</span>
       </button>
     </div>
 
@@ -137,7 +137,7 @@
         ></dw-empty-state>
       }
     } @else {
-      <div class="history-section-label">ALL TRANSACTIONS ({{ filteredDeals().length }})</div>
+      <div class="history-section-label">ALL DEALS ({{ filteredDeals().length }})</div>
 
       <div class="deals-clean-list">
         @for (deal of filteredDeals(); track deal.id) {
@@ -220,15 +220,15 @@
       <div class="modal-dialog join-ref-dialog" (click)="$event.stopPropagation()">
         <div class="modal-header">
           <div>
-            <h3 class="modal-title">Add deal by reference</h3>
-            <p class="modal-subtitle">Enter the reference number or deal link shared by your partner.</p>
+            <h3 class="modal-title">Join a deal</h3>
+            <p class="modal-subtitle">Enter the deal code or paste the deal link your partner shared.</p>
           </div>
           <button type="button" class="modal-close" (click)="closeJoinRefModal()" aria-label="Close">&times;</button>
         </div>
 
         <div class="modal-body">
           <div class="dw-form-group">
-            <label class="dw-label" for="join-ref-code">Deal reference number *</label>
+            <label class="dw-label" for="join-ref-code">Deal code *</label>
             <div class="join-ref-input-row">
               <input
                 id="join-ref-code"
@@ -263,7 +263,7 @@
               </div>
               <strong class="join-ref-preview-title">{{ prev.deal.title }}</strong>
               <div class="join-ref-preview-meta">
-                <span>Initiator: <strong>{{ prev.creator?.name || 'Partner' }}</strong></span>
+                <span>Started by: <strong>{{ prev.creator?.name || 'Partner' }}</strong></span>
                 <strong class="font-mono join-ref-preview-amt">{{ formatCurrency(prev.deal.amount, prev.deal.currency) }}</strong>
               </div>
               @if (prev.current_version?.terms_text) {

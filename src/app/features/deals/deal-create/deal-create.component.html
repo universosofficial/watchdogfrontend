@@ -150,7 +150,7 @@
             class="dw-input"
             formControlName="description"
             [placeholder]="dealType() === 'service'
-              ? 'Scope, location, deliverables...'
+              ? 'What will be done, location, or extra notes...'
               : 'Condition, color, box included...'"
           />
         </div>
@@ -171,7 +171,7 @@
       <!-- Product Seller Item Photos OR Service Scope / Reference Files -->
       @if (dealType() === 'service') {
         <div class="photos-section">
-          <span class="dw-label">Project brief, quote, or reference files (optional)</span>
+          <span class="dw-label">Work details, quote, or sample files (optional)</span>
           @if (itemPhotos().length > 0) {
             <div class="photo-thumbs-grid">
               @for (photo of itemPhotos(); track photo.name; let idx = $index) {
@@ -198,8 +198,8 @@
           } @else {
             <label class="photo-dropzone" for="item-photos-input">
               <div>
-                <strong>Attach scope, mockup, or invoice (up to 8)</strong>
-                <span>Images or PDF &mdash; locks deliverables before payment</span>
+                <strong>Attach quote, sketch, or work details (up to 8)</strong>
+                <span>Photos or PDF &mdash; saves what was agreed before anyone pays</span>
               </div>
               <span class="caku-change-pill">Select</span>
             </label>
@@ -287,15 +287,15 @@
           rows="4"
           formControlName="terms_text"
           [placeholder]="dealType() === 'service'
-            ? 'Write what both sides agree on — deliverables, milestones, timeline, revision or refund rule — or tap quick clauses below.'
-            : 'Write what both sides agree on — condition, handover, installment or refund rule — or tap quick clauses below.'"
+            ? 'Write what both sides agree on — what will be done, finish date, changes, or refund rules — or tap quick rules below.'
+            : 'Write what both sides agree on — item condition, delivery, part payments, or refund rules — or tap quick rules below.'"
         ></textarea>
         @if (f['terms_text'].touched && f['terms_text'].invalid) {
-          <span class="dw-field-error">Enter your deal terms (at least 10 characters), or tap a quick clause below.</span>
+          <span class="dw-field-error">Write your deal rules (at least 10 characters), or tap a quick rule below.</span>
         }
 
         <div class="quick-clauses-block" aria-label="Quick-add deal terms">
-          <span class="quick-clauses-label">Tap to add common {{ dealType() === 'service' ? 'service' : 'product' }} terms:</span>
+          <span class="quick-clauses-label">Tap to add common {{ dealType() === 'service' ? 'service' : 'product' }} rules:</span>
           <div class="accessory-chips">
             @for (clause of quickTermClauses(); track clause.label) {
               <button

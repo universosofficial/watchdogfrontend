@@ -20,8 +20,8 @@
           <img src="/assets/caku/card-noise.png" alt="" aria-hidden="true" class="card-noise-img" />
           <div class="card-top-content">
             <div class="card-top-row">
-              <span class="card-chip-label">Mutually signed volume</span>
-              <span class="card-live-pill">Non-custodial</span>
+              <span class="card-chip-label">Total agreed deals</span>
+              <span class="card-live-pill">We never hold cash</span>
             </div>
             <div class="card-big-figure">
               @if (loading()) {
@@ -48,8 +48,8 @@
           <img src="/assets/caku/card-noise.png" alt="" aria-hidden="true" class="card-noise-img" />
           <div class="card-top-content">
             <div class="card-top-row">
-              <span class="card-chip-label dark">Deal status</span>
-              <span class="card-badge-white">Direct P2P</span>
+              <span class="card-chip-label dark">Your deals</span>
+              <span class="card-badge-white">Direct payment</span>
             </div>
           </div>
         </div>
@@ -130,10 +130,10 @@
     <div class="caku-sheet-handle" aria-hidden="true"></div>
 
     <div class="caku-sheet-head">
-      <h2 class="caku-sheet-title">Transactions</h2>
+      <h2 class="caku-sheet-title">Recent deals</h2>
       <div style="display:flex;align-items:center;gap:14px;">
-        <a routerLink="/deals" [queryParams]="{ join: 'true' }" class="caku-see-more">Join by ref</a>
-        <a routerLink="/deals" class="caku-see-more">See More</a>
+        <a routerLink="/deals" [queryParams]="{ join: 'true' }" class="caku-see-more">Join with code</a>
+        <a routerLink="/deals" class="caku-see-more">See all</a>
       </div>
     </div>
 
@@ -160,7 +160,7 @@
     } @else if (filteredTrackedDeals().length === 0) {
       <div class="ov-empty">
         <h3>No deals yet</h3>
-        <p>Start your first deal to verify your partner and lock terms before money moves.</p>
+        <p>Start your first deal to agree on terms and keep clear proof before anyone pays.</p>
         <a routerLink="/deals/new" class="dw-btn dw-btn-primary dw-btn-sm">Start a deal</a>
       </div>
     } @else {

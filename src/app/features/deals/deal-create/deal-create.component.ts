@@ -73,28 +73,28 @@ export class DealCreateComponent implements OnInit {
 
   readonly serviceQuickTermClauses = [
     {
-      label: 'Agreed scope & deliverables',
-      text: 'Service provider will deliver the exact scope and deliverables described in this agreement.'
+      label: 'Matches agreed work',
+      text: 'Service provider will complete the exact work described in this deal.'
     },
     {
-      label: 'Deposit & balance installments',
-      text: 'Payment is made in agreed installments (e.g. deposit upfront, balance on completion), with every receipt logged on Watchdog.'
+      label: 'Deposit & balance payments',
+      text: 'Payment is made in agreed parts (e.g. deposit upfront, balance when done), with every receipt uploaded on Watchdog.'
     },
     {
-      label: 'Revisions before sign-off',
-      text: 'Reasonable revisions to match the agreed brief are included before final sign-off.'
+      label: 'Fixes before final sign-off',
+      text: 'Reasonable corrections to match what was agreed are included before final approval.'
     },
     {
       label: 'Direct transfer (0% fee)',
-      text: 'Payment is made directly between client and service provider with receipts uploaded to Watchdog.'
+      text: 'Payment is sent directly between client and service provider, with receipts saved on Watchdog.'
     },
     {
-      label: 'Completed by due date',
-      text: 'Service will be completed and handed over on or before the agreed completion date.'
+      label: 'Finished by due date',
+      text: 'Work will be finished and handed over on or before the agreed date.'
     },
     {
-      label: 'Rework or refund if undelivered',
-      text: 'If the agreed service is not delivered as specified, provider will rework or refund the affected amount.'
+      label: 'Redo or refund if not done',
+      text: 'If the agreed work is not done as promised, the service provider will redo it or refund the affected amount.'
     }
   ];
 
@@ -244,7 +244,7 @@ export class DealCreateComponent implements OnInit {
     const currentCount = this.itemPhotos().length;
     const remainingSlots = 8 - currentCount;
     if (remainingSlots <= 0) {
-      this.notificationService.showError('Maximum 8 photos allowed per agreement baseline.');
+      this.notificationService.showError('You can attach up to 8 files per deal.');
       return;
     }
 
@@ -314,8 +314,8 @@ export class DealCreateComponent implements OnInit {
     }
     if (photosToUpload.length > 0) {
       finalTerms += isService
-        ? `\n[PROJECT ATTACHMENTS]: ${photosToUpload.length} brief / reference file(s) sealed to contract ledger.`
-        : `\n[PRE-PAYMENT EVIDENCE]: ${photosToUpload.length} item baseline photos sealed to contract ledger.`;
+        ? `\n[ATTACHED WORK FILES]: ${photosToUpload.length} file(s) saved to this deal.`
+        : `\n[ITEM PHOTOS]: ${photosToUpload.length} item photo(s) saved before payment.`;
     }
 
     const payload = {
@@ -364,7 +364,7 @@ export class DealCreateComponent implements OnInit {
           next: () => {
             this.loading.set(false);
             this.notificationService.showSuccess(
-              `Deal created with ${photosToUpload.length} locked photos & dispatched to ${recipient}! Ref: ${created.reference_no}`
+              `Deal created with ${photosToUpload.length} saved photo(s)! Share the link with the ${recipient.toLowerCase()}. Code: ${created.reference_no}`
             );
             this.router.navigate(['/deals', created.id], { queryParams: { share: 'true' } });
           },
@@ -379,7 +379,7 @@ export class DealCreateComponent implements OnInit {
         this.errorMessage.set(
           err.error?.error?.message || 
           err.error?.message || 
-          'Failed to create transaction agreement. Please verify details.'
+          'Could not create this deal. Please check your details and try again.'
         );
       }
     });

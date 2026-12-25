@@ -15,8 +15,8 @@ import { NotificationService } from '../../core/services/notification.service';
     <div class="dw-page-shell dw-narrow">
       <header class="dw-page-header">
         <div>
-          <h1 class="dw-page-title">KYC Review Queue</h1>
-          <p class="dw-page-subtitle">Review uploaded Government IDs, verify against face &amp; bank name checks, and approve or reject in one click.</p>
+          <h1 class="dw-page-title">ID Approvals</h1>
+          <p class="dw-page-subtitle">Check uploaded Government IDs along with face and bank checks, then approve or reject in one tap.</p>
         </div>
         <button type="button" class="dw-btn dw-btn-sm dw-btn-secondary" (click)="loadQueue()" [disabled]="loading()">
           {{ loading() ? 'Refreshing...' : 'Refresh' }}
@@ -25,11 +25,11 @@ import { NotificationService } from '../../core/services/notification.service';
 
       @if (!authService.currentUser()?.is_platform_admin) {
         <section class="dw-card dw-card-padded">
-          <h2 class="dw-card-title">Compliance admin access required</h2>
+          <h2 class="dw-card-title">Admin access required</h2>
           <p class="text-sm text-secondary mt-2 mb-4">
-            This review queue is restricted to designated Watchdog compliance reviewers. Configure <code>KYC_ADMIN_PHONES</code> or set <code>is_platform_admin = 1</code> for authorized admin accounts.
+            Only approved Watchdog admins can view this page. Contact your platform administrator if you need access.
           </p>
-          <a routerLink="/dashboard" class="dw-btn dw-btn-primary">&larr; Return to Dashboard</a>
+          <a routerLink="/dashboard" class="dw-btn dw-btn-primary">&larr; Back to Home</a>
         </section>
       } @else {
         <!-- Filter Tabs -->
@@ -80,19 +80,19 @@ import { NotificationService } from '../../core/services/notification.service';
 
                 <div class="kyc-meta-grid">
                   <div class="kyc-meta-pill">
-                    <span class="meta-k">Document</span>
+                    <span class="meta-k">ID Document</span>
                     <strong class="font-mono">{{ (item.id_type || 'ID') | uppercase }} &middot; {{ item.id_number }}</strong>
                   </div>
                   <div class="kyc-meta-pill">
-                    <span class="meta-k">3D Face Check</span>
-                    <strong>{{ item.is_biometric_verified ? '✓ Passed (' + (item.biometric_confidence || 95) + '%)' : 'Not completed' }}</strong>
+                    <span class="meta-k">Face Check</span>
+                    <strong>{{ item.is_biometric_verified ? '✓ Passed (' + (item.biometric_confidence || 95) + '%)' : 'Not done yet' }}</strong>
                   </div>
                   <div class="kyc-meta-pill">
-                    <span class="meta-k">CBN Bank Anchor</span>
+                    <span class="meta-k">Matched Bank Account</span>
                     @if (item.is_bank_verified) {
                       <strong>✓ {{ item.verified_account_name }} ({{ item.bank_name }})</strong>
                     } @else {
-                      <span class="text-muted">Not anchored</span>
+                      <span class="text-muted">Not linked</span>
                     }
                   </div>
                 </div>
@@ -110,7 +110,7 @@ import { NotificationService } from '../../core/services/notification.service';
                     (click)="openDocumentPreview(item)"
                     [disabled]="loadingDocFor() === item.user_id"
                   >
-                    {{ loadingDocFor() === item.user_id ? 'Opening...' : 'View Private ID Scan' }}
+                    {{ loadingDocFor() === item.user_id ? 'Opening...' : 'View ID Photo' }}
                   </button>
 
                   @if (item.id_status !== 'verified') {

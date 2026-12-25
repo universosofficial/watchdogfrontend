@@ -29,7 +29,7 @@
       @if (registrationStep() === 1) {
         <div class="auth-header">
           <h1 class="auth-title">Create your account</h1>
-          <p class="auth-subtitle">Free to start. Direct peer payments, 0% holding fees.</p>
+          <p class="auth-subtitle">Free to start. Pay each other directly with zero holding fees.</p>
         </div>
 
         @if (errorMessage()) {
@@ -100,8 +100,8 @@
                 I confirm I am 18+ and agree to the
                 <button type="button" class="link-btn" (click)="openLegalModal('terms', $event)">Terms of Service</button>
                 and
-                <button type="button" class="link-btn" (click)="openLegalModal('privacy', $event)">Privacy Policy (NDPA)</button>.
-                I understand Watchdog records proof only and never holds funds.
+                <button type="button" class="link-btn" (click)="openLegalModal('privacy', $event)">Privacy Policy</button>.
+                I understand Watchdog only saves deal proof and never holds my money.
               </span>
             </label>
             @if (f1['terms_accepted'].touched && f1['terms_accepted'].invalid) {
@@ -181,15 +181,15 @@
 
           @if (legalModalTab() === 'terms') {
             <div class="legal-copy-stack">
-              <p><strong>Non-custodial platform (never escrow):</strong> Watchdog by Univasos is strictly a neutral recordkeeping software platform. We are not a bank, payment processor, or escrow agent, and we never hold, freeze, or move money.</p>
-              <p><strong>Independent parties:</strong> Deals are strictly between buyer/client and seller/service provider. Watchdog does not inspect goods or guarantee performance. Seller and service-provider verification checks submitted documents only.</p>
-              <p><strong>Electronic proof &amp; disputes:</strong> You consent to electronic signatures, UTC timestamps, IP logging, and SHA-256 audit hashes (Evidence Act 2011 s. 84). Only the party who reports an issue may close it.</p>
+              <p><strong>We never hold your money:</strong> Watchdog by Univasos only keeps safe, dated records of your deals. We are not a bank or escrow service, and we never hold, freeze, or send cash.</p>
+              <p><strong>Deals are between you and your partner:</strong> Every deal is strictly between buyer/client and seller/service provider. Watchdog does not inspect items or guarantee delivery. Checking a seller&rsquo;s ID only confirms the ID they sent us.</p>
+              <p><strong>Saved proof &amp; issues:</strong> When you sign a deal, we save the exact time, device info, and a tamper-proof digital seal (valid under Nigeria&rsquo;s Evidence Act 2011, Section 84). Only the person who reports an issue can close it.</p>
               <p><a routerLink="/terms" target="_blank" class="auth-link">Read full Terms of Service (v2.1) &rarr;</a></p>
             </div>
           } @else {
             <div class="legal-copy-stack">
-              <p><strong>NDPA 2023 compliant:</strong> We never sell your data. Face checks are processed transiently (raw selfies discarded by default) and Government IDs are collected only with explicit opt-in consent, stored privately, and masked &amp; hashed (never stored in plain text).</p>
-              <p><strong>Your rights:</strong> Export your data, withdraw verification consent, or deactivate your account anytime from your Profile. Sealed bilateral deal records are retained up to 6 years for shared evidentiary integrity.</p>
+              <p><strong>Your privacy comes first (NDPA 2023):</strong> We never sell your details. Face checks are deleted right after checking, and Government IDs are only collected with your permission, stored privately, and never saved as plain readable ID numbers.</p>
+              <p><strong>You stay in control:</strong> Download a copy of your data, remove your ID or face check, or close your account anytime in your Profile. Finished deal records are kept for up to 6 years so both sides always have proof.</p>
               <p><a routerLink="/privacy" target="_blank" class="auth-link">Read full Privacy Policy (v2.1) &rarr;</a></p>
             </div>
           }

@@ -146,17 +146,17 @@ export class VerificationService {
 
     if (dual || tier === 'tier_3') {
       return {
-        label: 'TIER 3: DUAL-ANCHOR VERIFIED',
-        shortLabel: 'Dual-Anchor Verified',
+        label: 'FULLY VERIFIED',
+        shortLabel: 'Verified',
         themeClass: 'tier-badge-tier3',
         icon: '',
         unlocked: true,
-        limitText: 'Unlimited Ceiling'
+        limitText: 'No deal limit'
       };
     }
     if (single || tier === 'tier_2') {
       return {
-        label: this.isIdVerified() ? 'TIER 2: GOVERNMENT ID VERIFIED' : (this.isBankVerified() ? 'TIER 2: BANK ANCHORED' : 'TIER 2: BIOMETRIC VERIFIED'),
+        label: this.isIdVerified() ? 'ID VERIFIED' : (this.isBankVerified() ? 'BANK VERIFIED' : 'FACE VERIFIED'),
         shortLabel: 'Verified',
         themeClass: 'tier-badge-tier2',
         icon: '',
@@ -166,12 +166,12 @@ export class VerificationService {
     }
     // Tier 1 (Unverified)
     return {
-      label: 'TIER 1: UNVERIFIED SELLER',
-      shortLabel: 'Action Restricted',
+      label: 'NOT VERIFIED YET',
+      shortLabel: 'Verify ID',
       themeClass: 'tier-badge-tier1',
       icon: '⚠️',
       unlocked: false,
-      limitText: 'Verification Required'
+      limitText: 'Quick verification needed'
     };
   });
 
@@ -246,10 +246,10 @@ export class VerificationService {
     const reqTier = context.requiredTier || (context.dealAmount && context.dealAmount > 5000000 ? 'tier_3' : 'tier_2');
 
     this.warningModalContext.set({
-      title: context.title || 'Transaction Clearance Required',
+      title: context.title || 'Verify your identity to continue',
       message:
         context.message ||
-        `This deal amount exceeds your current clearance tier. Complete bank identity verification or 3D facial verification to unlock higher deal volumes.`,
+        `This deal amount is above your current account limit. Complete a quick face check and Government ID upload to unlock higher amounts.`,
       currentTier: curTier,
       requiredTier: reqTier,
       dealAmount: context.dealAmount
@@ -423,8 +423,8 @@ export class VerificationService {
           const isPending = res.data?.id_status === 'pending' || res.data?.id_status === 'pending_review';
           this.notificationService.showSuccess(
             isPending
-              ? 'Government ID submitted for quick compliance review.'
-              : 'Government ID verified successfully!'
+              ? 'ID received! Waiting for a quick team check (or match your bank account for instant approval).'
+              : 'Government ID verified!'
           );
           this.fetchStatus().subscribe({ error: () => {} });
           this.authService.getMe().subscribe({ error: () => {} });

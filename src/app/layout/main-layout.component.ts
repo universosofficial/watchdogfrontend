@@ -75,11 +75,11 @@ export class MainLayoutComponent implements OnInit {
   cachedDeals = signal<Deal[]>([]);
 
   private readonly baseCommands: PaletteAction[] = [
-    { id: 'new-deal', title: 'Start New Deal', subtitle: 'Create a new buyer/seller protected agreement', keywords: 'create new deal agreement contract', icon: 'plus' },
-    { id: 'dashboard', title: 'Go to Overview', subtitle: 'View signed volume, alerts, and recent deals', keywords: 'dashboard overview home summary', icon: 'dashboard' },
-    { id: 'deals', title: 'Browse All Deals', subtitle: 'Filter and search your complete deals ledger', keywords: 'deals ledger table list all', icon: 'deals' },
-    { id: 'profile', title: 'My Profile', subtitle: 'Personal contact details and verification status', keywords: 'profile account avatar name phone', icon: 'user' },
-    { id: 'settings', title: 'Account Settings', subtitle: 'Team members, password, messaging alerts, API', keywords: 'settings password team api webhooks', icon: 'settings' }
+    { id: 'new-deal', title: 'Start New Deal', subtitle: 'Create a new deal with agreed rules', keywords: 'create new deal agreement contract', icon: 'plus' },
+    { id: 'dashboard', title: 'Go to Home', subtitle: 'View your total deals, alerts, and recent activity', keywords: 'dashboard overview home summary', icon: 'dashboard' },
+    { id: 'deals', title: 'Browse All Deals', subtitle: 'Filter and search all your deals', keywords: 'deals ledger table list all', icon: 'deals' },
+    { id: 'profile', title: 'My Profile', subtitle: 'Your contact details and verification status', keywords: 'profile account avatar name phone', icon: 'user' },
+    { id: 'settings', title: 'Settings', subtitle: 'Team, password, alerts, and developer tools', keywords: 'settings password team api webhooks', icon: 'settings' }
   ];
 
   filteredCommands = computed(() => {
@@ -204,7 +204,7 @@ export class MainLayoutComponent implements OnInit {
             alerts.push({
               id: `dispute-${d.id}-${d.updated_at || ''}`,
               dealId: d.id,
-              title: 'Dispute Resolution Active',
+              title: 'Issue reported',
               subtitle: d.title,
               ref: d.reference_no,
               time: timeStr,
@@ -214,7 +214,7 @@ export class MainLayoutComponent implements OnInit {
             alerts.push({
               id: `unverified-${d.id}-${d.status}`,
               dealId: d.id,
-              title: 'Counterparty Unverified & Pending',
+              title: 'Partner not verified yet',
               subtitle: d.title,
               ref: d.reference_no,
               time: timeStr,
@@ -224,7 +224,7 @@ export class MainLayoutComponent implements OnInit {
             alerts.push({
               id: `pending-${d.id}`,
               dealId: d.id,
-              title: 'Awaiting Mutual Signature',
+              title: 'Waiting for both sides to sign',
               subtitle: d.title,
               ref: d.reference_no,
               time: timeStr,
@@ -234,7 +234,7 @@ export class MainLayoutComponent implements OnInit {
             alerts.push({
               id: `active-${d.id}-${isPartnerVerified ? 'v' : 'u'}`,
               dealId: d.id,
-              title: isPartnerVerified ? 'Verified Deal In Progress' : 'In Progress — Partner Unverified',
+              title: isPartnerVerified ? 'Deal in progress (Verified)' : 'Deal in progress',
               subtitle: d.title,
               ref: d.reference_no,
               time: timeStr,
@@ -244,7 +244,7 @@ export class MainLayoutComponent implements OnInit {
             alerts.push({
               id: `completed-${d.id}`,
               dealId: d.id,
-              title: 'Agreement Completed & Sealed',
+              title: 'Deal finished',
               subtitle: d.title,
               ref: d.reference_no,
               time: timeStr,
@@ -341,7 +341,8 @@ export class MainLayoutComponent implements OnInit {
     if (url.includes('/deals')) return 'All Deals';
     if (url.includes('/profile')) return 'Profile';
     if (url.includes('/settings')) return 'Settings';
-    return 'Overview';
+    if (url.includes('/admin/kyc')) return 'ID Approvals';
+    return 'Home';
   }
 
   quickSwitchBusiness(businessId: string): void {
@@ -349,7 +350,7 @@ export class MainLayoutComponent implements OnInit {
       this.authService.switchBusiness(businessId).subscribe({
         next: () => {
           this.closeUserMenu();
-          this.notificationService.showSuccess(`Switched active entity to ${this.authService.activeBusiness()?.name}`);
+          this.notificationService.showSuccess(`Switched to ${this.authService.activeBusiness()?.name}`);
           this.router.navigateByUrl('/', { skipLocationChange: true }).then(() => {
             this.router.navigate(['/dashboard']);
           });

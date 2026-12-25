@@ -63,7 +63,7 @@
         <div class="price-panel">
           <span class="price-label">Agreed price</span>
           <strong class="price-figure">{{ formatPrice(data.deal.amount, data.deal.currency) }}</strong>
-          <span class="price-note">Direct bank transfer &middot; 0% escrow fee &middot; Watchdog records the proof</span>
+          <span class="price-note">Pay directly &middot; Zero holding fee &middot; Watchdog saves the proof</span>
         </div>
 
         <!-- Initiator Verification Card -->
@@ -93,7 +93,7 @@
 
         <!-- Condition Photos / Service Files -->
         <section class="public-section">
-          <h2 class="section-heading">{{ data.deal.deal_type === 'service' ? 'Project brief &amp; samples' : 'Item photos' }}</h2>
+          <h2 class="section-heading">{{ data.deal.deal_type === 'service' ? 'Work details &amp; samples' : 'Item photos' }}</h2>
           @if (data.evidence && data.evidence.length > 0) {
             <div class="photos-grid">
               @for (photo of data.evidence; track photo.id; let idx = $index) {
@@ -113,8 +113,8 @@
           } @else {
             <p class="text-sm text-muted">
               {{ data.deal.deal_type === 'service'
-                ? 'No scope files or samples attached yet.'
-                : 'No photos uploaded yet. The seller can upload item photos before payment.' }}
+                ? 'No files or samples added yet.'
+                : 'No photos uploaded yet. The seller can add item photos before payment.' }}
             </p>
           }
         </section>
@@ -141,7 +141,7 @@
           </div>
 
           <p class="legal-note">
-            By signing, you confirm these deal terms and agree to Watchdog&rsquo;s <a routerLink="/terms" target="_blank">Terms</a> and <a routerLink="/privacy" target="_blank">Privacy Policy</a>. Watchdog records proof only and never holds funds or inspects goods.
+            By signing, you agree to these deal terms and Watchdog&rsquo;s <a routerLink="/terms" target="_blank">Terms</a> and <a routerLink="/privacy" target="_blank">Privacy Policy</a>. Watchdog only saves your proof &mdash; we never hold your money or inspect items.
           </p>
         </div>
 

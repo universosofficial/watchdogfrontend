@@ -239,7 +239,7 @@ export class DealListComponent implements OnInit {
   lookupDealByRef(): void {
     const cleanRef = this.normalizeRefInput(this.joinRefInput());
     if (!cleanRef) {
-      this.joinRefError.set('Enter a deal reference number (e.g. DW-DEAL-2026-...) or paste a deal link.');
+      this.joinRefError.set('Enter a deal code (e.g. DW-DEAL-2026-...) or paste the deal link.');
       return;
     }
 
@@ -255,7 +255,7 @@ export class DealListComponent implements OnInit {
       error: (err) => {
         this.joinRefLoading.set(false);
         this.joinRefError.set(
-          err.error?.error?.message || err.message || 'No deal found with that reference number. Double-check and try again.'
+          err.error?.error?.message || err.message || 'We could not find a deal with that code. Check it and try again.'
         );
       }
     });
@@ -265,7 +265,7 @@ export class DealListComponent implements OnInit {
     const preview = this.joinRefPreview();
     const targetRef = preview?.deal?.reference_no || this.normalizeRefInput(this.joinRefInput());
     if (!targetRef) {
-      this.joinRefError.set('Enter a valid deal reference number.');
+      this.joinRefError.set('Enter a valid deal code.');
       return;
     }
 
@@ -279,14 +279,14 @@ export class DealListComponent implements OnInit {
         this.notificationService.showSuccess(
           res.role === 'creator'
             ? 'Opened your deal.'
-            : 'Deal added to your account! Review the terms and sign to activate.'
+            : 'Deal added! Check the terms and sign to begin.'
         );
         this.router.navigate(['/deals', res.deal_id]);
       },
       error: (err) => {
         this.joinRefClaiming.set(false);
         this.joinRefError.set(
-          err.error?.error?.message || err.message || 'Could not add this deal. Check the reference number or status.'
+          err.error?.error?.message || err.message || 'Could not add this deal. Check the code and try again.'
         );
       }
     });
@@ -296,7 +296,7 @@ export class DealListComponent implements OnInit {
     event.stopPropagation();
     const url = `${window.location.origin}/d/${dealId}`;
     navigator.clipboard?.writeText(url);
-    this.notificationService.showSuccess('Protected deal preview link copied to clipboard.');
+    this.notificationService.showSuccess('Deal link copied!');
   }
 
   formatCurrency(amount: number, currency?: string): string {

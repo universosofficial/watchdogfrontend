@@ -133,7 +133,7 @@ export class ProfileComponent implements OnInit {
       error: (err) => {
         this.uploadingAvatar.set(false);
         input.value = '';
-        this.notificationService.showError(err.message || 'Failed uploading photo to Cloudinary');
+        this.notificationService.showError(err.message || 'Could not upload your photo. Please try again.');
       }
     });
   }
@@ -165,11 +165,11 @@ export class ProfileComponent implements OnInit {
         a.download = `WATCHDOG-MY-DATA-${Date.now()}.json`;
         a.click();
         URL.revokeObjectURL(url);
-        this.notificationService.showSuccess('Your personal data export has been downloaded.');
+        this.notificationService.showSuccess('Your account data file has been downloaded.');
       },
       error: (err) => {
         this.exportingData.set(false);
-        this.notificationService.showError(err.error?.error?.message || err.message || 'Failed exporting data');
+        this.notificationService.showError(err.error?.error?.message || err.message || 'Could not download your data right now.');
       }
     });
   }
@@ -192,11 +192,11 @@ export class ProfileComponent implements OnInit {
         this.confirmWithdrawType.set(null);
         this.verificationService.fetchStatus().subscribe({ error: () => {} });
         this.authService.getMe().subscribe({ error: () => {} });
-        this.notificationService.showSuccess(res.message || 'Verification consent withdrawn and artifacts deleted.');
+        this.notificationService.showSuccess(res.message || 'Your verification details have been removed.');
       },
       error: (err) => {
         this.withdrawingConsent.set(null);
-        this.notificationService.showError(err.error?.error?.message || err.message || 'Failed withdrawing consent');
+        this.notificationService.showError(err.error?.error?.message || err.message || 'Could not remove your details right now.');
       }
     });
   }
@@ -225,7 +225,7 @@ export class ProfileComponent implements OnInit {
       next: () => {
         this.deactivating.set(false);
         this.closeDeactivateModal();
-        this.notificationService.showInfo('Account deactivated and personal verification artifacts scrubbed.');
+        this.notificationService.showInfo('Your account has been turned off and your ID details have been deleted.');
       },
       error: (err) => {
         this.deactivating.set(false);

@@ -30,7 +30,7 @@ export class LivenessService {
   readonly challengeProgress = signal<number>(0); // 0 to 100
   
   readonly livenessPassed = signal<boolean>(false);
-  readonly feedbackMessage = signal<string>('Initializing 3D neural vision...');
+  readonly feedbackMessage = signal<string>('Getting camera ready...');
   readonly livenessError = signal<string | null>(null);
 
   // Active challenge sequence
@@ -56,7 +56,7 @@ export class LivenessService {
     if (this.isInitializing) return false;
     this.isInitializing = true;
     this.isModelLoading.set(true);
-    this.feedbackMessage.set('Loading 3D face mesh neural engine...');
+    this.feedbackMessage.set('Getting face check ready...');
 
     try {
       // 1. Resolve WASM assets (local first, CDN fallback)
@@ -100,13 +100,13 @@ export class LivenessService {
       this.isModelReady.set(true);
       this.isModelLoading.set(false);
       this.isInitializing = false;
-      this.feedbackMessage.set('Neural vision engine ready.');
+      this.feedbackMessage.set('Camera ready. Look straight ahead.');
       return true;
     } catch (err: any) {
       console.error('[LivenessService] Failed to initialize FaceLandmarker:', err);
       this.isModelLoading.set(false);
       this.isInitializing = false;
-      this.livenessError.set('Could not load 3D neural tracker. Manual photo capture is available.');
+      this.livenessError.set('Auto face check could not start. You can tap Capture photo manually.');
       return false;
     }
   }
@@ -318,7 +318,7 @@ export class LivenessService {
         // Eyes opened after blink
         this.consecutiveBlinkFrames++;
         this.challengeProgress.set(100);
-        this.feedbackMessage.set('✓ Blink verified! Human liveness confirmed.');
+        this.feedbackMessage.set('✓ Blink checked! You are all set.');
 
         if (this.consecutiveBlinkFrames >= 4) {
           if (!this.advanceToNextChallenge()) {
@@ -389,7 +389,7 @@ export class LivenessService {
         this.consecutiveSmileFrames++;
         const pct = Math.min(100, Math.round((this.consecutiveSmileFrames / 10) * 100));
         this.challengeProgress.set(pct);
-        this.feedbackMessage.set('Smile detected! Capturing biometric frame...');
+        this.feedbackMessage.set('Nice smile! Taking your photo...');
 
         if (this.consecutiveSmileFrames >= 10) {
           if (!this.advanceToNextChallenge()) {
@@ -410,7 +410,7 @@ export class LivenessService {
   private finalizeLiveness(videoEl: HTMLVideoElement): void {
     this.livenessPassed.set(true);
     this.challengeProgress.set(100);
-    this.feedbackMessage.set('3D Liveness Verified! Capturing biometric signature...');
+    this.feedbackMessage.set('Face check passed! Taking your photo...');
 
     // High quality uncompressed snapshot
     const captureCanvas = document.createElement('canvas');

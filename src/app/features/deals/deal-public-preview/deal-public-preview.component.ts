@@ -129,6 +129,6 @@ export class DealPublicPreviewComponent implements OnInit {
   copyLink(): void {
     if (typeof window === 'undefined') return;
     navigator.clipboard.writeText(window.location.href);
-    this.notificationService.showSuccess('Agreement link copied to clipboard!');
+    this.notificationService.showSuccess('Deal link copied!');
   }
 }

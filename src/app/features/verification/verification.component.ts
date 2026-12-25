@@ -170,7 +170,7 @@ export class VerificationComponent implements OnInit, OnDestroy {
     const type = this.selectedIdType();
 
     if (!this.identityConsentAccepted()) {
-      this.idVerificationError.set('Please confirm NDPA identity processing consent before uploading your Government ID.');
+      this.idVerificationError.set('Please tick the permission box first before uploading your Government ID.');
       return;
     }
 
@@ -409,7 +409,7 @@ export class VerificationComponent implements OnInit, OnDestroy {
                 (dataUrl: string) => {
                   this.capturedSelfieBase64.set(dataUrl);
                   this.stopCamera();
-                  this.notificationService.showSuccess('3D Liveness Verified! Auto-initiating facial analysis...');
+                  this.notificationService.showSuccess('Face captured! Finishing your check...');
                   this.runBiometricLiveness();
                 }
               );
@@ -468,7 +468,7 @@ export class VerificationComponent implements OnInit, OnDestroy {
 
     this.capturedSelfieBase64.set(dataUrl);
     this.stopCamera();
-    this.notificationService.showSuccess('Facial frame captured! Ready for 3D liveness analysis.');
+    this.notificationService.showSuccess('Photo taken! Tick the box below to finish your face check.');
   }
 
   retakePhoto(): void {
@@ -504,11 +504,11 @@ export class VerificationComponent implements OnInit, OnDestroy {
   runBiometricLiveness(): void {
     const selfie = this.capturedSelfieBase64();
     if (!selfie) {
-      this.notificationService.showError('Please capture your facial snapshot first.');
+      this.notificationService.showError('Please take your face photo first.');
       return;
     }
     if (!this.biometricConsentAccepted()) {
-      this.notificationService.showError('Please confirm NDPA biometric consent before running the face check.');
+      this.notificationService.showError('Please tick the permission box first to run your face check.');
       return;
     }
 
@@ -522,7 +522,7 @@ export class VerificationComponent implements OnInit, OnDestroy {
         this.livenessPassed.set(true);
         this.isRescanning.set(false);
         this.livenessScore.set(res.liveness_score || 97);
-        this.notificationService.showSuccess('✓ 3D Facial Liveness Verified! Anchor 1 Secured.');
+        this.notificationService.showSuccess('✓ Face check complete!');
         this.loadTrustRadar();
         this.authService.getMe().subscribe({ error: () => {} });
         this.verificationService.fetchStatus().subscribe({ error: () => {} });
@@ -536,7 +536,7 @@ export class VerificationComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.livenessRunning.set(false);
-        this.notificationService.showError(err.error?.error?.message || err.message || 'Biometric liveness check failed. Please retry.');
+        this.notificationService.showError(err.error?.error?.message || err.message || 'Face check did not pass. Please try again in good light.');
       }
     });
   }
@@ -574,7 +574,7 @@ export class VerificationComponent implements OnInit, OnDestroy {
         error: (err) => {
           this.resolvingName.set(false);
           this.resolvedNamePreview.set(null);
-          this.bankVerificationError.set(err.error?.error?.message || 'Unable to resolve account beneficiary.');
+          this.bankVerificationError.set(err.error?.error?.message || 'Could not find that bank account name. Check the bank and 10 digits.');
         }
       });
     } else {
@@ -597,7 +597,7 @@ export class VerificationComponent implements OnInit, OnDestroy {
     const bankName = bank ? bank.name : '';
 
     if (accountNumber.length !== 10) {
-      this.notificationService.showError('NUBAN Account Number must be exactly 10 digits.');
+      this.notificationService.showError('Bank account number must be exactly 10 digits.');
       return;
     }
 
@@ -612,7 +612,7 @@ export class VerificationComponent implements OnInit, OnDestroy {
       next: (res) => {
         this.bankVerifying.set(false);
         this.isEditingBank.set(false);
-        this.notificationService.showSuccess(res.message || 'Legal identity confirmed via bank verification!');
+        this.notificationService.showSuccess(res.message || 'Bank account matched! You are now verified.');
         this.loadTrustRadar();
       },
       error: (err) => {

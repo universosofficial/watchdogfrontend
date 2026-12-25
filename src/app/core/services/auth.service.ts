@@ -241,7 +241,7 @@ export class AuthService {
           this.currentUser.set(updatedUser);
           sessionStorage.setItem(USER_KEY, JSON.stringify(updatedUser));
         }
-        this.notificationService.showSuccess(`Switched to ${persona === 'buyer' ? '🛒 Buyer Workspace' : '📦 Seller Command'}`);
+        this.notificationService.showSuccess(`Switched to ${persona === 'buyer' ? 'Buyer mode' : 'Seller mode'}`);
       })
     );
   }
@@ -321,7 +321,7 @@ export class AuthService {
         if (data.trust_radar) {
           this.trustRadar.set(data.trust_radar);
         }
-        this.notificationService.showSuccess(`Switched context to ${data.business?.name || 'new business'}`);
+        this.notificationService.showSuccess(`Switched to ${data.business?.name || 'your business'}`);
       })
     );
   }
@@ -358,7 +358,7 @@ export class AuthService {
     formData.append('avatar', file);
     return this.http.post<ApiResponse<{ avatar_url: string; user: User }>>(`${this.apiUrl}/avatar`, formData).pipe(
       map(res => {
-        if (!res.success || !res.data) throw new Error(res.error?.message || 'Failed uploading profile photo to Cloudinary');
+        if (!res.success || !res.data) throw new Error(res.error?.message || 'Could not upload profile photo');
         return res.data;
       }),
       tap(data => {
@@ -370,7 +370,7 @@ export class AuthService {
           this.currentUser.set(updated);
           sessionStorage.setItem(USER_KEY, JSON.stringify(updated));
         }
-        this.notificationService.showSuccess('Profile photo uploaded to Cloudinary');
+        this.notificationService.showSuccess('Profile photo saved!');
       })
     );
   }

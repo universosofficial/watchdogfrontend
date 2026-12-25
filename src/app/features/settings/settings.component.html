@@ -3,7 +3,7 @@
   <header class="dw-page-header">
     <div>
       <h1 class="dw-page-title">Settings</h1>
-      <p class="dw-page-subtitle">Business details, team, password, alerts, and API.</p>
+      <p class="dw-page-subtitle">Business details, team, password, alerts, and developer tools.</p>
     </div>
 
     @if (business(); as biz) {
@@ -76,7 +76,7 @@
       @if (activeTab() === 'signatories') {
         <section class="dw-card dw-card-padded">
           <h2 class="dw-card-title">Team members</h2>
-          <p class="dw-card-subtitle">People allowed to create and sign deals under this workspace.</p>
+          <p class="dw-card-subtitle">People who can create and sign deals for your business.</p>
 
           <form [formGroup]="inviteForm" (ngSubmit)="onInviteMember()" class="invite-row mt-4" novalidate>
             <input type="email" class="dw-input flex-2" formControlName="email" placeholder="colleague@company.com" />
@@ -156,7 +156,7 @@
             <div class="danger-row">
               <div>
                 <h2 class="dw-card-title text-rose">Deactivate account</h2>
-                <p class="dw-card-subtitle">Logs you out immediately and pauses access to this workspace.</p>
+                <p class="dw-card-subtitle">Logs you out right away and turns off access to your account.</p>
               </div>
               <button type="button" class="dw-btn dw-btn-danger" (click)="openDeleteAccountModal()">
                 Deactivate
@@ -176,7 +176,7 @@
             <div class="channel-row">
               <div>
                 <strong>WhatsApp</strong>
-                <div class="text-xs text-muted">Signing links, OTPs, and delivery updates</div>
+                <div class="text-xs text-muted">Deal links, login codes, and delivery updates</div>
               </div>
               <span class="dw-badge dw-badge-success">Active</span>
             </div>
@@ -206,8 +206,8 @@
           <section class="dw-card dw-card-padded">
             <div class="section-head">
               <div>
-                <h2 class="dw-card-title">API keys</h2>
-                <p class="dw-card-subtitle">Connect Watchdog deals to your store or backend.</p>
+                <h2 class="dw-card-title">API keys (for developers)</h2>
+                <p class="dw-card-subtitle">Connect Watchdog to your website or online store.</p>
               </div>
               <button type="button" class="dw-btn dw-btn-sm dw-btn-primary" (click)="openCreateKeyModal()">+ New key</button>
             </div>

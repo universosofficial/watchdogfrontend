@@ -142,19 +142,19 @@
       <section class="dw-card dw-card-padded dispute-card" aria-label="Dispute Resolution">
         <div class="dispute-top">
           <div>
-            <span class="dw-badge dw-badge-danger">Issue active &middot; 7-day resolution window</span>
-            <h2 class="banner-title mt-2">Deal paused for resolution</h2>
-            <p class="banner-desc">Handover and confirmations are paused while both sides resolve the reported issue.</p>
+            <span class="dw-badge dw-badge-danger">Issue reported &middot; 7 days to sort this out</span>
+            <h2 class="banner-title mt-2">Deal paused while you sort this out</h2>
+            <p class="banner-desc">Updates are paused until both sides agree the issue is fixed.</p>
           </div>
           <div class="banner-actions">
-            <button type="button" class="dw-btn dw-btn-primary" (click)="openDisputeResponseModal()">Respond</button>
+            <button type="button" class="dw-btn dw-btn-primary" (click)="openDisputeResponseModal()">Reply</button>
             @if (canResolveActiveDispute()) {
-              <button type="button" class="dw-btn dw-btn-secondary" (click)="resolveActiveDispute(details.deal.id)">Mark resolved</button>
+              <button type="button" class="dw-btn dw-btn-secondary" (click)="resolveActiveDispute(details.deal.id)">Mark fixed</button>
             }
             <button type="button" class="dw-btn dw-btn-ghost" (click)="downloadAuditDossier(details.deal.id)">Download summary</button>
           </div>
           @if (!canResolveActiveDispute()) {
-            <p class="text-xs text-muted mt-2">Submit your response above so the party who reported this issue can review and mark it resolved.</p>
+            <p class="text-xs text-muted mt-2">Send your reply above so the person who reported this issue can check it and mark it fixed.</p>
           }
         </div>
       </section>
@@ -166,23 +166,23 @@
         <section class="dw-card dw-card-padded action-card" [class.revision-highlight]="details.deal.current_version > 1" aria-label="Review and Sign Deal">
           @if (details.deal.current_version > 1 && didPartnerProposeCurrentVersion()) {
             <span class="revision-pill">Terms updated &middot; Version {{ details.deal.current_version }}.0</span>
-            <h2 class="banner-title mt-2">{{ details.acceptances_status.proposed_by_business_name || getPartnerName() }} updated the terms &mdash; please review &amp; confirm</h2>
+            <h2 class="banner-title mt-2">{{ details.acceptances_status.proposed_by_business_name || getPartnerName() }} updated the terms &mdash; please check &amp; confirm</h2>
             <p class="banner-desc">
               Agreed total: <strong class="font-mono">{{ formatMoney(details.deal.amount, details.deal.currency) }}</strong>.
               Confirm the updated terms below to lock v{{ details.deal.current_version }}.0, or suggest another change.
             </p>
           } @else if (details.deal.current_version > 1) {
-            <span class="revision-pill">Your revision &middot; Version {{ details.deal.current_version }}.0</span>
-            <h2 class="banner-title mt-2">Your revised terms (v{{ details.deal.current_version }}.0) were sent to {{ getPartnerName() }}</h2>
+            <span class="revision-pill">Your update &middot; Version {{ details.deal.current_version }}.0</span>
+            <h2 class="banner-title mt-2">Your updated terms (v{{ details.deal.current_version }}.0) were sent to {{ getPartnerName() }}</h2>
             <p class="banner-desc">
               Agreed total: <strong class="font-mono">{{ formatMoney(details.deal.amount, details.deal.currency) }}</strong>.
               Sign below to confirm your side (you&rsquo;ll complete quick one-time verification if selling), and wait for {{ getPartnerName() }} to confirm.
             </p>
           } @else {
-            <h2 class="banner-title">Review &amp; sign deal with {{ getPartnerName() }}</h2>
+            <h2 class="banner-title">Check &amp; sign deal with {{ getPartnerName() }}</h2>
             <p class="banner-desc">
               Agreed total: <strong class="font-mono">{{ formatMoney(details.deal.amount, details.deal.currency) }}</strong>.
-              Once you sign, terms lock for both sides.
+              Once you sign, these terms are locked for both sides.
             </p>
           }
 
@@ -218,22 +218,22 @@
             }
           </div>
           <p class="sign-legal-note">
-            By signing, you confirm these deal terms electronically and agree to Watchdog&rsquo;s
-            <a href="/terms" target="_blank">Terms of Service</a>. Watchdog records proof only &mdash; it never holds funds or inspects goods.
+            By signing, you agree to these deal rules and Watchdog&rsquo;s
+            <a href="/terms" target="_blank">Terms of Service</a>. Watchdog only saves proof &mdash; we never hold your money or inspect items.
           </p>
         </section>
       } @else {
         <section class="dw-card dw-card-padded action-card" [class.revision-highlight]="details.deal.current_version > 1" aria-label="Waiting for Partner Confirmation">
           @if (details.deal.current_version > 1) {
-            <span class="revision-pill">Revised terms &middot; Version {{ details.deal.current_version }}.0</span>
-            <h2 class="banner-title mt-2">Revised terms sent &mdash; waiting for {{ getPartnerName() }} to confirm</h2>
+            <span class="revision-pill">Updated terms &middot; Version {{ details.deal.current_version }}.0</span>
+            <h2 class="banner-title mt-2">Updated terms sent &mdash; waiting for {{ getPartnerName() }} to confirm</h2>
             <p class="banner-desc">
-              You have accepted v{{ details.deal.current_version }}.0. As soon as {{ getPartnerName() }} reviews and confirms these changes, the deal activates immediately.
+              You already confirmed v{{ details.deal.current_version }}.0. As soon as {{ getPartnerName() }} checks and confirms these changes, the deal starts right away.
             </p>
             <div class="terms-snippet compact">{{ details.current_version.terms_text }}</div>
           } @else {
-            <h2 class="banner-title">Send signing link to {{ details.deal.counterparty_business_name || getPartnerName() || 'your partner' }}</h2>
-            <p class="banner-desc">Share this link or deal reference (<span class="font-mono">{{ details.deal.reference_no }}</span>) so they can review the price and terms, then sign to start the deal.</p>
+            <h2 class="banner-title">Send deal link to {{ details.deal.counterparty_business_name || getPartnerName() || 'your partner' }}</h2>
+            <p class="banner-desc">Share this link or deal code (<span class="font-mono">{{ details.deal.reference_no }}</span>) so they can check the price and terms, then sign to start the deal.</p>
           }
 
           <div class="banner-actions">
@@ -299,11 +299,11 @@
       <section class="dw-card dw-card-padded photos-card" aria-label="Agreed Files">
         <div class="photos-head">
           <div>
-            <h2 class="dw-card-title">{{ isServiceDeal() ? 'Project brief &amp; work samples' : 'Agreed item photos' }}</h2>
+            <h2 class="dw-card-title">{{ isServiceDeal() ? 'Work details &amp; samples' : 'Agreed item photos' }}</h2>
             <p class="dw-card-subtitle">
               {{ isServiceDeal()
-                ? 'Attached scope files, quotes, or reference samples for this service.'
-                : 'Saved before payment to verify item condition at delivery.' }}
+                ? 'Attached quotes, samples, or work details for this service.'
+                : 'Saved before payment so you can check the item at delivery.' }}
             </p>
           </div>
           <div style="display:flex;align-items:center;gap:10px;">
@@ -360,8 +360,8 @@
       <section class="dw-card dw-card-padded upload-prompt-card">
         <div>
           @if (isServiceDeal()) {
-            <h2 class="dw-card-title">Add scope brief or work samples (optional)</h2>
-            <p class="dw-card-subtitle">Share a project quote, design sample, or scope file with the client.</p>
+            <h2 class="dw-card-title">Add work details or samples (optional)</h2>
+            <p class="dw-card-subtitle">Share a quote, sketch, or work sample with your client.</p>
           } @else {
             <h2 class="dw-card-title">Upload item photos</h2>
             <p class="dw-card-subtitle">Add clear photos of the item so the buyer can check its condition before paying.</p>
@@ -548,7 +548,7 @@
                       @if (item.delivery.isImageProof) {
                         <div class="evidence-thumb" (click)="openLightbox(item.delivery.waybillPhotoUrl)">
                           <img [src]="item.delivery.waybillPhotoUrl" alt="Delivery proof" />
-                          <span>{{ isServiceDeal() ? 'View deliverable' : 'View proof' }}</span>
+                          <span>{{ isServiceDeal() ? 'View work proof' : 'View proof' }}</span>
                         </div>
                       } @else {
                         <a class="receipt-pdf-link mt-2" [href]="item.delivery.waybillPhotoUrl" target="_blank" rel="noopener">
@@ -711,7 +711,7 @@
         <hr class="summary-divider" />
 
         <div class="summary-block">
-          <span class="summary-label">Participants</span>
+          <span class="summary-label">People in this deal</span>
           <div class="participant-list">
             <div class="participant-row">
               <div class="part-avatar">{{ details.participants.creator.name.substring(0, 2).toUpperCase() }}</div>
@@ -744,16 +744,16 @@
           <span class="summary-label">Direct bank transfer</span>
           <div class="summary-kv-list">
             <div class="summary-kv">
-              <span>Recipient</span>
+              <span>Paid to</span>
               <strong>{{ getSellerName() }}</strong>
             </div>
             <div class="summary-kv">
-              <span>Deal ref</span>
+              <span>Deal code</span>
               <strong class="font-mono">{{ details.deal.reference_no }}</strong>
             </div>
           </div>
           <p class="summary-footnote">
-            0% escrow fee. Money moves directly between you. Include <span class="font-mono">{{ details.deal.reference_no }}</span> in your transfer note and upload your receipt.
+            Zero holding fees. Money goes straight between you and your partner. Add <span class="font-mono">{{ details.deal.reference_no }}</span> as your transfer note and upload your receipt.
           </p>
         </div>
       </aside>
@@ -781,7 +781,7 @@
           <div class="modal-body">
             <p class="text-xs text-muted mb-4">
               @if (isServiceDeal()) {
-                Record completed work or deliverables. Both sides can confirm completion on the timeline.
+                Add proof that the work is done. Both sides can confirm it on the timeline.
               } @else {
                 Record handover or delivery proof. Both buyer and seller can mark and confirm delivery.
               }
@@ -802,34 +802,34 @@
             </div>
             <div class="dw-form-group">
               <label class="dw-label">
-                {{ isServiceDeal() ? 'Deliverable link or reference (optional)' : 'Tracking number or ref (optional)' }}
+                {{ isServiceDeal() ? 'Work link or job code (optional)' : 'Tracking number or code (optional)' }}
               </label>
               <input
                 type="text"
                 class="dw-input font-mono"
-                [placeholder]="isServiceDeal() ? 'e.g. Drive link, invoice or job ref' : 'e.g. TRK-948201'"
+                [placeholder]="isServiceDeal() ? 'e.g. Google Drive link, invoice or job code' : 'e.g. TRK-948201'"
                 [ngModel]="waybillPlate()"
                 (ngModelChange)="waybillPlate.set($event)"
               />
             </div>
             @if (!isServiceDeal()) {
               <div class="dw-form-group">
-                <label class="dw-label">Courier / contact phone (optional)</label>
+                <label class="dw-label">Rider / delivery phone (optional)</label>
                 <input type="text" class="dw-input" placeholder="e.g. 0801 234 5678" [ngModel]="waybillDriver()" (ngModelChange)="waybillDriver.set($event)" />
               </div>
             }
             <div class="dw-form-group">
-              <label class="dw-label">{{ isServiceDeal() ? 'Completion notes (optional)' : 'Delivery notes (optional)' }}</label>
+              <label class="dw-label">{{ isServiceDeal() ? 'Notes on completed work (optional)' : 'Delivery notes (optional)' }}</label>
               <textarea
                 class="dw-textarea"
                 rows="3"
-                [placeholder]="isServiceDeal() ? 'Summary of work completed or handover details...' : 'Package or handover details...'"
+                [placeholder]="isServiceDeal() ? 'Brief summary of what was finished...' : 'Package or handover details...'"
                 [ngModel]="waybillChecklist()"
                 (ngModelChange)="waybillChecklist.set($event)"
               ></textarea>
             </div>
             <div class="dw-form-group mb-0">
-              <label class="dw-label">{{ isServiceDeal() ? 'Work proof / screenshot / PDF (optional)' : 'Photo or waybill receipt (optional)' }}</label>
+              <label class="dw-label">{{ isServiceDeal() ? 'Work photo, screenshot, or PDF (optional)' : 'Delivery photo or receipt (optional)' }}</label>
               <input type="file" accept="image/*,.pdf" (change)="onWaybillFileSelected($event)" class="dw-input file-input-pad" />
             </div>
           </div>
@@ -861,13 +861,13 @@
           </div>
           <div class="modal-body">
             <p class="text-xs text-muted mb-3">
-              Remaining balance: <strong class="font-mono">{{ formatMoney(reconciliation().outstandingValue, details.deal.currency) }}</strong>
-              &middot; Direct transfer (Watchdog never holds funds).
+              Left to pay: <strong class="font-mono">{{ formatMoney(reconciliation().outstandingValue, details.deal.currency) }}</strong>
+              &middot; Direct transfer (Watchdog never holds your money).
             </p>
 
             <div class="dw-tabs mb-3">
               <button type="button" class="dw-tab-btn" [class.active]="paymentMode() === 'full'" (click)="setPaymentMode('full')">Full payment</button>
-              <button type="button" class="dw-tab-btn" [class.active]="paymentMode() === 'instalment'" (click)="setPaymentMode('instalment')">Installment / partial</button>
+              <button type="button" class="dw-tab-btn" [class.active]="paymentMode() === 'instalment'" (click)="setPaymentMode('instalment')">Part payment</button>
             </div>
 
             @if (paymentMode() === 'instalment') {
@@ -1022,7 +1022,7 @@
           <div class="modal-footer">
             <button type="button" class="dw-btn dw-btn-secondary" (click)="showTermsModal.set(false)">Close</button>
             @if (details.deal.status !== 'completed' && details.deal.status !== 'cancelled' && details.deal.status !== 'terminated') {
-              <button type="button" class="dw-btn dw-btn-primary" (click)="openTermsEdit()">Revise / suggest changes</button>
+              <button type="button" class="dw-btn dw-btn-primary" (click)="openTermsEdit()">Edit terms</button>
             }
           </div>
         </div>
@@ -1035,8 +1035,8 @@
         <div class="modal-dialog" (click)="$event.stopPropagation()">
           <div class="modal-header">
             <div>
-              <h3 class="modal-title">Revise terms (v{{ details.deal.current_version + 1 }}.0)</h3>
-              <p class="modal-subtitle">Your partner will see the updated terms and must confirm them.</p>
+              <h3 class="modal-title">Edit terms (v{{ details.deal.current_version + 1 }}.0)</h3>
+              <p class="modal-subtitle">Your partner will see these changes and must confirm them.</p>
             </div>
             <button type="button" class="modal-close" (click)="closeTermsEdit()">&times;</button>
           </div>
@@ -1046,7 +1046,7 @@
           <div class="modal-footer">
             <button type="button" class="dw-btn dw-btn-secondary" (click)="closeTermsEdit()">Cancel</button>
             <button type="button" class="dw-btn dw-btn-primary" [disabled]="termsEditSubmitting()" (click)="submitTermsRevision()">
-              {{ termsEditSubmitting() ? 'Saving...' : 'Send revision for confirmation' }}
+              {{ termsEditSubmitting() ? 'Saving...' : 'Send changes for confirmation' }}
             </button>
           </div>
         </div>
@@ -1222,18 +1222,18 @@
 
             <div class="cert-parties-grid">
               <div class="cert-party-card">
-                <span class="cert-label">INITIATOR</span>
+                <span class="cert-label">STARTED BY</span>
                 <strong class="cert-party-name">{{ details.participants.creator.name }}</strong>
                 <div class="cert-party-detail">
                   <span>Phone: {{ details.participants.creator.phone || 'Verified' }}</span>
-                  <span>Signed &amp; recorded</span>
+                  <span>Signed &amp; saved</span>
                 </div>
               </div>
               <div class="cert-party-card">
-                <span class="cert-label">COUNTERPARTY</span>
+                <span class="cert-label">OTHER PARTY</span>
                 <strong class="cert-party-name">{{ details.participants.counterparty?.name || details.deal.counterparty_business_name || 'Partner' }}</strong>
                 <div class="cert-party-detail">
-                  <span>{{ details.acceptances_status.counterparty_accepted ? 'Signed & recorded' : 'Pending signature' }}</span>
+                  <span>{{ details.acceptances_status.counterparty_accepted ? 'Signed & saved' : 'Waiting to sign' }}</span>
                   @if (details.participants.counterparty?.verified_account_number) {
                     <span>Bank: {{ details.participants.counterparty?.bank_name }} ({{ details.participants.counterparty?.verified_account_number }})</span>
                   }
@@ -1304,14 +1304,14 @@
 
             @if (details.current_version.terms_hash) {
               <div class="cert-hash-strip">
-                <span class="cert-label">CRYPTOGRAPHIC INTEGRITY (SHA-256)</span>
+                <span class="cert-label">TAMPER-PROOF CODE (SHA-256)</span>
                 <code class="cert-hash-code font-mono">{{ details.current_version.terms_hash }}</code>
               </div>
             }
 
             <div class="cert-footer">
               <div class="cert-fineprint">
-                <strong>Impartial Electronic Record (Section 84 Evidence Act Notice):</strong> Watchdog by Univasos is a neutral, non-custodial recordkeeping platform &mdash; not a party to this transaction, not a bank or escrow agent, and makes no warranty on item quality, authenticity, or fulfillment. Timestamps and hashes reflect user submissions recorded on the platform.
+                <strong>Official Digital Record (Nigerian Evidence Act 2011, Section 84):</strong> Watchdog by Univasos only keeps safe, dated records of this deal. We are not a bank, escrow service, or part of the sale, and we do not inspect or guarantee items or work. All dates, times, and digital seals reflect what both sides submitted on Watchdog.
               </div>
               <div class="cert-signature-blocks">
                 <div class="cert-sig-box">
@@ -1344,7 +1344,7 @@
           <div class="modal-body">
             <div class="dw-tabs w-100 mb-4">
               <button type="button" class="dw-tab-btn flex-1 justify-center" [class.active]="activeShareTab() === 'link'" (click)="activeShareTab.set('link')">Link</button>
-              <button type="button" class="dw-tab-btn flex-1 justify-center" [class.active]="activeShareTab() === 'ref'" (click)="activeShareTab.set('ref')">Ref</button>
+              <button type="button" class="dw-tab-btn flex-1 justify-center" [class.active]="activeShareTab() === 'ref'" (click)="activeShareTab.set('ref')">Code</button>
               <button type="button" class="dw-tab-btn flex-1 justify-center" [class.active]="activeShareTab() === 'sms'" (click)="activeShareTab.set('sms')">SMS</button>
               <button type="button" class="dw-tab-btn flex-1 justify-center" [class.active]="activeShareTab() === 'email'" (click)="activeShareTab.set('email')">Email</button>
             </div>
@@ -1369,11 +1369,11 @@
             @if (activeShareTab() === 'ref') {
               <div class="share-pane">
                 <div class="ref-box">
-                  <span class="text-xs text-muted">Deal reference</span>
+                  <span class="text-xs text-muted">Deal code</span>
                   <strong class="ref-code-lg font-mono">{{ details.deal.reference_no }}</strong>
                 </div>
                 <button type="button" class="dw-btn dw-btn-primary w-100 mt-3" (click)="copyDealRef(details.deal.reference_no)">
-                  {{ copiedDealRef() ? 'Reference copied' : 'Copy reference' }}
+                  {{ copiedDealRef() ? 'Code copied' : 'Copy deal code' }}
                 </button>
               </div>
             }
@@ -1501,8 +1501,8 @@
                         (change)="verifyConsentAccepted.set($any($event.target).checked)"
                       />
                       <span>
-                        I explicitly consent under the <strong>NDPA 2023</strong> to Watchdog processing my live facial check and Government ID solely for one-time seller identity verification and anti-impersonation, per the
-                        <a href="/privacy" target="_blank">Privacy Policy</a>. Raw ID numbers are masked &amp; stored privately.
+                        I give Watchdog permission (under Nigeria&rsquo;s <strong>NDPA 2023</strong> privacy law) to check my face and Government ID once to confirm who I am and stop fake accounts, as explained in the
+                        <a href="/privacy" target="_blank">Privacy Policy</a>. Your ID stays private and your full ID number is never saved in plain text.
                       </span>
                     </label>
 
@@ -1625,7 +1625,7 @@
                       (change)="verifyConsentAccepted.set($any($event.target).checked)"
                     />
                     <span>
-                      I explicitly consent under the <strong>NDPA 2023</strong> to Watchdog processing my Government ID scan privately for one-time identity verification per the
+                      I give Watchdog permission (under Nigeria&rsquo;s <strong>NDPA 2023</strong> privacy law) to privately check my Government ID once to confirm my identity, as explained in the
                       <a href="/privacy" target="_blank">Privacy Policy</a>.
                     </span>
                   </label>
@@ -1655,18 +1655,18 @@
             @if (acceptVerifyStep() === 'pending_review') {
               <div class="av-pane">
                 <div class="av-center mb-3">
-                  <span class="dw-badge dw-badge-warning mb-2">Pending Quick Review</span>
-                  <h4 class="av-heading">Government ID Submitted</h4>
+                  <span class="dw-badge dw-badge-warning mb-2">Waiting for quick check</span>
+                  <h4 class="av-heading">ID Received</h4>
                   <p class="av-desc">
-                    Your ID is stored privately and queued for compliance approval. Once approved, your Verified badge unlocks across all deals.
+                    Your ID photo is saved privately and waiting for a quick check by our team. Once approved, your Verified badge unlocks across all deals.
                   </p>
                 </div>
 
                 @if (verificationService.nubanLiveEnabled()) {
                   <div style="background:#f8f7fc;border:1px solid #e7e3f3;border-radius:12px;padding:14px;margin-bottom:14px;">
-                    <strong style="font-size:13.5px;display:block;margin-bottom:4px;">Want instant approval right now? (₦0)</strong>
+                    <strong style="font-size:13.5px;display:block;margin-bottom:4px;">Want instant approval right now? (Free)</strong>
                     <p class="text-xs text-muted mb-3">
-                      Match your Nigerian bank account name (read-only CBN check &mdash; never debited) to verify instantly without waiting for manual review.
+                      Match your Nigerian bank account name (read-only check &mdash; we never touch or debit your money) to get verified right away without waiting.
                     </p>
 
                     <div class="dw-form-group mb-2">
@@ -1701,11 +1701,11 @@
                     </div>
 
                     @if (verifyBankResolving()) {
-                      <div class="text-xs text-muted mb-2">Checking CBN account name...</div>
+                      <div class="text-xs text-muted mb-2">Checking account name...</div>
                     }
                     @if (verifyBankResolvedName()) {
                       <div class="alert alert-success mb-2" style="padding:8px 10px;font-size:12.5px;">
-                        Resolved Name: <strong>{{ verifyBankResolvedName() }}</strong>
+                        Account Name: <strong>{{ verifyBankResolvedName() }}</strong>
                       </div>
                     }
                     @if (verifyBankError()) {
@@ -1720,13 +1720,13 @@
                       (click)="anchorVerifyBankAndContinue()"
                       [disabled]="verifyBankAnchoring() || verifyBankAccount().length !== 10 || !verifyBankCode()"
                     >
-                      {{ verifyBankAnchoring() ? 'Matching bank name...' : 'Match Bank Name & Accept Deal →' }}
+                      {{ verifyBankAnchoring() ? 'Checking account name...' : 'Confirm Bank Name & Sign Deal →' }}
                     </button>
                   </div>
                 }
 
                 <button type="button" class="dw-btn dw-btn-secondary w-100" (click)="closeAcceptVerifyModal()">
-                  Wait for team review &amp; close
+                  Wait for team check &amp; close
                 </button>
               </div>
             }

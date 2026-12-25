@@ -171,7 +171,7 @@
       @if (verificationService.isBankVerified()) {
         <div class="status-row">
           <div>
-            <strong>CBN Bank Name Anchor</strong>
+            <strong>Matched bank account</strong>
             <div class="text-xs text-muted">{{ authService.activeBusiness()?.bank_name }} &middot; {{ authService.activeBusiness()?.verified_account_name }}</div>
           </div>
           <span class="dw-badge dw-badge-success">✓ Matched</span>
@@ -183,13 +183,13 @@
   <!-- 3. Legal & Privacy Rights (NDPA 2023) -->
   <section class="dw-card dw-card-padded mt-4" aria-label="Legal and Privacy Rights">
     <h2 class="dw-card-title">Legal &amp; privacy</h2>
-    <p class="dw-card-subtitle">Review our non-custodial terms or exercise your NDPA 2023 data rights.</p>
+    <p class="dw-card-subtitle">Read our simple rules or manage your privacy choices (NDPA 2023).</p>
 
     <div class="status-list mt-3">
       <div class="status-row">
         <div>
           <strong>Terms of Service &amp; Privacy Policy</strong>
-          <div class="text-xs text-muted">Version 2.1 &middot; Non-custodial &amp; NDPA 2023 compliant</div>
+          <div class="text-xs text-muted">Version 2.1 &middot; Plain rules &amp; your privacy rights (NDPA 2023)</div>
         </div>
         <div style="display:flex;gap:8px;">
           <a routerLink="/terms" class="dw-btn dw-btn-sm dw-btn-secondary">Terms</a>
@@ -200,18 +200,18 @@
       <div class="status-row">
         <div>
           <strong>Download my data</strong>
-          <div class="text-xs text-muted">Export your profile, consents, deals, chat, receipts &amp; disputes (JSON)</div>
+          <div class="text-xs text-muted">Save a copy of your account, deals, chats, and receipts</div>
         </div>
         <button type="button" class="dw-btn dw-btn-sm dw-btn-secondary" [disabled]="exportingData()" (click)="onExportMyData()">
-          {{ exportingData() ? 'Exporting...' : 'Export JSON' }}
+          {{ exportingData() ? 'Preparing...' : 'Download file' }}
         </button>
       </div>
 
       @if (verificationService.isBiometricVerified() || verificationService.isIdVerified()) {
         <div class="status-row">
           <div>
-            <strong>Withdraw verification consent</strong>
-            <div class="text-xs text-muted">NDPA &sect; 26(4) &middot; Delete stored KYC artifacts and revoke verification consent</div>
+            <strong>Remove my ID or face check</strong>
+            <div class="text-xs text-muted">Delete your saved ID photo or face check from Watchdog anytime</div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
             @if (verificationService.isBiometricVerified()) {
@@ -221,7 +221,7 @@
                 [disabled]="withdrawingConsent() !== null"
                 (click)="openWithdrawModal('biometric_liveness')"
               >
-                {{ withdrawingConsent() === 'biometric_liveness' ? 'Removing...' : 'Withdraw face' }}
+                {{ withdrawingConsent() === 'biometric_liveness' ? 'Removing...' : 'Remove face check' }}
               </button>
             }
             @if (verificationService.isIdVerified()) {
@@ -231,7 +231,7 @@
                 [disabled]="withdrawingConsent() !== null"
                 (click)="openWithdrawModal('government_id')"
               >
-                {{ withdrawingConsent() === 'government_id' ? 'Removing...' : 'Withdraw Gov ID' }}
+                {{ withdrawingConsent() === 'government_id' ? 'Removing...' : 'Remove Gov ID' }}
               </button>
             }
           </div>
@@ -241,7 +241,7 @@
       <div class="status-row">
         <div>
           <strong>Deactivate account</strong>
-          <div class="text-xs text-muted">Deactivate login &amp; scrub personal ID artifacts (sealed deals retained by law)</div>
+          <div class="text-xs text-muted">Turn off your account and delete your ID details (finished deal records are kept for legal proof)</div>
         </div>
         <button type="button" class="dw-btn dw-btn-sm dw-btn-ghost text-rose" (click)="openDeactivateModal()">Deactivate</button>
       </div>
@@ -251,23 +251,23 @@
   <!-- 4. Account Actions (Accessible on Mobile & Desktop) -->
   <section class="dw-card dw-card-padded mt-4" aria-label="Account Actions">
     <h2 class="dw-card-title">Account</h2>
-    <p class="dw-card-subtitle">Manage workspace settings or sign out of this device.</p>
+    <p class="dw-card-subtitle">Change your settings or sign out of this device.</p>
 
     <div class="status-list mt-3">
       @if (authService.currentUser()?.is_platform_admin) {
         <div class="status-row">
           <div>
-            <strong>KYC Review Queue (Admin)</strong>
-            <div class="text-xs text-muted">Review &amp; approve Seller/Service Provider Government IDs</div>
+            <strong>ID Approvals (Admin)</strong>
+            <div class="text-xs text-muted">Check &amp; approve Seller and Service Provider IDs</div>
           </div>
-          <a routerLink="/admin/kyc" class="dw-btn dw-btn-sm dw-btn-primary">Open Queue &rarr;</a>
+          <a routerLink="/admin/kyc" class="dw-btn dw-btn-sm dw-btn-primary">Open &rarr;</a>
         </div>
       }
 
       <div class="status-row">
         <div>
-          <strong>Workspace settings</strong>
-          <div class="text-xs text-muted">Business details, team, password, alerts, and API</div>
+          <strong>Account settings</strong>
+          <div class="text-xs text-muted">Business details, team, password, alerts, and developer tools</div>
         </div>
         <a routerLink="/settings" class="dw-btn dw-btn-sm dw-btn-secondary">Open &rarr;</a>
       </div>
@@ -275,7 +275,7 @@
       <div class="status-row">
         <div>
           <strong>Sign out</strong>
-          <div class="text-xs text-muted">End your current session and return to sign in</div>
+          <div class="text-xs text-muted">Log out of this device</div>
         </div>
         <button type="button" class="dw-btn dw-btn-sm dw-btn-danger" (click)="authService.logout()">Sign out</button>
       </div>
@@ -284,24 +284,24 @@
 
   <!-- Withdraw Consent Confirmation Modal (NDPA § 26(4)) -->
   @if (confirmWithdrawType()) {
-    <div class="modal-backdrop" (click)="closeWithdrawModal()" role="dialog" aria-modal="true" aria-label="Withdraw Verification Consent">
+    <div class="modal-backdrop" (click)="closeWithdrawModal()" role="dialog" aria-modal="true" aria-label="Remove verification details">
       <div class="modal-dialog" (click)="$event.stopPropagation()">
         <div class="modal-header">
           <div>
-            <h3 class="modal-title">Withdraw {{ confirmWithdrawType() === 'biometric_liveness' ? 'face check' : 'Government ID' }} consent</h3>
-            <p class="modal-subtitle">NDPA 2023 Section 26(4) self-service withdrawal.</p>
+            <h3 class="modal-title">Remove {{ confirmWithdrawType() === 'biometric_liveness' ? 'face check' : 'Government ID' }}</h3>
+            <p class="modal-subtitle">Your privacy right under Nigeria&rsquo;s NDPA 2023 law.</p>
           </div>
           <button type="button" class="modal-close" (click)="closeWithdrawModal()" aria-label="Close">&times;</button>
         </div>
         <div class="modal-body">
           <p class="text-sm text-secondary mb-0">
-            Withdrawing this consent immediately deletes the associated verification files and records from Watchdog&rsquo;s storage and removes your verified badge until you choose to verify again. Existing sealed deals remain intact for evidentiary integrity.
+            This will delete your saved {{ confirmWithdrawType() === 'biometric_liveness' ? 'face check record' : 'ID photo and details' }} from Watchdog right away and remove your Verified badge until you verify again. Your finished deal records stay saved as proof for both sides.
           </p>
         </div>
         <div class="modal-footer">
           <button type="button" class="dw-btn dw-btn-secondary" (click)="closeWithdrawModal()">Cancel</button>
           <button type="button" class="dw-btn dw-btn-danger" [disabled]="withdrawingConsent() !== null" (click)="confirmWithdrawConsent()">
-            {{ withdrawingConsent() !== null ? 'Deleting...' : 'Confirm withdrawal' }}
+            {{ withdrawingConsent() !== null ? 'Deleting...' : 'Yes, remove it' }}
           </button>
         </div>
       </div>
@@ -315,13 +315,13 @@
         <div class="modal-header">
           <div>
             <h3 class="modal-title">Deactivate account</h3>
-            <p class="modal-subtitle">Confirm your password to deactivate this account.</p>
+            <p class="modal-subtitle">Enter your password to turn off your account.</p>
           </div>
           <button type="button" class="modal-close" (click)="closeDeactivateModal()" aria-label="Close">&times;</button>
         </div>
         <div class="modal-body">
           <p class="text-sm text-secondary mb-3">
-            Your login will be disabled and your masked ID/document artifacts will be scrubbed. In accordance with NDPA 2023 and contract limitation rules, sealed bilateral deal records are preserved for both counterparties&rsquo; legal protection.
+            Your login will be turned off and your saved ID photos and details will be deleted right away. Finished deal records stay safely saved so both you and your partners keep legal proof.
           </p>
           <div class="dw-form-group mb-0">
             <label class="dw-label" for="deactivate-pw">Current password *</label>

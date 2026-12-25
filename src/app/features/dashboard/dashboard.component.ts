@@ -242,14 +242,14 @@ export class DashboardComponent implements OnInit {
       case 'awaiting_acceptance':
         return { percent: 25, label: 'Step 1 of 4: Agree & Sign', step: 1 };
       case 'active':
-        return { percent: 50, label: 'Step 2 of 4: Handover & Waybill', step: 2 };
+        return { percent: 50, label: 'Step 2 of 4: Delivery & Proof', step: 2 };
       case 'in_transit':
       case 'awaiting_inspection':
-        return { percent: 75, label: 'Step 3 of 4: Buyer Inspection', step: 3 };
+        return { percent: 75, label: 'Step 3 of 4: Check & Confirm', step: 3 };
       case 'completed':
-        return { percent: 100, label: 'Step 4 of 4: Verified & Settled', step: 4 };
+        return { percent: 100, label: 'Step 4 of 4: Finished', step: 4 };
       case 'disputed':
-        return { percent: 60, label: 'Case Takeover: Dispute Review', step: 2 };
+        return { percent: 60, label: 'Issue Reported', step: 2 };
       case 'cancelled':
         return { percent: 0, label: 'Cancelled', step: 0 };
       default:
