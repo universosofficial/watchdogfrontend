@@ -237,6 +237,7 @@ export interface DealMessage {
   sender_business_name?: string | null;
   message_text: string;
   created_at: string;
+  ai_warning?: any;
 }
 
 export interface DealDetailsResponse {
@@ -295,6 +296,18 @@ export interface DealDetailsResponse {
   disputes?: DisputeRecord[];
   evidence?: Array<EvidenceRecord & { preview_url?: string; notes?: string | null; is_linked_receipt_or_delivery?: boolean }>;
   messages?: DealMessage[];
+  deal_warnings?: Array<{
+    id: string;
+    deal_id?: string | null;
+    source: 'ai' | 'admin';
+    severity: 'low' | 'medium' | 'high' | 'critical';
+    category: string;
+    title: string;
+    message: string;
+    signals?: string[];
+    risk_score?: number;
+    created_at: string;
+  }>;
 }
 
 export interface DashboardMetrics {

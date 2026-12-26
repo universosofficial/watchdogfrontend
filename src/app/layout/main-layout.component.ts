@@ -341,7 +341,7 @@ export class MainLayoutComponent implements OnInit {
     if (url.includes('/deals')) return 'All Deals';
     if (url.includes('/profile')) return 'Profile';
     if (url.includes('/settings')) return 'Settings';
-    if (url.includes('/admin/kyc')) return 'ID Approvals';
+    if (url.includes('/admin')) return 'Admin Portal';
     return 'Home';
   }
 
@@ -414,6 +414,13 @@ export class MainLayoutComponent implements OnInit {
         this.router.navigate(['/dashboard'], { queryParams: { action: 'dispute' } });
         break;
     }
+  }
+
+  acknowledgeSafetyWarning(warningId: string): void {
+    this.authService.acknowledgeWarning(warningId).subscribe({
+      next: () => this.notificationService.showInfo('Safety notice marked as read.'),
+      error: () => {}
+    });
   }
 
   logout(): void {

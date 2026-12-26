@@ -9,7 +9,7 @@ import { DealCreateComponent } from './features/deals/deal-create/deal-create.co
 import { DealWorkspaceComponent } from './features/deals/deal-workspace/deal-workspace.component';
 import { SettingsComponent } from './features/settings/settings.component';
 import { ProfileComponent } from './features/profile/profile.component';
-import { AdminKycComponent } from './features/admin/admin-kyc.component';
+import { AdminPortalComponent } from './features/admin/admin-portal.component';
 import { LegalComponent } from './features/legal/legal.component';
 import { DealPublicPreviewComponent } from './features/deals/deal-public-preview/deal-public-preview.component';
 
@@ -74,8 +74,12 @@ export const routes: Routes = [
         component: SettingsComponent
       },
       {
+        path: 'admin',
+        component: AdminPortalComponent
+      },
+      {
         path: 'admin/kyc',
-        component: AdminKycComponent
+        component: AdminPortalComponent
       },
       {
         path: 'verification',

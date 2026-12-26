@@ -1,5 +1,22 @@
 import { Business } from './business.model';
 
+export interface SafetyWarning {
+  id: string;
+  user_id?: string;
+  deal_id?: string | null;
+  deal_ref?: string | null;
+  deal_title?: string | null;
+  source: 'ai' | 'admin';
+  severity: 'low' | 'medium' | 'high' | 'critical';
+  category: string;
+  title: string;
+  message: string;
+  signals?: string[];
+  risk_score?: number;
+  status: 'active' | 'acknowledged' | 'dismissed' | 'escalated';
+  created_at: string;
+}
+
 export interface User {
   id: string;
   phone?: string | null;
@@ -18,6 +35,11 @@ export interface User {
   id_status?: 'unverified' | 'pending' | 'verified' | 'rejected';
   id_review_notes?: string | null;
   is_platform_admin?: boolean;
+  moderation_status?: 'active' | 'warned' | 'restricted' | 'blocked';
+  moderation_reason?: string | null;
+  restriction_expires_at?: string | null;
+  warning_count?: number;
+  risk_score?: number;
   is_biometric_verified?: boolean;
   biometric_confidence?: number;
   biometric_verified_at?: string | null;
@@ -52,5 +74,6 @@ export interface AuthSession {
   available_businesses: Business[];
   active_persona?: 'buyer' | 'seller';
   trust_radar?: TrustRadarResult | null;
+  active_warnings?: SafetyWarning[];
   token: string;
 }

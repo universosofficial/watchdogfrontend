@@ -137,6 +137,18 @@
       </div>
     }
 
+    <!-- 3b. Real-Time AI Safety Warning on Suspicious Deal Activity -->
+    @if (details.deal_warnings && details.deal_warnings.length > 0) {
+      @for (dw of details.deal_warnings; track dw.id) {
+        <div class="alert deal-alert-row" [ngClass]="(dw.severity === 'critical' || dw.severity === 'high') ? 'alert-danger' : 'alert-warning'" role="alert">
+          <div class="flex-1">
+            <strong>AI Safety Warning &mdash; {{ dw.title }}</strong>
+            <div class="text-xs mt-1">{{ dw.message }}</div>
+          </div>
+        </div>
+      }
+    }
+
     <!-- 4. Active Dispute Console -->
     @if (details.deal.status === 'disputed') {
       <section class="dw-card dw-card-padded dispute-card" aria-label="Dispute Resolution">

@@ -2028,12 +2028,21 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
         const currentDetails = this.activeDealDetails();
         if (currentDetails) {
           const existing = currentDetails.messages || [];
+          const incomingWarn = (savedMsg as any)?.ai_warning;
+          const existingWarns = currentDetails.deal_warnings || [];
+          const nextWarns = incomingWarn && incomingWarn.id && !existingWarns.some(w => w.id === incomingWarn.id)
+            ? [incomingWarn, ...existingWarns]
+            : existingWarns;
           const nextDetails: DealDetailsResponse = {
             ...currentDetails,
-            messages: existing.some(m => m.id === savedMsg.id) ? existing : [...existing, savedMsg]
+            messages: existing.some(m => m.id === savedMsg.id) ? existing : [...existing, savedMsg],
+            deal_warnings: nextWarns
           };
           this.activeDealDetails.set(nextDetails);
           this.assembleSocialFeed(nextDetails);
+          if (incomingWarn?.title) {
+            this.notificationService.showError(`${incomingWarn.title}`);
+          }
         }
       },
       error: (err: any) => {

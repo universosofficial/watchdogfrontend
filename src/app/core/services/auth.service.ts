@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, tap, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { User, AuthSession, TrustRadarResult } from '../models/user.model';
+import { User, AuthSession, TrustRadarResult, SafetyWarning } from '../models/user.model';
 import { Business } from '../models/business.model';
 import { ApiResponse } from '../models/api-response.model';
 import { NotificationService } from './notification.service';
@@ -31,6 +31,7 @@ export class AuthService {
   readonly availableBusinesses = signal<Business[]>(this.getStoredAvailableBusinesses());
   readonly activePersona = signal<'buyer' | 'seller'>(this.getStoredPersona());
   readonly trustRadar = signal<TrustRadarResult | null>(null);
+  readonly activeWarnings = signal<SafetyWarning[]>([]);
 
   readonly isAuthenticated = computed(() => this.isTokenValid(this.token()) && !!this.currentUser());
   readonly isBuyer = computed(() => this.activePersona() === 'buyer');
@@ -116,6 +117,7 @@ export class AuthService {
     this.availableBusinesses.set([]);
     this.activePersona.set('buyer');
     this.trustRadar.set(null);
+    this.activeWarnings.set([]);
   }
 
   /**
@@ -186,6 +188,7 @@ export class AuthService {
           available_businesses: data.available_businesses || (data.business ? [data.business] : []),
           active_persona: data.active_persona || 'buyer',
           trust_radar: data.trust_radar || null,
+          active_warnings: data.active_warnings || [],
           token: data.token
         });
       })
@@ -210,6 +213,7 @@ export class AuthService {
           available_businesses: data.available_businesses || (data.business ? [data.business] : []),
           active_persona: data.active_persona || 'buyer',
           trust_radar: data.trust_radar || null,
+          active_warnings: data.active_warnings || [],
           token: data.token
         });
       })
@@ -234,6 +238,10 @@ export class AuthService {
         }
         if (data.trust_radar) {
           this.trustRadar.set(data.trust_radar);
+        }
+
+        if (Array.isArray(data.active_warnings)) {
+          this.activeWarnings.set(data.active_warnings);
         }
         const user = this.currentUser();
         if (user) {
@@ -289,6 +297,10 @@ export class AuthService {
           this.trustRadar.set(data.trust_radar);
         }
 
+        if (Array.isArray(data.active_warnings)) {
+          this.activeWarnings.set(data.active_warnings);
+        }
+
         const businesses: Business[] = data.businesses || [];
         this.availableBusinesses.set(businesses);
         sessionStorage.setItem(AVAILABLE_BUSINESSES_KEY, JSON.stringify(businesses));
@@ -321,6 +333,10 @@ export class AuthService {
         }
         if (data.trust_radar) {
           this.trustRadar.set(data.trust_radar);
+        }
+
+        if (Array.isArray(data.active_warnings)) {
+          this.activeWarnings.set(data.active_warnings);
         }
         this.notificationService.showSuccess(`Switched to ${data.business?.name || 'your business'}`);
       })
@@ -426,6 +442,9 @@ export class AuthService {
     if (session.trust_radar) {
       this.trustRadar.set(session.trust_radar);
     }
+    if (Array.isArray(session.active_warnings)) {
+      this.activeWarnings.set(session.active_warnings);
+    }
 
     sessionStorage.setItem(TOKEN_KEY, session.token);
     sessionStorage.setItem(USER_KEY, JSON.stringify(cleanUser));
@@ -484,6 +503,20 @@ export class AuthService {
           throw new Error(res.error?.message || 'Failed to withdraw consent');
         }
         return res.data;
+      })
+    );
+  }
+
+  acknowledgeWarning(warningId: string): Observable<any> {
+    return this.http.post<ApiResponse<any>>(`${this.apiUrl}/warnings/${encodeURIComponent(warningId)}/acknowledge`, {}).pipe(
+      map(res => {
+        if (!res.success) {
+          throw new Error(res.error?.message || 'Could not update warning');
+        }
+        return res.data;
+      }),
+      tap(() => {
+        this.activeWarnings.update(list => list.filter(w => w.id !== warningId));
       })
     );
   }
