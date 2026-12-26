@@ -45,7 +45,7 @@
 
       <div class="avatar-meta">
         <strong class="avatar-name">{{ authService.currentUser()?.full_name || 'Your profile' }}</strong>
-        <span class="text-xs text-muted font-mono">{{ authService.currentUser()?.email || authService.currentUser()?.phone }}</span>
+        <span class="text-xs text-muted font-mono">{{ getDisplayEmail(authService.currentUser()?.email) || authService.currentUser()?.phone }}</span>
         <div class="avatar-btns">
           <button type="button" class="dw-btn dw-btn-sm dw-btn-secondary" (click)="avatarInput.click()" [disabled]="uploadingAvatar()">
             {{ uploadingAvatar() ? 'Uploading...' : (authService.currentUser()?.avatar_url ? 'Change photo' : 'Upload photo') }}
@@ -82,7 +82,7 @@
 
       <div class="form-grid-2">
         <div class="dw-form-group">
-          <label class="dw-label" for="prof-email">Email</label>
+          <label class="dw-label" for="prof-email">Email (optional)</label>
           <input type="email" id="prof-email" class="dw-input" formControlName="email" placeholder="you@example.com" />
         </div>
 

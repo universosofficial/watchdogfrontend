@@ -276,11 +276,12 @@ export class AuthService {
       }),
       tap(data => {
         if (data.user) {
-          this.currentUser.set(data.user);
-          sessionStorage.setItem(USER_KEY, JSON.stringify(data.user));
-          if (data.user.active_persona) {
-            this.activePersona.set(data.user.active_persona);
-            sessionStorage.setItem(ACTIVE_PERSONA_KEY, data.user.active_persona);
+          const cleanUser = this.sanitizeUser(data.user)!;
+          this.currentUser.set(cleanUser);
+          sessionStorage.setItem(USER_KEY, JSON.stringify(cleanUser));
+          if (cleanUser.active_persona) {
+            this.activePersona.set(cleanUser.active_persona);
+            sessionStorage.setItem(ACTIVE_PERSONA_KEY, cleanUser.active_persona);
           }
         }
 
@@ -341,8 +342,9 @@ export class AuthService {
       }),
       tap(data => {
         if (data.user) {
-          this.currentUser.set(data.user);
-          sessionStorage.setItem(USER_KEY, JSON.stringify(data.user));
+          const cleanUser = this.sanitizeUser(data.user)!;
+          this.currentUser.set(cleanUser);
+          sessionStorage.setItem(USER_KEY, JSON.stringify(cleanUser));
         }
         if (data.business) {
           this.activeBusiness.set(data.business);
@@ -363,8 +365,9 @@ export class AuthService {
       }),
       tap(data => {
         if (data.user) {
-          this.currentUser.set(data.user);
-          sessionStorage.setItem(USER_KEY, JSON.stringify(data.user));
+          const cleanUser = this.sanitizeUser(data.user)!;
+          this.currentUser.set(cleanUser);
+          sessionStorage.setItem(USER_KEY, JSON.stringify(cleanUser));
         } else if (data.avatar_url && this.currentUser()) {
           const updated = { ...this.currentUser()!, avatar_url: data.avatar_url };
           this.currentUser.set(updated);
@@ -383,8 +386,9 @@ export class AuthService {
       }),
       tap(data => {
         if (data?.user) {
-          this.currentUser.set(data.user);
-          sessionStorage.setItem(USER_KEY, JSON.stringify(data.user));
+          const cleanUser = this.sanitizeUser(data.user)!;
+          this.currentUser.set(cleanUser);
+          sessionStorage.setItem(USER_KEY, JSON.stringify(cleanUser));
         } else if (this.currentUser()) {
           const updated = { ...this.currentUser()!, avatar_url: null };
           this.currentUser.set(updated);
@@ -412,18 +416,19 @@ export class AuthService {
   }
 
   setSession(session: AuthSession): void {
+    const cleanUser = this.sanitizeUser(session.user)!;
     this.token.set(session.token);
-    this.currentUser.set(session.user);
+    this.currentUser.set(cleanUser);
     this.activeBusiness.set(session.business);
     this.availableBusinesses.set(session.available_businesses);
-    const persona = session.active_persona || session.user?.active_persona || 'buyer';
+    const persona = session.active_persona || cleanUser?.active_persona || 'buyer';
     this.activePersona.set(persona);
     if (session.trust_radar) {
       this.trustRadar.set(session.trust_radar);
     }
 
     sessionStorage.setItem(TOKEN_KEY, session.token);
-    sessionStorage.setItem(USER_KEY, JSON.stringify(session.user));
+    sessionStorage.setItem(USER_KEY, JSON.stringify(cleanUser));
     sessionStorage.setItem(ACTIVE_PERSONA_KEY, persona);
 
     if (session.business) {
@@ -506,10 +511,19 @@ export class AuthService {
     }
   }
 
+  private sanitizeUser(user: User | null): User | null {
+    if (!user) return null;
+    const rawEmail = typeof user.email === 'string' ? user.email.trim() : '';
+    if (!rawEmail || /@phone\.digitalwatchdog\.ng$/i.test(rawEmail)) {
+      return { ...user, email: undefined as any };
+    }
+    return user;
+  }
+
   private getStoredUser(): User | null {
     try {
       const data = sessionStorage.getItem(USER_KEY);
-      return data ? JSON.parse(data) : null;
+      return data ? this.sanitizeUser(JSON.parse(data)) : null;
     } catch {
       return null;
     }

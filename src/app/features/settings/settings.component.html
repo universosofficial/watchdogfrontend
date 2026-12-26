@@ -95,7 +95,7 @@
                 <div class="member-avatar">{{ (m.full_name || m.email || 'U').substring(0, 2).toUpperCase() }}</div>
                 <div class="member-info">
                   <strong>{{ m.full_name || 'Member' }}</strong>
-                  <span class="text-xs text-muted font-mono">{{ m.email }}</span>
+                  <span class="text-xs text-muted font-mono">{{ m.email || m.phone || '' }}</span>
                 </div>
                 <span class="dw-badge dw-badge-neutral">{{ m.role | uppercase }}</span>
               </div>

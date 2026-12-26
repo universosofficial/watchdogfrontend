@@ -53,6 +53,11 @@ export class ProfileComponent implements OnInit {
     this.populateForm();
   }
 
+  getDisplayEmail(email?: string | null): string {
+    if (!email || /@phone\.digitalwatchdog\.ng$/i.test(email.trim())) return '';
+    return email.trim();
+  }
+
   populateForm(): void {
     const user = this.authService.currentUser();
     const biz = this.authService.activeBusiness();
@@ -60,7 +65,7 @@ export class ProfileComponent implements OnInit {
     if (user) {
       this.profileForm.patchValue({
         full_name: user.full_name || '',
-        email: user.email || '',
+        email: this.getDisplayEmail(user.email),
         phone: user.phone || '',
         default_currency: user.default_currency || 'USD',
         business_name: biz?.name || '',
