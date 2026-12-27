@@ -28,6 +28,24 @@ export class App implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.initResponsiveViewportHeight();
 
+    const pathname = typeof window !== 'undefined' ? window.location.pathname : '';
+    const hostname = typeof window !== 'undefined' ? window.location.hostname.toLowerCase() : '';
+    const isAdminHost = hostname.startsWith('admin.') || hostname.includes('watchdogadmin');
+    const isAdminRoute = pathname.startsWith('/admin');
+
+    // Dedicated Admin subdomain (e.g. admin.univaswatchdog.com): route straight into Admin Console
+    if (isAdminHost && !isAdminRoute) {
+      this.showPreloader.set(false);
+      this.router.navigateByUrl('/admin', { replaceUrl: true });
+      return;
+    }
+
+    // Skip consumer launch curtain on standalone Admin Console routes
+    if (isAdminRoute) {
+      this.showPreloader.set(false);
+      return;
+    }
+
     const prefersReducedMotion =
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;

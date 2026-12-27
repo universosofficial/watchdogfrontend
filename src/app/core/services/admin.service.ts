@@ -162,4 +162,31 @@ export class AdminService {
       })
     );
   }
+
+  listTeam(): Observable<{ count: number; accounts: any[] }> {
+    return this.http.get<ApiResponse<any>>(`${this.apiUrl}/team`).pipe(
+      map(res => {
+        if (!res.success || !res.data) throw new Error(res.error?.message || 'Could not load admin accounts');
+        return res.data;
+      })
+    );
+  }
+
+  createTeamMember(payload: { email: string; password: string; full_name: string; role: string }): Observable<any> {
+    return this.http.post<ApiResponse<any>>(`${this.apiUrl}/team`, payload).pipe(
+      map(res => {
+        if (!res.success || !res.data) throw new Error(res.error?.message || 'Could not create admin account');
+        return res.data;
+      })
+    );
+  }
+
+  updateTeamMember(adminId: string, payload: { is_active?: boolean; role?: string }): Observable<any> {
+    return this.http.patch<ApiResponse<any>>(`${this.apiUrl}/team/${encodeURIComponent(adminId)}`, payload).pipe(
+      map(res => {
+        if (!res.success || !res.data) throw new Error(res.error?.message || 'Could not update admin account');
+        return res.data;
+      })
+    );
+  }
 }

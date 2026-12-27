@@ -3,11 +3,11 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
-import { AuthService } from '../../core/services/auth.service';
+import { AdminAuthService } from '../../core/services/admin-auth.service';
 import { AdminService } from '../../core/services/admin.service';
 import { NotificationService } from '../../core/services/notification.service';
 
-type AdminTab = 'overview' | 'reviews' | 'users' | 'warnings' | 'deals';
+type AdminTab = 'overview' | 'reviews' | 'users' | 'warnings' | 'deals' | 'team';
 
 @Component({
   selector: 'app-admin-portal',
@@ -27,13 +27,13 @@ type AdminTab = 'overview' | 'reviews' | 'users' | 'warnings' | 'deals';
         </button>
       </header>
 
-      @if (!authService.currentUser()?.is_platform_admin) {
+      @if (!adminAuth.currentAdmin()) {
         <section class="dw-card dw-card-padded">
-          <h2 class="dw-card-title">Admin access required</h2>
+          <h2 class="dw-card-title">Admin sign-in required</h2>
           <p class="text-sm text-secondary mt-2 mb-4">
-            Only approved Watchdog admins can open the Admin Portal.
+            Please sign in through the Watchdog Admin Console login page.
           </p>
-          <a routerLink="/dashboard" class="dw-btn dw-btn-primary">&larr; Back to Home</a>
+          <a routerLink="/admin/login" class="dw-btn dw-btn-primary">Go to Admin Sign-In &rarr;</a>
         </section>
       } @else {
         <!-- Primary Admin Tabs -->
@@ -58,6 +58,9 @@ type AdminTab = 'overview' | 'reviews' | 'users' | 'warnings' | 'deals';
           </button>
           <button type="button" class="dw-tab-btn" [class.active]="activeTab() === 'deals'" (click)="setTab('deals')">
             Deals &amp; Logs
+          </button>
+          <button type="button" class="dw-tab-btn" [class.active]="activeTab() === 'team'" (click)="setTab('team')">
+            Admin Access
           </button>
         </nav>
 
@@ -276,7 +279,7 @@ type AdminTab = 'overview' | 'reviews' | 'users' | 'warnings' | 'deals';
                       {{ busyId() === u.id ? 'Scanning...' : 'Run AI Check' }}
                     </button>
 
-                    @if (u.id !== authService.currentUser()?.id) {
+                    @if (u.id !== adminAuth.currentAdmin()?.id) {
                       <button type="button" class="dw-btn dw-btn-sm dw-btn-ghost" (click)="openModerationModal(u, 'warn')">
                         Warn
                       </button>
@@ -378,7 +381,7 @@ type AdminTab = 'overview' | 'reviews' | 'users' | 'warnings' | 'deals';
                         Escalate
                       </button>
                     }
-                    @if (w.user_id !== authService.currentUser()?.id) {
+                    @if (w.user_id !== adminAuth.currentAdmin()?.id) {
                       <button type="button" class="dw-btn dw-btn-sm dw-btn-ghost text-amber" (click)="openModerationModal({ id: w.user_id, full_name: w.user_name }, 'restrict')">
                         Restrict User
                       </button>
@@ -453,6 +456,74 @@ type AdminTab = 'overview' | 'reviews' | 'users' | 'warnings' | 'deals';
                       <div>{{ a.admin_name }}</div>
                       <div>{{ a.created_at | date:'short' }}</div>
                     </div>
+                  </div>
+                }
+              </div>
+            }
+          </section>
+        }
+
+        <!-- ==================== TAB 6: ADMIN ACCESS (SEPARATE ADMIN LOGINS) ==================== -->
+        @if (activeTab() === 'team') {
+          <section class="dw-card dw-card-padded mb-4">
+            <h2 class="dw-card-title mb-1">Create separate Admin login</h2>
+            <p class="text-xs text-muted mb-3">
+              Admin logins work only at the Admin Console URL (/admin/login) and are completely separate from customer accounts.
+            </p>
+            <div class="team-create-grid">
+              <div class="dw-form-group mb-0">
+                <label class="dw-label" for="newAdmName">Full name *</label>
+                <input id="newAdmName" type="text" class="dw-input" placeholder="e.g. Chinedu Compliance" [ngModel]="newAdminName()" (ngModelChange)="newAdminName.set($event)" />
+              </div>
+              <div class="dw-form-group mb-0">
+                <label class="dw-label" for="newAdmEmail">Admin email *</label>
+                <input id="newAdmEmail" type="email" class="dw-input" placeholder="reviewer@univaswatchdog.com" [ngModel]="newAdminEmail()" (ngModelChange)="newAdminEmail.set($event)" />
+              </div>
+              <div class="dw-form-group mb-0">
+                <label class="dw-label" for="newAdmPass">Password (min 8 chars) *</label>
+                <input id="newAdmPass" type="password" class="dw-input" placeholder="Strong admin password" [ngModel]="newAdminPassword()" (ngModelChange)="newAdminPassword.set($event)" />
+              </div>
+              <div class="dw-form-group mb-0">
+                <label class="dw-label" for="newAdmRole">Role</label>
+                <select id="newAdmRole" class="dw-select" [ngModel]="newAdminRole()" (ngModelChange)="newAdminRole.set($event)">
+                  <option value="super_admin">Super Admin (Full control)</option>
+                  <option value="reviewer">ID Reviewer</option>
+                  <option value="moderator">Safety Moderator</option>
+                </select>
+              </div>
+            </div>
+            <div class="mt-3">
+              <button type="button" class="dw-btn dw-btn-sm dw-btn-primary" [disabled]="creatingAdmin()" (click)="createDedicatedAdmin()">
+                {{ creatingAdmin() ? 'Creating...' : '+ Add Admin Login' }}
+              </button>
+            </div>
+          </section>
+
+          <section class="dw-card dw-card-padded">
+            <h2 class="dw-card-title mb-3">Dedicated Admin Console accounts</h2>
+            @if (adminTeam().length === 0) {
+              <p class="text-sm text-muted mb-0">No separate admin accounts created yet.</p>
+            } @else {
+              <div class="log-list">
+                @for (adm of adminTeam(); track adm.id) {
+                  <div class="log-row">
+                    <div>
+                      <div class="item-title-row">
+                        <strong>{{ adm.full_name }}</strong>
+                        <span class="dw-badge dw-badge-purple">{{ adm.role }}</span>
+                        <span class="dw-badge" [ngClass]="adm.is_active ? 'dw-badge-success' : 'dw-badge-danger'">
+                          {{ adm.is_active ? 'Active' : 'Disabled' }}
+                        </span>
+                      </div>
+                      <div class="text-xs text-muted font-mono mt-1">
+                        {{ adm.email }} @if (adm.last_login_at) { &middot; Last login {{ adm.last_login_at | date:'short' }} }
+                      </div>
+                    </div>
+                    @if (adm.id !== adminAuth.currentAdmin()?.id) {
+                      <button type="button" class="dw-btn dw-btn-sm dw-btn-secondary" [disabled]="busyId() === adm.id" (click)="toggleTeamMemberActive(adm)">
+                        {{ adm.is_active ? 'Disable' : 'Re-enable' }}
+                      </button>
+                    }
                   </div>
                 }
               </div>
@@ -621,7 +692,7 @@ type AdminTab = 'overview' | 'reviews' | 'users' | 'warnings' | 'deals';
             @if (dossier(); as d) {
               <div class="modal-footer dossier-footer">
                 <div class="footer-left-actions">
-                  @if (d.user.id !== authService.currentUser()?.id) {
+                  @if (d.user.id !== adminAuth.currentAdmin()?.id) {
                     <button type="button" class="dw-btn dw-btn-sm dw-btn-ghost" (click)="openModerationModal(d.user, 'warn')">Warn</button>
                     <button type="button" class="dw-btn dw-btn-sm dw-btn-ghost text-amber" (click)="openModerationModal(d.user, 'restrict')">Restrict</button>
                     <button type="button" class="dw-btn dw-btn-sm dw-btn-ghost text-rose" (click)="openModerationModal(d.user, 'block')">Block</button>
@@ -781,10 +852,11 @@ type AdminTab = 'overview' | 'reviews' | 'users' | 'warnings' | 'deals';
     .footer-left-actions, .footer-right-actions { display: flex; gap: 8px; flex-wrap: wrap; }
     .text-link { color: #5B31A1; text-decoration: underline; }
     .ml-2 { margin-left: 8px; }
+    .team-create-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
   `]
 })
 export class AdminPortalComponent implements OnInit, OnDestroy {
-  authService = inject(AuthService);
+  adminAuth = inject(AdminAuthService);
   private adminService = inject(AdminService);
   private notificationService = inject(NotificationService);
   private router = inject(Router);
@@ -814,6 +886,14 @@ export class AdminPortalComponent implements OnInit, OnDestroy {
   dealStatusFilter = signal('all');
   platformDeals = signal<any[]>([]);
   auditModActions = signal<any[]>([]);
+
+  // Admin Access / Team tab
+  adminTeam = signal<any[]>([]);
+  newAdminName = signal('');
+  newAdminEmail = signal('');
+  newAdminPassword = signal('');
+  newAdminRole = signal('reviewer');
+  creatingAdmin = signal(false);
 
   // User Information Review Dossier Modal
   dossierOpen = signal(false);
@@ -851,7 +931,7 @@ export class AdminPortalComponent implements OnInit, OnDestroy {
   });
 
   ngOnInit(): void {
-    if (!this.authService.currentUser()?.is_platform_admin) return;
+    if (!this.adminAuth.currentAdmin()) return;
     if (this.router.url.includes('/admin/kyc')) {
       this.activeTab.set('reviews');
     }
@@ -873,6 +953,7 @@ export class AdminPortalComponent implements OnInit, OnDestroy {
     else if (tab === 'users') this.loadAllUsers();
     else if (tab === 'warnings') this.loadWarnings();
     else if (tab === 'deals') this.loadDealsAndLogs();
+    else if (tab === 'team') this.loadAdminTeam();
   }
 
   refreshCurrentTab(): void {
@@ -964,6 +1045,60 @@ export class AdminPortalComponent implements OnInit, OnDestroy {
     this.adminService.listAuditLogs(40).subscribe({
       next: (data) => this.auditModActions.set(data.moderation_actions || []),
       error: () => {}
+    });
+  }
+
+  loadAdminTeam(): void {
+    this.loading.set(true);
+    this.adminService.listTeam().subscribe({
+      next: (data) => {
+        this.adminTeam.set(data.accounts || []);
+        this.loading.set(false);
+      },
+      error: (err) => {
+        this.loading.set(false);
+        this.error.set(err.error?.error?.message || err.message || 'Could not load admin accounts.');
+      }
+    });
+  }
+
+  createDedicatedAdmin(): void {
+    const full_name = this.newAdminName().trim();
+    const email = this.newAdminEmail().trim();
+    const password = this.newAdminPassword();
+    if (!full_name || !email || password.length < 8) {
+      this.notificationService.showError('Enter name, valid email, and a password of at least 8 characters.');
+      return;
+    }
+    this.creatingAdmin.set(true);
+    this.adminService.createTeamMember({ full_name, email, password, role: this.newAdminRole() }).subscribe({
+      next: () => {
+        this.creatingAdmin.set(false);
+        this.newAdminName.set('');
+        this.newAdminEmail.set('');
+        this.newAdminPassword.set('');
+        this.notificationService.showSuccess(`Admin login created for ${email}.`);
+        this.loadAdminTeam();
+      },
+      error: (err) => {
+        this.creatingAdmin.set(false);
+        this.notificationService.showError(err.error?.error?.message || err.message || 'Could not create admin login.');
+      }
+    });
+  }
+
+  toggleTeamMemberActive(adm: any): void {
+    this.busyId.set(adm.id);
+    this.adminService.updateTeamMember(adm.id, { is_active: !adm.is_active }).subscribe({
+      next: () => {
+        this.busyId.set(null);
+        this.notificationService.showSuccess(`${adm.full_name} ${adm.is_active ? 'disabled' : 're-enabled'}.`);
+        this.loadAdminTeam();
+      },
+      error: (err) => {
+        this.busyId.set(null);
+        this.notificationService.showError(err.error?.error?.message || err.message || 'Could not update admin account.');
+      }
     });
   }
 

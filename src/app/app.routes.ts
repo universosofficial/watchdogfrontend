@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
+import { adminAuthGuard } from './core/guards/admin-auth.guard';
 import { LoginComponent } from './features/auth/login/login.component';
 import { RegisterComponent } from './features/auth/register/register.component';
 import { MainLayoutComponent } from './layout/main-layout.component';
@@ -9,12 +10,40 @@ import { DealCreateComponent } from './features/deals/deal-create/deal-create.co
 import { DealWorkspaceComponent } from './features/deals/deal-workspace/deal-workspace.component';
 import { SettingsComponent } from './features/settings/settings.component';
 import { ProfileComponent } from './features/profile/profile.component';
+import { AdminLoginComponent } from './features/admin/admin-login.component';
+import { AdminLayoutComponent } from './features/admin/admin-layout.component';
 import { AdminPortalComponent } from './features/admin/admin-portal.component';
 import { LegalComponent } from './features/legal/legal.component';
 import { DealPublicPreviewComponent } from './features/deals/deal-public-preview/deal-public-preview.component';
 
 export const routes: Routes = [
-  // Public Auth & Legal Routes
+  // =========================================================================
+  // SEPARATE STANDALONE ADMIN CONSOLE ROUTES (Isolated URL, Login & Session)
+  // =========================================================================
+  {
+    path: 'admin/login',
+    component: AdminLoginComponent
+  },
+  {
+    path: 'admin',
+    component: AdminLayoutComponent,
+    canActivate: [adminAuthGuard],
+    canActivateChild: [adminAuthGuard],
+    children: [
+      {
+        path: '',
+        component: AdminPortalComponent
+      },
+      {
+        path: 'kyc',
+        component: AdminPortalComponent
+      }
+    ]
+  },
+
+  // =========================================================================
+  // PUBLIC CUSTOMER AUTH & LEGAL ROUTES
+  // =========================================================================
   {
     path: 'auth/login',
     component: LoginComponent
@@ -37,7 +66,9 @@ export const routes: Routes = [
     component: DealPublicPreviewComponent
   },
 
-  // Protected App Shell Routes (Core Transaction Application)
+  // =========================================================================
+  // PROTECTED CUSTOMER APP SHELL (Buyers & Sellers only — zero Admin UI)
+  // =========================================================================
   {
     path: '',
     component: MainLayoutComponent,
@@ -72,14 +103,6 @@ export const routes: Routes = [
       {
         path: 'settings',
         component: SettingsComponent
-      },
-      {
-        path: 'admin',
-        component: AdminPortalComponent
-      },
-      {
-        path: 'admin/kyc',
-        component: AdminPortalComponent
       },
       {
         path: 'verification',

@@ -254,16 +254,6 @@
     <p class="dw-card-subtitle">Change your settings or sign out of this device.</p>
 
     <div class="status-list mt-3">
-      @if (authService.currentUser()?.is_platform_admin) {
-        <div class="status-row">
-          <div>
-            <strong>Admin Portal</strong>
-            <div class="text-xs text-muted">Review user info before verification, view AI warnings, and manage accounts</div>
-          </div>
-          <a routerLink="/admin" class="dw-btn dw-btn-sm dw-btn-primary">Open &rarr;</a>
-        </div>
-      }
-
       <div class="status-row">
         <div>
           <strong>Account settings</strong>
