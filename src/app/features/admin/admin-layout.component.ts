@@ -1,51 +1,216 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterOutlet } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet, NavigationEnd } from '@angular/router';
+import { filter } from 'rxjs';
 import { AdminAuthService } from '../../core/services/admin-auth.service';
+import { AdminService } from '../../core/services/admin.service';
 import { NotificationService } from '../../core/services/notification.service';
 
 @Component({
   selector: 'app-admin-layout',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterOutlet],
+  imports: [CommonModule, FormsModule, RouterOutlet, RouterLink, RouterLinkActive],
   template: `
-    <div class="admin-console-shell">
-      <header class="admin-topbar">
-        <div class="admin-topbar-inner">
-          <div class="admin-topbar-brand">
-            <div class="admin-logo-box" aria-hidden="true">
+    <div class="adm-shell">
+      @if (mobileSidebarOpen()) {
+        <div class="adm-backdrop" (click)="closeMobileSidebar()"></div>
+      }
+
+      <!-- 1. Left Admin Sidebar -->
+      <aside
+        class="adm-sidebar"
+        [class.collapsed]="sidebarCollapsed()"
+        [class.mobile-open]="mobileSidebarOpen()"
+        aria-label="Admin Sidebar Navigation"
+      >
+        <div class="adm-sb-header">
+          <a routerLink="/admin/overview" class="adm-sb-brand" (click)="closeMobileSidebar()">
+            <div class="adm-logo-box" aria-hidden="true">
               <svg width="20" height="20" viewBox="0 0 28 28" fill="none">
                 <path d="M14 3.5L5.5 7.2V14C5.5 19.6 9.1 24.4 14 26C18.9 24.4 22.5 19.6 22.5 14V7.2L14 3.5Z" stroke="#FFFFFF" stroke-width="2.1" stroke-linejoin="round" />
                 <path d="M10.4 14.3L12.9 16.7L17.8 11.4" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
             </div>
-            <div>
-              <strong class="admin-brand-title">Watchdog Admin Console</strong>
-              <span class="admin-brand-sub">Isolated Trust &amp; Safety Portal</span>
+            <div class="adm-brand-copy">
+              <strong>Watchdog</strong>
+              <span>ADMIN CONSOLE</span>
+            </div>
+          </a>
+
+          <button
+            type="button"
+            class="adm-collapse-btn"
+            (click)="toggleSidebar()"
+            [title]="sidebarCollapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
+            aria-label="Toggle sidebar"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="18" height="18" rx="2" /><line x1="9" y1="3" x2="9" y2="21" />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            class="adm-mobile-close-btn"
+            (click)="closeMobileSidebar()"
+            aria-label="Close sidebar"
+          >&times;</button>
+        </div>
+
+        <nav class="adm-sb-nav">
+          <div class="adm-nav-group">
+            <span class="adm-nav-label">Monitoring</span>
+
+            <a routerLink="/admin/overview" routerLinkActive="active" class="adm-nav-item" (click)="closeMobileSidebar()" title="Overview">
+              <span class="adm-nav-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" />
+                  <rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" />
+                </svg>
+              </span>
+              <span class="adm-nav-text">Overview</span>
+            </a>
+
+            <a routerLink="/admin/reviews" routerLinkActive="active" class="adm-nav-item" (click)="closeMobileSidebar()" title="Review Users">
+              <span class="adm-nav-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="8.5" cy="7" r="4" />
+                  <polyline points="17 11 19 13 23 9" />
+                </svg>
+              </span>
+              <span class="adm-nav-text">Review Users</span>
+              @if (adminService.pendingReviewsCount() > 0) {
+                <span class="adm-nav-badge warn">{{ adminService.pendingReviewsCount() }}</span>
+              }
+            </a>
+
+            <a routerLink="/admin/warnings" routerLinkActive="active" class="adm-nav-item" (click)="closeMobileSidebar()" title="AI Warnings">
+              <span class="adm-nav-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                  <line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" />
+                </svg>
+              </span>
+              <span class="adm-nav-text">AI Warnings</span>
+              @if (adminService.activeWarningsCount() > 0) {
+                <span class="adm-nav-badge danger">{{ adminService.activeWarningsCount() }}</span>
+              }
+            </a>
+          </div>
+
+          <div class="adm-nav-group">
+            <span class="adm-nav-label">Management</span>
+
+            <a routerLink="/admin/users" routerLinkActive="active" class="adm-nav-item" (click)="closeMobileSidebar()" title="Users & Controls">
+              <span class="adm-nav-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" />
+                  <path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                </svg>
+              </span>
+              <span class="adm-nav-text">Users &amp; Controls</span>
+            </a>
+
+            <a routerLink="/admin/deals" routerLinkActive="active" class="adm-nav-item" (click)="closeMobileSidebar()" title="Deals & Logs">
+              <span class="adm-nav-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                  <polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" />
+                </svg>
+              </span>
+              <span class="adm-nav-text">Deals &amp; Logs</span>
+            </a>
+
+            <a routerLink="/admin/team" routerLinkActive="active" class="adm-nav-item" (click)="closeMobileSidebar()" title="Admin Access">
+              <span class="adm-nav-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
+              </span>
+              <span class="adm-nav-text">Admin Access</span>
+            </a>
+          </div>
+        </nav>
+
+        <div class="adm-sb-footer">
+          @if (adminAuth.currentAdmin(); as adm) {
+            <div class="adm-sb-profile">
+              <div class="adm-avatar">{{ getInitials(adm.full_name) }}</div>
+              <div class="adm-sb-user-meta">
+                <strong>{{ adm.full_name }}</strong>
+                <span>{{ formatRole(adm.role) }}</span>
+              </div>
+              <button type="button" class="adm-sb-logout-icon" (click)="adminAuth.logout()" title="Sign out" aria-label="Sign out">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                  <polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" />
+                </svg>
+              </button>
+            </div>
+          }
+        </div>
+      </aside>
+
+      <!-- 2. Main Viewport (Sticky Top Header + Routed Content) -->
+      <div class="adm-viewport">
+        <header class="adm-header" aria-label="Admin Top Header">
+          <div class="adm-header-left">
+            <button type="button" class="adm-menu-btn" (click)="openMobileSidebar()" aria-label="Open menu">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="12" x2="21" y2="12" /><line x1="3" y1="18" x2="21" y2="18" />
+              </svg>
+            </button>
+
+            <div class="adm-page-heading">
+              <h1>{{ pageMeta().title }}</h1>
+              <p>{{ pageMeta().subtitle }}</p>
             </div>
           </div>
 
-          <div class="admin-topbar-right">
-            @if (adminAuth.currentAdmin(); as adm) {
-              <div class="admin-identity-pill">
-                <span class="admin-role-tag">{{ formatRole(adm.role) }}</span>
-                <span class="admin-identity-name">{{ adm.full_name }}</span>
-              </div>
-            }
-            <button type="button" class="dw-btn dw-btn-sm dw-btn-secondary" (click)="openPasswordModal()">
-              Password
+          <div class="adm-header-right">
+            <form class="adm-quick-search" (ngSubmit)="runQuickSearch()">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input
+                type="text"
+                name="quickSearch"
+                placeholder="Search user name or phone..."
+                [ngModel]="quickSearch()"
+                (ngModelChange)="quickSearch.set($event)"
+              />
+            </form>
+
+            <button type="button" class="adm-hdr-btn" (click)="adminService.triggerRefresh()" title="Refresh data">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <polyline points="23 4 23 10 17 10" /><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+              </svg>
+              <span class="adm-hdr-btn-label">Refresh</span>
             </button>
-            <button type="button" class="dw-btn dw-btn-sm dw-btn-danger" (click)="adminAuth.logout()">
-              Sign out
+
+            <button type="button" class="adm-hdr-btn" (click)="openPasswordModal()" title="Change admin password">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>
+              <span class="adm-hdr-btn-label">Password</span>
+            </button>
+
+            <button type="button" class="adm-hdr-btn danger" (click)="adminAuth.logout()">
+              <span class="adm-hdr-btn-label">Sign out</span>
+              <svg class="adm-mobile-only-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" />
+              </svg>
             </button>
           </div>
-        </div>
-      </header>
+        </header>
 
-      <main class="admin-console-main">
-        <router-outlet></router-outlet>
-      </main>
+        <main class="adm-main">
+          <router-outlet></router-outlet>
+        </main>
+      </div>
 
       <!-- Change Admin Password Modal -->
       @if (showPwModal()) {
@@ -83,36 +248,48 @@ import { NotificationService } from '../../core/services/notification.service';
     </div>
   `,
   styles: [`
-    .admin-console-shell {
+    .adm-shell {
+      display: flex;
       min-height: var(--app-height, 100dvh);
       background: #f4f3f8;
+      color: #0f172a;
+    }
+
+    /* ===== LEFT SIDEBAR ===== */
+    .adm-sidebar {
+      width: 262px;
+      flex-shrink: 0;
+      background: #121526;
+      color: #e2e8f0;
       display: flex;
       flex-direction: column;
-    }
-    .admin-topbar {
       position: sticky;
       top: 0;
-      z-index: 60;
-      background: #141729;
-      color: #ffffff;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      padding: 12px 20px;
+      height: var(--app-height, 100dvh);
+      border-right: 1px solid rgba(255, 255, 255, 0.06);
+      transition: width 0.2s ease, transform 0.22s ease;
+      z-index: 120;
     }
-    .admin-topbar-inner {
-      max-width: 1120px;
-      margin: 0 auto;
+    .adm-sidebar.collapsed {
+      width: 78px;
+    }
+    .adm-sb-header {
+      height: 68px;
+      padding: 0 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
-      flex-wrap: wrap;
+      gap: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
     }
-    .admin-topbar-brand {
+    .adm-sb-brand {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 11px;
+      text-decoration: none;
+      min-width: 0;
     }
-    .admin-logo-box {
+    .adm-logo-box {
       width: 38px;
       height: 38px;
       border-radius: 11px;
@@ -121,58 +298,383 @@ import { NotificationService } from '../../core/services/notification.service';
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
+      box-shadow: 0 8px 18px rgba(91, 49, 161, 0.35);
     }
-    .admin-brand-title {
-      display: block;
+    .adm-brand-copy {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .adm-brand-copy strong {
+      color: #ffffff;
       font-size: 15.5px;
       font-weight: 800;
-      color: #ffffff;
-      line-height: 1.2;
+      line-height: 1.15;
     }
-    .admin-brand-sub {
-      display: block;
-      font-size: 11.5px;
-      color: rgba(255, 255, 255, 0.65);
+    .adm-brand-copy span {
+      color: #a78bfa;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.09em;
+      margin-top: 2px;
     }
-    .admin-topbar-right {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
+    .adm-sidebar.collapsed .adm-brand-copy,
+    .adm-sidebar.collapsed .adm-nav-label,
+    .adm-sidebar.collapsed .adm-nav-text,
+    .adm-sidebar.collapsed .adm-nav-badge,
+    .adm-sidebar.collapsed .adm-sb-user-meta,
+    .adm-sidebar.collapsed .adm-sb-logout-icon {
+      display: none;
     }
-    .admin-identity-pill {
+    .adm-collapse-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.04);
+      color: #94a3b8;
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      padding: 5px 11px;
-      border-radius: 999px;
-      font-size: 12.5px;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
     }
-    .admin-role-tag {
-      background: #754fba;
+    .adm-collapse-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
       color: #ffffff;
-      padding: 2px 7px;
-      border-radius: 999px;
+    }
+    .adm-mobile-close-btn {
+      display: none;
+      background: transparent;
+      border: none;
+      color: #cbd5e1;
+      font-size: 24px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .adm-sb-nav {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .adm-nav-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .adm-nav-label {
       font-size: 10.5px;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.08em;
+      color: #64748b;
+      padding: 0 10px 6px;
     }
-    .admin-identity-name {
+    .adm-nav-item {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 10px 12px;
+      border-radius: 11px;
+      color: #cbd5e1;
+      text-decoration: none;
+      font-size: 13.5px;
       font-weight: 600;
-      color: #f8fafc;
+      transition: background 0.15s ease, color 0.15s ease;
     }
-    .admin-console-main {
+    .adm-sidebar.collapsed .adm-nav-item {
+      justify-content: center;
+      padding: 11px;
+    }
+    .adm-nav-item:hover {
+      background: rgba(255, 255, 255, 0.06);
+      color: #ffffff;
+    }
+    .adm-nav-item.active {
+      background: linear-gradient(135deg, #5b31a1 0%, #754fba 100%);
+      color: #ffffff;
+      box-shadow: 0 8px 18px rgba(91, 49, 161, 0.34);
+    }
+    .adm-nav-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .adm-nav-text {
       flex: 1;
-      padding: 20px 16px 48px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .adm-nav-badge {
+      min-width: 20px;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .adm-nav-badge.warn { background: #f59e0b; color: #111827; }
+    .adm-nav-badge.danger { background: #ef4444; color: #ffffff; }
+
+    .adm-sb-footer {
+      padding: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .adm-sb-profile {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 10px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05);
+    }
+    .adm-sidebar.collapsed .adm-sb-profile {
+      justify-content: center;
+      padding: 8px;
+    }
+    .adm-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: #754fba;
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .adm-sb-user-meta {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .adm-sb-user-meta strong {
+      font-size: 13px;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .adm-sb-user-meta span {
+      font-size: 11px;
+      color: #94a3b8;
+    }
+    .adm-sb-logout-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: none;
+      background: rgba(239, 68, 68, 0.14);
+      color: #fca5a5;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .adm-sb-logout-icon:hover {
+      background: rgba(239, 68, 68, 0.28);
+      color: #ffffff;
+    }
+
+    /* ===== MAIN VIEWPORT + STICKY HEADER ===== */
+    .adm-viewport {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .adm-header {
+      position: sticky;
+      top: 0;
+      z-index: 80;
+      min-height: 68px;
+      background: #ffffff;
+      border-bottom: 1px solid #e7e5f2;
+      padding: 10px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .adm-header-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .adm-menu-btn {
+      display: none;
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid #e2e8f0;
+      background: #ffffff;
+      color: #1e293b;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .adm-page-heading h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      color: #111827;
+      line-height: 1.2;
+    }
+    .adm-page-heading p {
+      margin: 2px 0 0;
+      font-size: 12.5px;
+      color: #64748b;
+    }
+
+    .adm-header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .adm-quick-search {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #f4f3f8;
+      border: 1px solid #e5e2f0;
+      border-radius: 10px;
+      padding: 0 11px;
+      height: 36px;
+      color: #64748b;
+    }
+    .adm-quick-search input {
+      border: none;
+      background: transparent;
+      outline: none;
+      font-size: 13px;
+      color: #0f172a;
+      width: 190px;
+    }
+    .adm-hdr-btn {
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid #e2e8f0;
+      background: #ffffff;
+      color: #334155;
+      font-size: 12.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .adm-hdr-btn:hover {
+      background: #f8fafc;
+      border-color: #cbd5e1;
+    }
+    .adm-hdr-btn.danger {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: #b91c1c;
+    }
+    .adm-hdr-btn.danger:hover {
+      background: #fee2e2;
+    }
+    .adm-mobile-only-icon {
+      display: none;
+    }
+
+    .adm-main {
+      flex: 1;
+      padding: 22px 24px 48px;
+      max-width: 1240px;
+      width: 100%;
+    }
+
+    .adm-backdrop {
+      display: none;
+    }
+
+    @media (max-width: 1024px) {
+      .adm-sidebar {
+        position: fixed;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 270px !important;
+        transform: translateX(-100%);
+      }
+      .adm-sidebar.mobile-open {
+        transform: translateX(0);
+      }
+      .adm-collapse-btn {
+        display: none;
+      }
+      .adm-mobile-close-btn {
+        display: inline-flex;
+      }
+      .adm-menu-btn {
+        display: inline-flex;
+      }
+      .adm-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.45);
+        backdrop-filter: blur(3px);
+        z-index: 110;
+      }
+      .adm-header {
+        padding: 10px 16px;
+      }
+      .adm-main {
+        padding: 16px 14px 40px;
+      }
+      .adm-quick-search {
+        display: none;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .adm-page-heading p {
+        display: none;
+      }
+      .adm-hdr-btn-label {
+        display: none;
+      }
+      .adm-mobile-only-icon {
+        display: inline-flex;
+      }
+      .adm-hdr-btn {
+        padding: 0 10px;
+      }
     }
   `]
 })
 export class AdminLayoutComponent implements OnInit {
   adminAuth = inject(AdminAuthService);
+  adminService = inject(AdminService);
   private notification = inject(NotificationService);
+  private router = inject(Router);
+
+  sidebarCollapsed = signal(false);
+  mobileSidebarOpen = signal(false);
+  currentUrl = signal('/admin/overview');
+  quickSearch = signal('');
 
   showPwModal = signal(false);
   currentPw = signal('');
@@ -180,11 +682,62 @@ export class AdminLayoutComponent implements OnInit {
   pwSaving = signal(false);
   pwError = signal<string | null>(null);
 
+  pageMeta = computed(() => {
+    const url = this.currentUrl();
+    if (url.includes('/admin/reviews') || url.includes('/admin/kyc')) {
+      return { title: 'Review Users', subtitle: 'Check submitted personal details, AI risk score, and private ID before approving.' };
+    }
+    if (url.includes('/admin/users')) {
+      return { title: 'Users & Controls', subtitle: 'Search accounts, run AI safety checks, warn, restrict, block, or restore users.' };
+    }
+    if (url.includes('/admin/warnings')) {
+      return { title: 'AI Warnings', subtitle: 'Review scam alerts, phishing attempts, and suspicious deal activity.' };
+    }
+    if (url.includes('/admin/deals')) {
+      return { title: 'Deals & Logs', subtitle: 'Monitor platform deals, open disputes, and the full admin audit log.' };
+    }
+    if (url.includes('/admin/team')) {
+      return { title: 'Admin Access', subtitle: 'Create and manage separate Admin Console logins and roles.' };
+    }
+    return { title: 'Overview', subtitle: 'Live Watchdog platform health, pending ID reviews, and AI safety alerts.' };
+  });
+
   ngOnInit(): void {
-    // Re-validate admin session against backend on console load
+    this.currentUrl.set(this.router.url);
+    this.router.events.pipe(
+      filter(e => e instanceof NavigationEnd)
+    ).subscribe((e: any) => {
+      this.currentUrl.set(e.urlAfterRedirects || e.url);
+      this.mobileSidebarOpen.set(false);
+    });
+
     this.adminAuth.getMe().subscribe({
       error: () => this.adminAuth.logout()
     });
+    // Populate live sidebar badges immediately
+    this.adminService.getOverview().subscribe({ error: () => {} });
+  }
+
+  toggleSidebar(): void {
+    this.sidebarCollapsed.update(v => !v);
+  }
+
+  openMobileSidebar(): void {
+    this.mobileSidebarOpen.set(true);
+  }
+
+  closeMobileSidebar(): void {
+    this.mobileSidebarOpen.set(false);
+  }
+
+  runQuickSearch(): void {
+    const q = this.quickSearch().trim();
+    this.router.navigate(['/admin/users'], q ? { queryParams: { q } } : undefined);
+  }
+
+  getInitials(name: string): string {
+    const parts = String(name || 'AD').trim().split(/\s+/);
+    return ((parts[0]?.[0] || 'A') + (parts[1]?.[0] || parts[0]?.[1] || 'D')).toUpperCase();
   }
 
   formatRole(role: string): string {

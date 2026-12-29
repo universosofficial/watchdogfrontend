@@ -32,11 +32,43 @@ export const routes: Routes = [
     children: [
       {
         path: '',
-        component: AdminPortalComponent
+        redirectTo: 'overview',
+        pathMatch: 'full'
+      },
+      {
+        path: 'overview',
+        component: AdminPortalComponent,
+        data: { tab: 'overview' }
+      },
+      {
+        path: 'reviews',
+        component: AdminPortalComponent,
+        data: { tab: 'reviews' }
       },
       {
         path: 'kyc',
-        component: AdminPortalComponent
+        redirectTo: 'reviews',
+        pathMatch: 'full'
+      },
+      {
+        path: 'users',
+        component: AdminPortalComponent,
+        data: { tab: 'users' }
+      },
+      {
+        path: 'warnings',
+        component: AdminPortalComponent,
+        data: { tab: 'warnings' }
+      },
+      {
+        path: 'deals',
+        component: AdminPortalComponent,
+        data: { tab: 'deals' }
+      },
+      {
+        path: 'team',
+        component: AdminPortalComponent,
+        data: { tab: 'team' }
       }
     ]
   },

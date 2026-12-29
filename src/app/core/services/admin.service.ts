@@ -1,6 +1,6 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable, map } from 'rxjs';
+import { Observable, map, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ApiResponse } from '../models/api-response.model';
 
@@ -11,11 +11,23 @@ export class AdminService {
   private http = inject(HttpClient);
   private apiUrl = `${environment.apiUrl}/admin`;
 
+  readonly pendingReviewsCount = signal(0);
+  readonly activeWarningsCount = signal(0);
+  readonly refreshTick = signal(0);
+
+  triggerRefresh(): void {
+    this.refreshTick.update(v => v + 1);
+  }
+
   getOverview(): Observable<any> {
     return this.http.get<ApiResponse<any>>(`${this.apiUrl}/overview`).pipe(
       map(res => {
         if (!res.success || !res.data) throw new Error(res.error?.message || 'Could not load admin overview');
         return res.data;
+      }),
+      tap(data => {
+        this.pendingReviewsCount.set(Number(data?.users?.pending_review || 0));
+        this.activeWarningsCount.set(Number(data?.warnings?.active || 0));
       })
     );
   }

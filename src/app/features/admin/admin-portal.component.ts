@@ -1,7 +1,7 @@
-import { Component, inject, OnInit, OnDestroy, signal, computed } from '@angular/core';
+import { Component, inject, OnInit, OnDestroy, signal, computed, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { AdminAuthService } from '../../core/services/admin-auth.service';
 import { AdminService } from '../../core/services/admin.service';
@@ -14,19 +14,7 @@ type AdminTab = 'overview' | 'reviews' | 'users' | 'warnings' | 'deals' | 'team'
   standalone: true,
   imports: [CommonModule, FormsModule, RouterLink],
   template: `
-    <div class="dw-page-shell admin-shell">
-      <header class="dw-page-header">
-        <div>
-          <h1 class="dw-page-title">Admin Portal</h1>
-          <p class="dw-page-subtitle">
-            Review user info before verification, act on AI safety warnings, and warn, restrict, or block accounts.
-          </p>
-        </div>
-        <button type="button" class="dw-btn dw-btn-sm dw-btn-secondary" (click)="refreshCurrentTab()" [disabled]="loading()">
-          {{ loading() ? 'Refreshing...' : 'Refresh' }}
-        </button>
-      </header>
-
+    <div class="admin-shell">
       @if (!adminAuth.currentAdmin()) {
         <section class="dw-card dw-card-padded">
           <h2 class="dw-card-title">Admin sign-in required</h2>
@@ -36,34 +24,6 @@ type AdminTab = 'overview' | 'reviews' | 'users' | 'warnings' | 'deals' | 'team'
           <a routerLink="/admin/login" class="dw-btn dw-btn-primary">Go to Admin Sign-In &rarr;</a>
         </section>
       } @else {
-        <!-- Primary Admin Tabs -->
-        <nav class="dw-tabs admin-tabs mb-4" role="tablist" aria-label="Admin sections">
-          <button type="button" class="dw-tab-btn" [class.active]="activeTab() === 'overview'" (click)="setTab('overview')">
-            Overview
-          </button>
-          <button type="button" class="dw-tab-btn" [class.active]="activeTab() === 'reviews'" (click)="setTab('reviews')">
-            Review Users
-            @if ((overview()?.users?.pending_review || 0) > 0) {
-              <span class="tab-pill warn">{{ overview()!.users.pending_review }}</span>
-            }
-          </button>
-          <button type="button" class="dw-tab-btn" [class.active]="activeTab() === 'users'" (click)="setTab('users')">
-            Users &amp; Controls
-          </button>
-          <button type="button" class="dw-tab-btn" [class.active]="activeTab() === 'warnings'" (click)="setTab('warnings')">
-            AI Warnings
-            @if ((overview()?.warnings?.active || 0) > 0) {
-              <span class="tab-pill danger">{{ overview()!.warnings.active }}</span>
-            }
-          </button>
-          <button type="button" class="dw-tab-btn" [class.active]="activeTab() === 'deals'" (click)="setTab('deals')">
-            Deals &amp; Logs
-          </button>
-          <button type="button" class="dw-tab-btn" [class.active]="activeTab() === 'team'" (click)="setTab('team')">
-            Admin Access
-          </button>
-        </nav>
-
         @if (error()) {
           <div class="alert alert-danger mb-4">{{ error() }}</div>
         }
@@ -796,7 +756,7 @@ type AdminTab = 'overview' | 'reviews' | 'users' | 'warnings' | 'deals' | 'team'
     </div>
   `,
   styles: [`
-    .admin-shell { max-width: 1080px; }
+    .admin-shell { width: 100%; }
     .admin-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
     .tab-pill { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; font-size: 11px; font-weight: 700; margin-left: 6px; }
     .tab-pill.warn { background: #fef3c7; color: #92400e; }
@@ -860,7 +820,20 @@ export class AdminPortalComponent implements OnInit, OnDestroy {
   private adminService = inject(AdminService);
   private notificationService = inject(NotificationService);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
   private sanitizer = inject(DomSanitizer);
+
+  private initialized = false;
+
+  constructor() {
+    // React to Header Refresh button clicks cleanly
+    effect(() => {
+      const tick = this.adminService.refreshTick();
+      if (this.initialized && tick > 0) {
+        this.refreshCurrentTab();
+      }
+    });
+  }
 
   activeTab = signal<AdminTab>('overview');
   loading = signal(false);
@@ -932,13 +905,24 @@ export class AdminPortalComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     if (!this.adminAuth.currentAdmin()) return;
-    if (this.router.url.includes('/admin/kyc')) {
-      this.activeTab.set('reviews');
-    }
-    this.loadOverview();
-    if (this.activeTab() === 'reviews') {
-      this.loadReviewQueue();
-    }
+    this.initialized = true;
+
+    this.route.data.subscribe(data => {
+      const routeTab = (data?.['tab'] as AdminTab) || (this.router.url.includes('/admin/kyc') ? 'reviews' : 'overview');
+      this.activeTab.set(routeTab);
+      this.loadOverview();
+      if (routeTab !== 'overview') {
+        this.loadTabData(routeTab);
+      }
+    });
+
+    this.route.queryParamMap.subscribe(params => {
+      const q = params.get('q');
+      if (q !== null && this.activeTab() === 'users') {
+        this.userSearch.set(q);
+        this.loadAllUsers();
+      }
+    });
   }
 
   ngOnDestroy(): void {
@@ -946,7 +930,10 @@ export class AdminPortalComponent implements OnInit, OnDestroy {
   }
 
   setTab(tab: AdminTab): void {
-    this.activeTab.set(tab);
+    this.router.navigate(['/admin', tab]);
+  }
+
+  private loadTabData(tab: AdminTab): void {
     this.error.set(null);
     if (tab === 'overview') this.loadOverview();
     else if (tab === 'reviews') this.loadReviewQueue();
@@ -959,7 +946,7 @@ export class AdminPortalComponent implements OnInit, OnDestroy {
   refreshCurrentTab(): void {
     this.loadOverview();
     if (this.activeTab() !== 'overview') {
-      this.setTab(this.activeTab());
+      this.loadTabData(this.activeTab());
     }
   }
 
