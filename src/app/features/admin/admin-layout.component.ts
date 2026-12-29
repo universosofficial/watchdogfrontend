@@ -241,6 +241,65 @@ import { NotificationService } from '../../core/services/notification.service';
         <main class="adm-main">
           <router-outlet></router-outlet>
         </main>
+
+        <!-- Mobile Bottom Navigation Bar (Auto-hides when modals or keyboard open) -->
+        <nav class="adm-bottom-nav mobile-bottom-nav" aria-label="Admin Mobile Navigation">
+          <a routerLink="/admin/overview" routerLinkActive="active" class="adm-bnav-item">
+            <span class="adm-bnav-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                <rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" />
+                <rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" />
+              </svg>
+            </span>
+            <span>Home</span>
+          </a>
+
+          <a routerLink="/admin/reviews" routerLinkActive="active" class="adm-bnav-item">
+            <span class="adm-bnav-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="8.5" cy="7" r="4" />
+                <polyline points="17 11 19 13 23 9" />
+              </svg>
+              @if (adminService.pendingReviewsCount() > 0) {
+                <span class="adm-bnav-dot warn">{{ adminService.pendingReviewsCount() }}</span>
+              }
+            </span>
+            <span>Reviews</span>
+          </a>
+
+          <a routerLink="/admin/deals" routerLinkActive="active" class="adm-bnav-item">
+            <span class="adm-bnav-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" />
+              </svg>
+            </span>
+            <span>Deals</span>
+          </a>
+
+          <a routerLink="/admin/warnings" routerLinkActive="active" class="adm-bnav-item">
+            <span class="adm-bnav-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                <line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" />
+              </svg>
+              @if (adminService.activeWarningsCount() > 0) {
+                <span class="adm-bnav-dot danger">{{ adminService.activeWarningsCount() }}</span>
+              }
+            </span>
+            <span>Alerts</span>
+          </a>
+
+          <a routerLink="/admin/users" routerLinkActive="active" class="adm-bnav-item">
+            <span class="adm-bnav-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" />
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />
+              </svg>
+            </span>
+            <span>Users</span>
+          </a>
+        </nav>
       </div>
 
       <!-- Change Admin Password Modal -->
@@ -653,6 +712,10 @@ import { NotificationService } from '../../core/services/notification.service';
       display: none;
     }
 
+    .adm-bottom-nav {
+      display: none;
+    }
+
     @media (max-width: 1024px) {
       .adm-sidebar {
         position: fixed;
@@ -744,7 +807,93 @@ import { NotificationService } from '../../core/services/notification.service';
         outline: none;
       }
       .adm-main {
-        padding: 14px calc(12px + var(--safe-right, 0px)) calc(32px + var(--safe-bottom, 0px)) calc(12px + var(--safe-left, 0px));
+        padding: 14px calc(12px + var(--safe-right, 0px)) calc(88px + var(--safe-bottom, 0px)) calc(12px + var(--safe-left, 0px));
+      }
+
+      /* Mobile Bottom Navigation Bar */
+      .adm-bottom-nav {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        align-items: center;
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: calc(64px + var(--safe-bottom, 0px));
+        padding: 6px calc(6px + var(--safe-right, 0px)) calc(6px + var(--safe-bottom, 0px)) calc(6px + var(--safe-left, 0px));
+        background: rgba(255, 255, 255, 0.96);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border-top: 1px solid #e7e5f2;
+        box-shadow: 0 -6px 24px rgba(15, 23, 42, 0.08);
+        z-index: 95;
+      }
+      .adm-bnav-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        padding: 5px 2px;
+        border-radius: 12px;
+        color: #64748b;
+        text-decoration: none;
+        font-size: 11px;
+        font-weight: 600;
+        transition: color 0.15s ease, background 0.15s ease;
+      }
+      .adm-bnav-item.active {
+        color: #5b31a1;
+        font-weight: 800;
+      }
+      .adm-bnav-item.active .adm-bnav-icon {
+        background: #ede9fe;
+        color: #5b31a1;
+      }
+      .adm-bnav-icon {
+        position: relative;
+        width: 38px;
+        height: 28px;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.15s ease;
+      }
+      .adm-bnav-dot {
+        position: absolute;
+        top: -3px;
+        right: 0;
+        min-width: 16px;
+        height: 16px;
+        padding: 0 4px;
+        border-radius: 999px;
+        font-size: 9.5px;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 2px solid #ffffff;
+      }
+      .adm-bnav-dot.warn { background: #f59e0b; color: #111827; }
+      .adm-bnav-dot.danger { background: #ef4444; color: #ffffff; }
+    }
+
+    @media (max-width: 1024px) and (max-height: 560px) {
+      .adm-bottom-nav {
+        height: calc(54px + var(--safe-bottom, 0px));
+        padding-top: 4px;
+        padding-bottom: calc(4px + var(--safe-bottom, 0px));
+      }
+      .adm-bnav-item {
+        font-size: 10px;
+        gap: 1px;
+      }
+      .adm-bnav-icon {
+        height: 24px;
+      }
+      .adm-main {
+        padding-bottom: calc(74px + var(--safe-bottom, 0px));
       }
     }
 
