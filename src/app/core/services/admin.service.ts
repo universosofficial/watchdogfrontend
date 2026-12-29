@@ -150,15 +150,48 @@ export class AdminService {
     );
   }
 
-  listDeals(filters: { status?: string; search?: string; limit?: number } = {}): Observable<any> {
+  listDeals(filters: { status?: string; search?: string; has_warnings?: boolean; limit?: number } = {}): Observable<any> {
     let params = new HttpParams();
     if (filters.status && filters.status !== 'all') params = params.set('status', filters.status);
     if (filters.search) params = params.set('search', filters.search);
+    if (filters.has_warnings) params = params.set('has_warnings', 'true');
     if (filters.limit) params = params.set('limit', String(filters.limit));
 
     return this.http.get<ApiResponse<any>>(`${this.apiUrl}/deals`, { params }).pipe(
       map(res => {
         if (!res.success || !res.data) throw new Error(res.error?.message || 'Could not load deals');
+        return res.data;
+      })
+    );
+  }
+
+  getDealInvestigation(dealIdOrRef: string): Observable<any> {
+    return this.http.get<ApiResponse<any>>(`${this.apiUrl}/deals/${encodeURIComponent(dealIdOrRef)}`).pipe(
+      map(res => {
+        if (!res.success || !res.data) throw new Error(res.error?.message || 'Could not load deal investigation dossier');
+        return res.data;
+      })
+    );
+  }
+
+  getDealEvidenceBlob(dealId: string, evidenceId: string): Observable<Blob> {
+    return this.http.get(`${this.apiUrl}/deals/${encodeURIComponent(dealId)}/evidence/${encodeURIComponent(evidenceId)}`, {
+      responseType: 'blob'
+    });
+  }
+
+  performDealAction(
+    dealId: string,
+    payload: {
+      action: 'add_note' | 'freeze' | 'resolve_dispute' | 'cancel';
+      reason: string;
+      target_status?: 'active' | 'completed' | 'cancelled';
+      notify_parties?: boolean;
+    }
+  ): Observable<any> {
+    return this.http.post<ApiResponse<any>>(`${this.apiUrl}/deals/${encodeURIComponent(dealId)}/action`, payload).pipe(
+      map(res => {
+        if (!res.success) throw new Error(res.error?.message || 'Could not perform deal action');
         return res.data;
       })
     );

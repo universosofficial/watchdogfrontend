@@ -177,7 +177,7 @@ import { NotificationService } from '../../core/services/notification.service';
               <input
                 type="text"
                 name="quickSearch"
-                placeholder="Search user name or phone..."
+                placeholder="Search user, phone, or DW-DEAL..."
                 [ngModel]="quickSearch()"
                 (ngModelChange)="quickSearch.set($event)"
               />
@@ -732,6 +732,10 @@ export class AdminLayoutComponent implements OnInit {
 
   runQuickSearch(): void {
     const q = this.quickSearch().trim();
+    if (q.toUpperCase().startsWith('DW-DEAL')) {
+      this.router.navigate(['/admin/deals'], { queryParams: { q } });
+      return;
+    }
     this.router.navigate(['/admin/users'], q ? { queryParams: { q } } : undefined);
   }
 
