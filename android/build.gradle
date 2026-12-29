@@ -38,6 +38,14 @@ subprojects {
                 }
             }
         }
+        if (project.extensions.findByName("kotlin") != null) {
+            project.extensions.findByName("kotlin").jvmToolchain(17)
+        }
+        if (project.extensions.findByName("java") != null) {
+            project.extensions.findByName("java").toolchain {
+                languageVersion = JavaLanguageVersion.of(17)
+            }
+        }
     }
 }
 
