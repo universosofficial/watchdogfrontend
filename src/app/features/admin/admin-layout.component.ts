@@ -131,6 +131,15 @@ import { NotificationService } from '../../core/services/notification.service';
               </span>
               <span class="adm-nav-text">Admin Access</span>
             </a>
+
+            <button type="button" class="adm-nav-item adm-nav-btn" (click)="closeMobileSidebar(); openPasswordModal()" title="Change Password">
+              <span class="adm-nav-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4" />
+                </svg>
+              </span>
+              <span class="adm-nav-text">Change Password</span>
+            </button>
           </div>
         </nav>
 
@@ -183,21 +192,27 @@ import { NotificationService } from '../../core/services/notification.service';
               />
             </form>
 
-            <button type="button" class="adm-hdr-btn" (click)="adminService.triggerRefresh()" title="Refresh data">
+            <button type="button" class="adm-hdr-btn adm-mobile-search-btn" (click)="toggleMobileSearch()" title="Search user or deal" aria-label="Search">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+            </button>
+
+            <button type="button" class="adm-hdr-btn" (click)="adminService.triggerRefresh()" title="Refresh data" aria-label="Refresh">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                 <polyline points="23 4 23 10 17 10" /><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
               </svg>
               <span class="adm-hdr-btn-label">Refresh</span>
             </button>
 
-            <button type="button" class="adm-hdr-btn" (click)="openPasswordModal()" title="Change admin password">
+            <button type="button" class="adm-hdr-btn adm-hide-xs" (click)="openPasswordModal()" title="Change admin password" aria-label="Change admin password">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                 <rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" />
               </svg>
               <span class="adm-hdr-btn-label">Password</span>
             </button>
 
-            <button type="button" class="adm-hdr-btn danger" (click)="adminAuth.logout()">
+            <button type="button" class="adm-hdr-btn danger" (click)="adminAuth.logout()" title="Sign out" aria-label="Sign out">
               <span class="adm-hdr-btn-label">Sign out</span>
               <svg class="adm-mobile-only-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                 <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
@@ -206,6 +221,22 @@ import { NotificationService } from '../../core/services/notification.service';
             </button>
           </div>
         </header>
+
+        @if (mobileSearchOpen()) {
+          <form class="adm-mobile-search-bar" (ngSubmit)="runQuickSearch()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+              <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input
+              type="text"
+              name="mobileQuickSearch"
+              placeholder="Search name, phone, or DW-DEAL-..."
+              [ngModel]="quickSearch()"
+              (ngModelChange)="quickSearch.set($event)"
+            />
+            <button type="submit" class="dw-btn dw-btn-sm dw-btn-primary">Go</button>
+          </form>
+        }
 
         <main class="adm-main">
           <router-outlet></router-outlet>
@@ -385,6 +416,13 @@ import { NotificationService } from '../../core/services/notification.service';
       font-size: 13.5px;
       font-weight: 600;
       transition: background 0.15s ease, color 0.15s ease;
+    }
+    .adm-nav-btn {
+      width: 100%;
+      background: transparent;
+      border: none;
+      text-align: left;
+      cursor: pointer;
     }
     .adm-sidebar.collapsed .adm-nav-item {
       justify-content: center;
@@ -594,7 +632,12 @@ import { NotificationService } from '../../core/services/notification.service';
     .adm-hdr-btn.danger:hover {
       background: #fee2e2;
     }
-    .adm-mobile-only-icon {
+    .adm-mobile-only-icon,
+    .adm-mobile-search-btn {
+      display: none;
+    }
+
+    .adm-mobile-search-bar {
       display: none;
     }
 
@@ -603,6 +646,7 @@ import { NotificationService } from '../../core/services/notification.service';
       padding: 22px 24px 48px;
       max-width: 1240px;
       width: 100%;
+      overflow-x: clip;
     }
 
     .adm-backdrop {
@@ -615,8 +659,12 @@ import { NotificationService } from '../../core/services/notification.service';
         left: 0;
         top: 0;
         bottom: 0;
-        width: 270px !important;
+        width: min(286px, 84vw) !important;
+        height: var(--app-height, 100dvh);
+        padding-top: var(--safe-top, 0px);
+        padding-bottom: var(--safe-bottom, 0px);
         transform: translateX(-100%);
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
       }
       .adm-sidebar.mobile-open {
         transform: translateX(0);
@@ -626,6 +674,11 @@ import { NotificationService } from '../../core/services/notification.service';
       }
       .adm-mobile-close-btn {
         display: inline-flex;
+        width: 34px;
+        height: 34px;
+        align-items: center;
+        justify-content: center;
+        border-radius: 8px;
       }
       .adm-menu-btn {
         display: inline-flex;
@@ -634,33 +687,85 @@ import { NotificationService } from '../../core/services/notification.service';
         display: block;
         position: fixed;
         inset: 0;
-        background: rgba(15, 23, 42, 0.45);
+        background: rgba(15, 23, 42, 0.5);
         backdrop-filter: blur(3px);
         z-index: 110;
       }
       .adm-header {
-        padding: 10px 16px;
+        min-height: 60px;
+        padding: calc(8px + var(--safe-top, 0px)) 14px 8px;
+        flex-wrap: nowrap;
+        gap: 10px;
       }
-      .adm-main {
-        padding: 16px 14px 40px;
+      .adm-header-left {
+        flex: 1;
+        min-width: 0;
+        gap: 10px;
+      }
+      .adm-page-heading {
+        min-width: 0;
+      }
+      .adm-page-heading h1 {
+        font-size: 16.5px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .adm-header-right {
+        flex-wrap: nowrap;
+        flex-shrink: 0;
+        gap: 6px;
       }
       .adm-quick-search {
         display: none;
       }
+      .adm-mobile-search-btn {
+        display: inline-flex;
+      }
+      .adm-mobile-search-bar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 14px;
+        background: #ffffff;
+        border-bottom: 1px solid #e7e5f2;
+        color: #64748b;
+      }
+      .adm-mobile-search-bar input {
+        flex: 1;
+        min-width: 0;
+        height: 38px;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        background: #f8fafc;
+        padding: 0 12px;
+        font-size: 15px;
+        color: #0f172a;
+        outline: none;
+      }
+      .adm-main {
+        padding: 14px calc(12px + var(--safe-right, 0px)) calc(32px + var(--safe-bottom, 0px)) calc(12px + var(--safe-left, 0px));
+      }
     }
 
-    @media (max-width: 600px) {
+    @media (max-width: 640px) {
       .adm-page-heading p {
         display: none;
       }
       .adm-hdr-btn-label {
         display: none;
       }
+      .adm-hide-xs {
+        display: none !important;
+      }
       .adm-mobile-only-icon {
         display: inline-flex;
       }
       .adm-hdr-btn {
-        padding: 0 10px;
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        justify-content: center;
       }
     }
   `]
@@ -673,6 +778,7 @@ export class AdminLayoutComponent implements OnInit {
 
   sidebarCollapsed = signal(false);
   mobileSidebarOpen = signal(false);
+  mobileSearchOpen = signal(false);
   currentUrl = signal('/admin/overview');
   quickSearch = signal('');
 
@@ -730,8 +836,13 @@ export class AdminLayoutComponent implements OnInit {
     this.mobileSidebarOpen.set(false);
   }
 
+  toggleMobileSearch(): void {
+    this.mobileSearchOpen.update(v => !v);
+  }
+
   runQuickSearch(): void {
     const q = this.quickSearch().trim();
+    this.mobileSearchOpen.set(false);
     if (q.toUpperCase().startsWith('DW-DEAL')) {
       this.router.navigate(['/admin/deals'], { queryParams: { q } });
       return;

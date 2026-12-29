@@ -1271,8 +1271,176 @@ type AdminTab = 'overview' | 'reviews' | 'users' | 'warnings' | 'deals' | 'team'
     .inv-chat-msg.seller-msg { background: #f5f3ff; border-color: #ddd6fe; }
     .inv-chat-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; margin-bottom: 4px; }
     .inv-chat-text { font-size: 13.5px; color: #1e293b; white-space: pre-wrap; word-break: break-word; }
-    .inv-terms-box { width: 100%; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; font-size: 13px; white-space: pre-wrap; color: #1e293b; }
+    .inv-terms-box { width: 100%; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; font-size: 13px; white-space: pre-wrap; color: #1e293b; overflow-wrap: anywhere; }
     .inv-checkbox-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #334155; cursor: pointer; }
+    .meta-box strong, .log-row, .admin-item-card { min-width: 0; overflow-wrap: anywhere; }
+
+    /* ===== MOBILE & TABLET RESPONSIVENESS ===== */
+    @media (max-width: 768px) {
+      .dw-card-padded {
+        padding: 15px 14px;
+        border-radius: 18px;
+      }
+      .admin-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .admin-kpi-card {
+        padding: 14px 13px;
+        border-radius: 16px;
+      }
+      .kpi-label {
+        font-size: 10.5px;
+      }
+      .kpi-value {
+        font-size: 24px;
+      }
+      .kpi-sub {
+        font-size: 11px;
+        line-height: 1.35;
+      }
+      .filter-bar {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding-bottom: 4px;
+        gap: 6px;
+      }
+      .filter-bar::-webkit-scrollbar {
+        display: none;
+      }
+      .filter-chip {
+        flex-shrink: 0;
+        white-space: nowrap;
+        padding: 7px 12px;
+        font-size: 12.5px;
+      }
+      .search-controls-row {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+      }
+      .search-input {
+        flex: none;
+        width: 100%;
+        height: 44px;
+      }
+      .status-select {
+        width: 100%;
+        min-width: 0;
+        height: 44px;
+      }
+      .search-controls-row .filter-chip,
+      .search-controls-row .dw-btn {
+        width: 100%;
+        justify-content: center;
+        min-height: 40px;
+      }
+      .meta-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .meta-box {
+        padding: 8px 10px;
+        font-size: 12px;
+      }
+      .log-row {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+        padding: 12px;
+      }
+      .log-row .text-right {
+        text-align: left;
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .deal-row-card {
+        align-items: stretch;
+      }
+      .deal-row-card > .dw-btn,
+      .log-row > .dw-btn {
+        width: 100%;
+        justify-content: center;
+      }
+      .item-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+      }
+      .item-actions .dw-btn {
+        width: 100%;
+        justify-content: center;
+        padding: 0 10px;
+        font-size: 12px;
+      }
+      .item-actions .dw-btn-primary {
+        grid-column: 1 / -1;
+      }
+      .parties-inv-grid {
+        grid-template-columns: 1fr;
+      }
+      .team-create-grid {
+        grid-template-columns: 1fr;
+      }
+      .deal-inv-modal,
+      .dossier-modal {
+        width: 100%;
+        max-width: 100%;
+        border-radius: 20px;
+      }
+      .dossier-footer {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+      }
+      .footer-left-actions,
+      .footer-right-actions {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+      }
+      .footer-left-actions .dw-btn,
+      .footer-right-actions .dw-btn {
+        width: 100%;
+        justify-content: center;
+        padding: 0 8px;
+        font-size: 12px;
+      }
+      .footer-right-actions .dw-btn-primary {
+        grid-column: 1 / -1;
+      }
+      .inv-chat-box {
+        max-height: 38vh;
+      }
+      .kyc-doc-img,
+      .kyc-doc-pdf {
+        max-height: 42vh;
+        height: 42vh;
+      }
+      .ai-brief-top {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .ai-brief-top .dw-btn {
+        width: 100%;
+      }
+    }
+
+    @media (max-width: 380px) {
+      .meta-grid {
+        grid-template-columns: 1fr;
+      }
+      .admin-kpi-card {
+        padding: 12px 11px;
+      }
+      .kpi-value {
+        font-size: 21px;
+      }
+    }
   `]
 })
 export class AdminPortalComponent implements OnInit, OnDestroy {

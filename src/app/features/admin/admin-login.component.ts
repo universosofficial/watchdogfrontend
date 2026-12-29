@@ -86,11 +86,20 @@ import { NotificationService } from '../../core/services/notification.service';
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 24px 16px;
+      padding: calc(20px + var(--safe-top, 0px)) 14px calc(24px + var(--safe-bottom, 0px));
       background:
         radial-gradient(circle at 18% 15%, rgba(117, 79, 186, 0.28), transparent 45%),
         radial-gradient(circle at 84% 82%, rgba(91, 49, 161, 0.22), transparent 48%),
         #0f1221;
+    }
+    @media (max-width: 480px) {
+      .admin-auth-card {
+        padding: 24px 18px 20px;
+        border-radius: 18px;
+      }
+      .admin-auth-title {
+        font-size: 20px;
+      }
     }
     .admin-auth-card {
       width: 100%;
