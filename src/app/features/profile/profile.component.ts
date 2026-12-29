@@ -6,6 +6,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { VerificationService } from '../../core/services/verification.service';
 import { ThemeService } from '../../core/services/theme.service';
 import { NotificationService } from '../../core/services/notification.service';
+import { LocationService } from '../../core/services/location.service';
 
 @Component({
   selector: 'app-profile',
@@ -20,12 +21,14 @@ export class ProfileComponent implements OnInit {
   verificationService = inject(VerificationService);
   themeService = inject(ThemeService);
   private notificationService = inject(NotificationService);
+  private locationService = inject(LocationService);
 
   saving = signal(false);
   uploadingAvatar = signal(false);
   exportingData = signal(false);
-  withdrawingConsent = signal<'biometric_liveness' | 'government_id' | null>(null);
-  confirmWithdrawType = signal<'biometric_liveness' | 'government_id' | null>(null);
+  updatingLocation = signal(false);
+  withdrawingConsent = signal<'biometric_liveness' | 'government_id' | 'device_location' | null>(null);
+  confirmWithdrawType = signal<'biometric_liveness' | 'government_id' | 'device_location' | null>(null);
   showDeactivateModal = signal(false);
   deactivatePassword = signal('');
   deactivating = signal(false);
@@ -179,8 +182,31 @@ export class ProfileComponent implements OnInit {
     });
   }
 
-  openWithdrawModal(type: 'biometric_liveness' | 'government_id'): void {
+  openWithdrawModal(type: 'biometric_liveness' | 'government_id' | 'device_location'): void {
     this.confirmWithdrawType.set(type);
+  }
+
+  async onEnableLocationFromProfile(): Promise<void> {
+    if (this.updatingLocation()) return;
+    this.updatingLocation.set(true);
+    const res = await this.locationService.captureLocation({ timeoutMs: 10000, highAccuracy: false });
+    if (res.granted && res.latitude !== undefined && res.longitude !== undefined) {
+      const saved = await this.locationService.saveUserLocation({
+        permission_status: 'granted',
+        event_type: 'profile_enable',
+        location: {
+          latitude: res.latitude,
+          longitude: res.longitude,
+          accuracy_meters: res.accuracy_meters ?? null
+        }
+      });
+      this.updatingLocation.set(false);
+      const area = saved?.location_label ? ` (${saved.location_label})` : '';
+      this.notificationService.showSuccess(`Device location turned on${area}.`);
+    } else {
+      this.updatingLocation.set(false);
+      this.notificationService.showInfo(res.message || 'Location access is off — you can still use Watchdog normally.');
+    }
   }
 
   closeWithdrawModal(): void {

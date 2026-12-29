@@ -199,6 +199,38 @@
 
       <div class="status-row">
         <div>
+          <strong>Device location (optional)</strong>
+          <div class="text-xs text-muted">
+            @if (authService.currentUser()?.location_permission_status === 'granted') {
+              On &middot; {{ authService.currentUser()?.last_location_label || 'Active for safety checks' }}
+            } @else {
+              Off &middot; Optional safety check on login and deal milestones
+            }
+          </div>
+        </div>
+        @if (authService.currentUser()?.location_permission_status === 'granted') {
+          <button
+            type="button"
+            class="dw-btn dw-btn-sm dw-btn-secondary"
+            [disabled]="withdrawingConsent() !== null"
+            (click)="openWithdrawModal('device_location')"
+          >
+            {{ withdrawingConsent() === 'device_location' ? 'Clearing...' : 'Turn off & clear' }}
+          </button>
+        } @else {
+          <button
+            type="button"
+            class="dw-btn dw-btn-sm dw-btn-secondary"
+            [disabled]="updatingLocation()"
+            (click)="onEnableLocationFromProfile()"
+          >
+            {{ updatingLocation() ? 'Checking...' : 'Allow location' }}
+          </button>
+        }
+      </div>
+
+      <div class="status-row">
+        <div>
           <strong>Download my data</strong>
           <div class="text-xs text-muted">Save a copy of your account, deals, chats, and receipts</div>
         </div>
@@ -278,14 +310,20 @@
       <div class="modal-dialog" (click)="$event.stopPropagation()">
         <div class="modal-header">
           <div>
-            <h3 class="modal-title">Remove {{ confirmWithdrawType() === 'biometric_liveness' ? 'face check' : 'Government ID' }}</h3>
+            <h3 class="modal-title">
+              {{ confirmWithdrawType() === 'biometric_liveness' ? 'Remove face check' : (confirmWithdrawType() === 'government_id' ? 'Remove Government ID' : 'Turn off & clear saved location') }}
+            </h3>
             <p class="modal-subtitle">Your privacy right under Nigeria&rsquo;s NDPA 2023 law.</p>
           </div>
           <button type="button" class="modal-close" (click)="closeWithdrawModal()" aria-label="Close">&times;</button>
         </div>
         <div class="modal-body">
           <p class="text-sm text-secondary mb-0">
-            This will delete your saved {{ confirmWithdrawType() === 'biometric_liveness' ? 'face check record' : 'ID photo and details' }} from Watchdog right away and remove your Verified badge until you verify again. Your finished deal records stay saved as proof for both sides.
+            @if (confirmWithdrawType() === 'device_location') {
+              This will turn off optional location checks and clear your saved location from your Watchdog profile right away. You can still use all Watchdog features normally.
+            } @else {
+              This will delete your saved {{ confirmWithdrawType() === 'biometric_liveness' ? 'face check record' : 'ID photo and details' }} from Watchdog right away and remove your Verified badge until you verify again. Your finished deal records stay saved as proof for both sides.
+            }
           </p>
         </div>
         <div class="modal-footer">

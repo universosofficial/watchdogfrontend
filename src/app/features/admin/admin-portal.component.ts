@@ -6,6 +6,7 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { AdminAuthService } from '../../core/services/admin-auth.service';
 import { AdminService } from '../../core/services/admin.service';
 import { NotificationService } from '../../core/services/notification.service';
+import { LocationService } from '../../core/services/location.service';
 
 type AdminTab = 'overview' | 'reviews' | 'users' | 'warnings' | 'deals' | 'team';
 
@@ -514,6 +515,14 @@ type AdminTab = 'overview' | 'reviews' | 'users' | 'warnings' | 'deals' | 'team'
                       <div class="text-xs text-muted font-mono mt-1">
                         {{ adm.email }} @if (adm.last_login_at) { &middot; Last login {{ adm.last_login_at | date:'short' }} }
                       </div>
+                      @if (adm.last_login_location_label) {
+                        <div class="text-xs text-secondary mt-1">
+                          Sign-in area: <strong>{{ adm.last_login_location_label }}</strong>
+                          @if (locationService.googleMapsUrl(adm.last_login_latitude, adm.last_login_longitude); as mUrl) {
+                            &middot; <a [href]="mUrl" target="_blank" rel="noopener noreferrer" class="text-link">Open map &#8599;</a>
+                          }
+                        </div>
+                      }
                     </div>
                     @if (adm.id !== adminAuth.currentAdmin()?.id) {
                       <button type="button" class="dw-btn dw-btn-sm dw-btn-secondary" [disabled]="busyId() === adm.id" (click)="toggleTeamMemberActive(adm)">
@@ -613,7 +622,49 @@ type AdminTab = 'overview' | 'reviews' | 'users' | 'warnings' | 'deals' | 'team'
                     <span class="meta-k">Face Check</span>
                     <strong>{{ d.user.is_biometric_verified ? '✓ Passed (' + (d.user.biometric_confidence || 95) + '%)' : 'Not done' }}</strong>
                   </div>
+                  <div class="meta-box">
+                    <span class="meta-k">Last Known Location</span>
+                    @if (d.user.last_location_label) {
+                      <strong>{{ d.user.last_location_label }}</strong>
+                      <span class="text-xs text-muted">
+                        @if (d.user.last_location_at) { {{ d.user.last_location_at | date:'short' }} }
+                        @if (locationService.googleMapsUrl(d.user.last_latitude, d.user.last_longitude); as userMapUrl) {
+                          &middot; <a [href]="userMapUrl" target="_blank" rel="noopener noreferrer" class="text-link">Google Maps &#8599;</a>
+                        }
+                      </span>
+                    } @else {
+                      <strong>{{ d.user.location_permission_status === 'denied' ? 'Declined by user' : 'Not shared yet' }}</strong>
+                    }
+                  </div>
                 </div>
+
+                @if (d.location_history?.length) {
+                  <h4 class="dossier-section-title">Recent Location History ({{ d.location_history.length }})</h4>
+                  <div class="log-list mb-4">
+                    @for (loc of d.location_history; track loc.id) {
+                      <div class="log-row">
+                        <div>
+                          <strong>{{ locationService.formatEventLabel(loc.event_type) }}</strong>
+                          @if (loc.deal_ref) {
+                            <span class="text-xs font-mono text-muted ml-2">{{ loc.deal_ref }}</span>
+                          }
+                          <div class="text-xs text-secondary mt-1">
+                            @if (loc.permission_status === 'granted' && loc.location_label) {
+                              {{ loc.location_label }}
+                              @if (loc.accuracy_meters) { &middot; &plusmn;{{ loc.accuracy_meters }}m }
+                              @if (locationService.googleMapsUrl(loc.latitude, loc.longitude); as hMapUrl) {
+                                &middot; <a [href]="hMapUrl" target="_blank" rel="noopener noreferrer" class="text-link">Map &#8599;</a>
+                              }
+                            } @else {
+                              User skipped location permission
+                            }
+                          </div>
+                        </div>
+                        <span class="text-xs text-muted">{{ loc.created_at | date:'short' }}</span>
+                      </div>
+                    }
+                  </div>
+                }
 
                 @if (d.businesses?.length) {
                   <h4 class="dossier-section-title">Business &amp; Bank Details</h4>
@@ -829,6 +880,14 @@ type AdminTab = 'overview' | 'reviews' | 'users' | 'warnings' | 'deals' | 'team'
                               Bank: <strong>{{ p.bank_name }} &middot; {{ p.verified_account_name }} ({{ p.verified_account_number }})</strong>
                             </div>
                           }
+                          @if (p.owner?.last_location_label) {
+                            <div class="text-xs text-secondary mt-1">
+                              Area: <strong>{{ p.owner.last_location_label }}</strong>
+                              @if (locationService.googleMapsUrl(p.owner.last_latitude, p.owner.last_longitude); as pMapUrl) {
+                                &middot; <a [href]="pMapUrl" target="_blank" rel="noopener noreferrer" class="text-link">Map &#8599;</a>
+                              }
+                            </div>
+                          }
                           @if (p.owner?.id) {
                             <div class="item-actions mt-2">
                               <button type="button" class="dw-btn dw-btn-sm dw-btn-secondary" (click)="closeDealInvestigation(); openDossier(p.owner.id)">
@@ -867,6 +926,31 @@ type AdminTab = 'overview' | 'reviews' | 'users' | 'warnings' | 'deals' | 'team'
                             <span class="text-xs text-muted">{{ m.created_at | date:'short' }}</span>
                           </div>
                           <div class="inv-chat-text">{{ m.message_text }}</div>
+                        </div>
+                      }
+                    </div>
+                  }
+
+                  @if ((inv.location_logs?.length || 0) > 0) {
+                    <h4 class="dossier-section-title">Captured Deal Milestone Locations ({{ inv.location_logs.length }})</h4>
+                    <div class="log-list mb-4">
+                      @for (ll of inv.location_logs; track ll.id) {
+                        <div class="log-row">
+                          <div>
+                            <strong>{{ ll.actor_name }}</strong>
+                            <span class="dw-badge dw-badge-neutral ml-2">{{ locationService.formatEventLabel(ll.event_type) }}</span>
+                            <div class="text-xs text-secondary mt-1">
+                              @if (ll.permission_status === 'granted' && ll.location_label) {
+                                {{ ll.location_label }}
+                                @if (locationService.googleMapsUrl(ll.latitude, ll.longitude); as dlMap) {
+                                  &middot; <a [href]="dlMap" target="_blank" rel="noopener noreferrer" class="text-link">Open in Google Maps &#8599;</a>
+                                }
+                              } @else {
+                                Location permission declined by user
+                              }
+                            </div>
+                          </div>
+                          <span class="text-xs text-muted">{{ ll.created_at | date:'short' }}</span>
                         </div>
                       }
                     </div>
@@ -1445,6 +1529,7 @@ type AdminTab = 'overview' | 'reviews' | 'users' | 'warnings' | 'deals' | 'team'
 })
 export class AdminPortalComponent implements OnInit, OnDestroy {
   adminAuth = inject(AdminAuthService);
+  locationService = inject(LocationService);
   private adminService = inject(AdminService);
   private notificationService = inject(NotificationService);
   private router = inject(Router);

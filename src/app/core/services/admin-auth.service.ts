@@ -17,6 +17,9 @@ export interface AdminProfile {
   auth_source: 'admin_account' | 'user_admin';
   is_platform_admin: boolean;
   last_login_at?: string | null;
+  last_login_latitude?: number | null;
+  last_login_longitude?: number | null;
+  last_login_location_label?: string | null;
 }
 
 @Injectable({
@@ -50,10 +53,15 @@ export class AdminAuthService {
     return this.token();
   }
 
-  login(identifier: string, password: string): Observable<{ admin: AdminProfile; token: string }> {
+  login(
+    identifier: string,
+    password: string,
+    location: { latitude: number; longitude: number; accuracy_meters?: number | null }
+  ): Observable<{ admin: AdminProfile; token: string }> {
     return this.http.post<ApiResponse<{ admin: AdminProfile; token: string }>>(`${this.apiUrl}/login`, {
       identifier: identifier.trim(),
-      password
+      password,
+      location
     }).pipe(
       map(res => {
         if (!res.success || !res.data) {

@@ -292,6 +292,30 @@
         </div>
       }
 
+      <!-- Optional Non-Blocking Location Safety Prompt (User can allow OR skip and continue freely) -->
+      @if (showLocationPromptBanner()) {
+        <div class="location-prompt-banner" role="region" aria-label="Optional location safety check">
+          <div class="location-prompt-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+              <circle cx="12" cy="10" r="3"/>
+            </svg>
+          </div>
+          <div class="safety-banner-text">
+            <strong>Turn on location for extra account safety (optional)</strong>
+            <span>Watchdog can note your general area when you sign in or confirm deals to help stop fraud. You can skip this and still use Watchdog normally.</span>
+          </div>
+          <div class="location-prompt-actions">
+            <button type="button" class="dw-btn dw-btn-sm dw-btn-primary" [disabled]="locationPromptBusy()" (click)="onAllowUserLocation()">
+              {{ locationPromptBusy() ? 'Checking...' : 'Allow location' }}
+            </button>
+            <button type="button" class="dw-btn dw-btn-sm dw-btn-secondary" [disabled]="locationPromptBusy()" (click)="onSkipUserLocation()">
+              Skip for now
+            </button>
+          </div>
+        </div>
+      }
+
       <router-outlet></router-outlet>
     </main>
 

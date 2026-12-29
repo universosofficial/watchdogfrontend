@@ -9,6 +9,7 @@ import { NotificationService } from '../../../core/services/notification.service
 import { ThemeService } from '../../../core/services/theme.service';
 import { VerificationService } from '../../../core/services/verification.service';
 import { LivenessService } from '../../../core/services/liveness.service';
+import { LocationService } from '../../../core/services/location.service';
 import { 
   Deal, 
   DealDetailsResponse, 
@@ -64,6 +65,7 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
   themeService = inject(ThemeService);
   verificationService = inject(VerificationService);
   livenessService = inject(LivenessService);
+  locationService = inject(LocationService);
 
   isProduction = environment.production;
 
@@ -1147,8 +1149,10 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
     });
   }
 
-  executeAcceptDeal(dealId: string): void {
-    this.dealService.acceptDeal(dealId).subscribe({
+  async executeAcceptDeal(dealId: string): Promise<void> {
+    // Soft optional location check on deal signing — never blocks the user if denied
+    const loc = await this.locationService.captureOptionalMilestoneLocation();
+    this.dealService.acceptDeal(dealId, loc).subscribe({
       next: () => {
         triggerHapticFeedback('success');
         const verifiedNote = this.verificationService.isCompleteDualVerified()
@@ -1217,8 +1221,9 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
     input.value = '';
   }
 
-  executeConfirmedPayment(dealId: string, paymentId: string): void {
-    this.dealService.updatePaymentStatus(dealId, paymentId, 'confirmed', 'Payment proof verified and confirmed on ledger').subscribe({
+  async executeConfirmedPayment(dealId: string, paymentId: string): Promise<void> {
+    const loc = await this.locationService.captureOptionalMilestoneLocation();
+    this.dealService.updatePaymentStatus(dealId, paymentId, 'confirmed', 'Payment proof verified and confirmed on ledger', undefined, loc).subscribe({
       next: () => {
         triggerHapticFeedback('success');
         this.notificationService.showSuccess('Payment confirmed! Deal balance updated.');
@@ -1244,10 +1249,11 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
     });
   }
 
-  acknowledgeDelivery(dealId: string, deliveryId: string): void {
+  async acknowledgeDelivery(dealId: string, deliveryId: string): Promise<void> {
     const isService = this.isServiceDeal();
     const note = isService ? 'Service completion confirmed' : 'Delivery confirmed intact';
-    this.dealService.updateDeliveryStatus(dealId, deliveryId, 'confirmed', note).subscribe({
+    const loc = await this.locationService.captureOptionalMilestoneLocation();
+    this.dealService.updateDeliveryStatus(dealId, deliveryId, 'confirmed', note, loc).subscribe({
       next: () => {
         triggerHapticFeedback('success');
         this.notificationService.showSuccess(
@@ -1310,9 +1316,14 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
       ].filter(Boolean).join(' | ') || (isService ? 'Marked service completed' : 'Marked product delivered')
     };
 
-    const proceedWithDelivery = (evidenceId: string | null = null) => {
+    const proceedWithDelivery = async (evidenceId: string | null = null) => {
       if (evidenceId) {
         payload.evidence_id = evidenceId;
+      }
+
+      const loc = await this.locationService.captureOptionalMilestoneLocation();
+      if (loc) {
+        payload.location = loc;
       }
 
       this.dealService.recordDelivery(dealId, payload).subscribe({
@@ -1438,8 +1449,9 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
 
     this.paymentSubmitting.set(true);
 
-    const proceedWithPayment = (evidenceId: string | null = null) => {
+    const proceedWithPayment = async (evidenceId: string | null = null) => {
       const dealCurrency = this.activeDealDetails()?.deal?.currency || 'NGN';
+      const loc = await this.locationService.captureOptionalMilestoneLocation();
       const payload: any = {
         expected_amount: amount,
         reported_amount: amount,
@@ -1450,7 +1462,8 @@ export class DealWorkspaceComponent implements OnInit, OnDestroy {
         installment_label: isInstallment ? (this.paymentInstallmentLabel().trim() || 'Installment payment') : null,
         confirm_immediately: isSeller ? this.paymentConfirmImmediately() : false,
         paid_at: new Date().toISOString(),
-        notes: this.paymentPayerNotes().trim() || (isInstallment ? 'Installment payment receipt' : 'Full payment receipt')
+        notes: this.paymentPayerNotes().trim() || (isInstallment ? 'Installment payment receipt' : 'Full payment receipt'),
+        ...(loc ? { location: loc } : {})
       };
 
       if (evidenceId) {

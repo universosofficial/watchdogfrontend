@@ -969,3 +969,47 @@
 .safety-ack-btn {
   flex-shrink: 0;
 }
+
+/* Optional User Location Safety Prompt Banner */
+.location-prompt-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 0 0 14px;
+  padding: 12px 15px;
+  border-radius: 14px;
+  background: #f5f2ff;
+  border: 1px solid #ddd6fe;
+  color: #3b1d78;
+}
+
+.location-prompt-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #ede9fe;
+  color: #5b31a1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.location-prompt-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  .location-prompt-actions {
+    width: 100%;
+  }
+  .location-prompt-actions .dw-btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}

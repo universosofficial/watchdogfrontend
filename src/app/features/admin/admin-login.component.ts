@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AdminAuthService } from '../../core/services/admin-auth.service';
 import { NotificationService } from '../../core/services/notification.service';
+import { LocationService, LocationPayload } from '../../core/services/location.service';
 
 @Component({
   selector: 'app-admin-login',
@@ -69,13 +70,62 @@ import { NotificationService } from '../../core/services/notification.service';
             </div>
           </div>
 
-          <button type="submit" class="dw-btn dw-btn-primary admin-submit-btn" [disabled]="loading()">
-            {{ loading() ? 'Signing in...' : 'Sign in to Admin Console' }}
+          <!-- Mandatory Admin Location Verification Gate -->
+          <div
+            class="admin-loc-gate"
+            [class.loc-granted]="locationState() === 'granted'"
+            [class.loc-denied]="locationState() === 'denied'"
+            role="status"
+          >
+            <div class="loc-gate-head">
+              <div class="loc-gate-title">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                  <circle cx="12" cy="10" r="3"/>
+                </svg>
+                @if (locationState() === 'granted') {
+                  <strong>Location verified</strong>
+                } @else if (locationState() === 'checking') {
+                  <strong>Checking your location...</strong>
+                } @else if (locationState() === 'denied') {
+                  <strong>Location access required</strong>
+                } @else {
+                  <strong>Location check required</strong>
+                }
+              </div>
+
+              @if (locationState() !== 'granted') {
+                <button
+                  type="button"
+                  class="loc-allow-btn"
+                  [disabled]="locationState() === 'checking' || loading()"
+                  (click)="requestAdminLocation()"
+                >
+                  {{ locationState() === 'checking' ? 'Waiting...' : (locationState() === 'denied' ? 'Retry' : 'Allow location') }}
+                </button>
+              } @else {
+                <span class="loc-ok-pill">✓ Ready</span>
+              }
+            </div>
+
+            <p class="loc-gate-desc">
+              @if (locationState() === 'granted' && capturedLocation()) {
+                GPS ready ({{ capturedLocation()!.latitude | number:'1.3-3' }}, {{ capturedLocation()!.longitude | number:'1.3-3' }}). Your sign-in area will be logged for admin security.
+              } @else if (locationMessage()) {
+                {{ locationMessage() }}
+              } @else {
+                Admins must allow device location permission before signing in to protect the Admin Console.
+              }
+            </p>
+          </div>
+
+          <button type="submit" class="dw-btn dw-btn-primary admin-submit-btn" [disabled]="loading() || locationState() === 'checking'">
+            {{ loading() ? 'Signing in...' : (locationState() === 'checking' ? 'Verifying location...' : 'Sign in to Admin Console') }}
           </button>
         </form>
 
         <div class="admin-auth-foot">
-          <span>Protected by Watchdog Admin Session Isolation &amp; Audit Logging</span>
+          <span>Protected by Watchdog Admin Session Isolation, GPS Check &amp; Audit Logging</span>
         </div>
       </div>
     </div>
@@ -92,6 +142,15 @@ import { NotificationService } from '../../core/services/notification.service';
         radial-gradient(circle at 84% 82%, rgba(91, 49, 161, 0.22), transparent 48%),
         #0f1221;
     }
+    .admin-auth-card {
+      width: 100%;
+      max-width: 430px;
+      background: #ffffff;
+      border-radius: 22px;
+      padding: 30px 28px 24px;
+      box-shadow: 0 24px 60px rgba(4, 7, 24, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
     @media (max-width: 480px) {
       .admin-auth-card {
         padding: 24px 18px 20px;
@@ -100,15 +159,6 @@ import { NotificationService } from '../../core/services/notification.service';
       .admin-auth-title {
         font-size: 20px;
       }
-    }
-    .admin-auth-card {
-      width: 100%;
-      max-width: 420px;
-      background: #ffffff;
-      border-radius: 22px;
-      padding: 30px 28px 24px;
-      box-shadow: 0 24px 60px rgba(4, 7, 24, 0.45);
-      border: 1px solid rgba(255, 255, 255, 0.14);
     }
     .admin-brand-row {
       display: flex;
@@ -176,9 +226,72 @@ import { NotificationService } from '../../core/services/notification.service';
       cursor: pointer;
       padding: 6px 8px;
     }
+    .admin-loc-gate {
+      margin: 14px 0 12px;
+      padding: 12px 13px;
+      border-radius: 12px;
+      background: #f5f2ff;
+      border: 1px solid #ddd6fe;
+      color: #3b1d78;
+    }
+    .admin-loc-gate.loc-granted {
+      background: #ecfdf5;
+      border-color: #a7f3d0;
+      color: #065f46;
+    }
+    .admin-loc-gate.loc-denied {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: #991b1b;
+    }
+    .loc-gate-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+    .loc-gate-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+    }
+    .loc-gate-desc {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.45;
+      opacity: 0.92;
+    }
+    .loc-allow-btn {
+      border: 1px solid currentColor;
+      background: #ffffff;
+      color: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .loc-allow-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    .loc-ok-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #d1fae5;
+      color: #065f46;
+      font-size: 11.5px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
     .admin-submit-btn {
       width: 100%;
-      margin-top: 8px;
+      margin-top: 6px;
       height: 46px;
       font-weight: 700;
     }
@@ -195,6 +308,7 @@ import { NotificationService } from '../../core/services/notification.service';
 export class AdminLoginComponent implements OnInit {
   private adminAuth = inject(AdminAuthService);
   private notification = inject(NotificationService);
+  private locationService = inject(LocationService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
 
@@ -204,13 +318,42 @@ export class AdminLoginComponent implements OnInit {
   loading = signal(false);
   error = signal<string | null>(null);
 
+  locationState = signal<'idle' | 'checking' | 'granted' | 'denied'>('idle');
+  capturedLocation = signal<LocationPayload | null>(null);
+  locationMessage = signal<string | null>(null);
+
   ngOnInit(): void {
     if (this.adminAuth.hasValidAdminSession()) {
       this.router.navigate(['/admin']);
     }
   }
 
-  onSubmit(): void {
+  async requestAdminLocation(): Promise<LocationPayload | null> {
+    this.locationState.set('checking');
+    this.locationMessage.set(null);
+
+    const res = await this.locationService.captureLocation({ timeoutMs: 12000, highAccuracy: true });
+    if (res.granted && res.latitude !== undefined && res.longitude !== undefined) {
+      const payload: LocationPayload = {
+        latitude: res.latitude,
+        longitude: res.longitude,
+        accuracy_meters: res.accuracy_meters ?? null
+      };
+      this.capturedLocation.set(payload);
+      this.locationState.set('granted');
+      this.locationMessage.set(null);
+      return payload;
+    }
+
+    this.capturedLocation.set(null);
+    this.locationState.set('denied');
+    this.locationMessage.set(
+      res.message || 'Location permission is required before signing in to the Watchdog Admin Console.'
+    );
+    return null;
+  }
+
+  async onSubmit(): Promise<void> {
     const id = this.identifier().trim();
     const pw = this.password();
     if (!id || !pw) {
@@ -218,10 +361,23 @@ export class AdminLoginComponent implements OnInit {
       return;
     }
 
-    this.loading.set(true);
     this.error.set(null);
 
-    this.adminAuth.login(id, pw).subscribe({
+    // Strictly enforce location permission BEFORE calling admin sign-in API
+    let loc = this.capturedLocation();
+    if (!loc) {
+      loc = await this.requestAdminLocation();
+    }
+    if (!loc) {
+      this.error.set(
+        this.locationMessage() || 'Location permission is required before signing in to the Watchdog Admin Console. Please allow location access and try again.'
+      );
+      return;
+    }
+
+    this.loading.set(true);
+
+    this.adminAuth.login(id, pw, loc).subscribe({
       next: ({ admin }) => {
         this.loading.set(false);
         this.notification.showSuccess(`Welcome, ${admin.full_name}`);
@@ -234,6 +390,11 @@ export class AdminLoginComponent implements OnInit {
       },
       error: (err) => {
         this.loading.set(false);
+        const code = err.error?.error?.code;
+        if (code === 'ADMIN_LOCATION_REQUIRED') {
+          this.capturedLocation.set(null);
+          this.locationState.set('denied');
+        }
         this.error.set(err.error?.error?.message || err.message || 'Invalid admin login details.');
       }
     });

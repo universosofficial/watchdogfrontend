@@ -90,8 +90,8 @@ export class DealService {
     );
   }
 
-  acceptDeal(dealId: string): Observable<any> {
-    return this.http.post<ApiResponse<any>>(`${this.apiUrl}/${dealId}/accept`, {}).pipe(
+  acceptDeal(dealId: string, location?: any): Observable<any> {
+    return this.http.post<ApiResponse<any>>(`${this.apiUrl}/${dealId}/accept`, location ? { location } : {}).pipe(
       map(res => {
         if (!res.success) throw new Error(res.error?.message || 'Failed accepting deal');
         return res.data;
@@ -250,6 +250,7 @@ export class DealService {
     evidence_id?: string;
     payer_notes?: string;
     notes?: string;
+    location?: any;
   }): Observable<PaymentRecord> {
     return this.http.post<ApiResponse<PaymentRecord>>(`${this.apiUrl}/${dealId}/payments`, payload).pipe(
       map(res => {
@@ -264,12 +265,14 @@ export class DealService {
     paymentId: string, 
     status: 'acknowledged' | 'confirmed' | 'disputed', 
     confirmationNotes?: string,
-    attestationStatement?: string
+    attestationStatement?: string,
+    location?: any
   ): Observable<any> {
     return this.http.patch<ApiResponse<any>>(`${this.apiUrl}/${dealId}/payments/${paymentId}/status`, {
       status,
       confirmation_notes: confirmationNotes,
-      attestation_statement: attestationStatement
+      attestation_statement: attestationStatement,
+      ...(location ? { location } : {})
     }).pipe(
       map(res => {
         if (!res.success) throw new Error(res.error?.message || 'Failed updating payment status');
@@ -297,6 +300,7 @@ export class DealService {
     obligation_id?: string;
     evidence_id?: string;
     notes?: string;
+    location?: any;
   }): Observable<DeliveryRecord> {
     const postBody = {
       ...payload,
@@ -312,10 +316,11 @@ export class DealService {
     );
   }
 
-  updateDeliveryStatus(dealId: string, deliveryId: string, status: string, discrepancyNotes?: string): Observable<any> {
+  updateDeliveryStatus(dealId: string, deliveryId: string, status: string, discrepancyNotes?: string, location?: any): Observable<any> {
     return this.http.patch<ApiResponse<any>>(`${this.apiUrl}/${dealId}/deliveries/${deliveryId}/status`, {
       status,
-      discrepancy_notes: discrepancyNotes
+      discrepancy_notes: discrepancyNotes,
+      ...(location ? { location } : {})
     }).pipe(
       map(res => {
         if (!res.success) throw new Error(res.error?.message || 'Failed updating delivery status');

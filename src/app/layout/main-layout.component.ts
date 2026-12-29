@@ -7,6 +7,7 @@ import { NotificationService } from '../core/services/notification.service';
 import { ThemeService } from '../core/services/theme.service';
 import { VerificationService } from '../core/services/verification.service';
 import { DealService } from '../core/services/deal.service';
+import { LocationService } from '../core/services/location.service';
 import { Deal } from '../core/models/deal.model';
 import { TierWarningModalComponent } from '../shared/components/tier-warning-modal/tier-warning-modal.component';
 import { environment } from '../../environments/environment';
@@ -52,9 +53,21 @@ export class MainLayoutComponent implements OnInit {
   themeService = inject(ThemeService);
   verificationService = inject(VerificationService);
   dealService = inject(DealService);
+  locationService = inject(LocationService);
   private router = inject(Router);
   readonly websiteUrl = environment.websiteUrl;
   readonly isProduction = environment.production;
+
+  locationBannerDismissed = signal(this.isLocationPromptDismissed());
+  locationPromptBusy = signal(false);
+
+  showLocationPromptBanner = computed(() => {
+    if (this.locationBannerDismissed()) return false;
+    const user = this.authService.currentUser();
+    if (!user) return false;
+    const status = user.location_permission_status;
+    return !status || status === 'unknown';
+  });
 
   sidebarCollapsed = signal(false);
   mobileMenuOpen = signal(false);
@@ -421,6 +434,60 @@ export class MainLayoutComponent implements OnInit {
       next: () => this.notificationService.showInfo('Safety notice marked as read.'),
       error: () => {}
     });
+  }
+
+  private isLocationPromptDismissed(): boolean {
+    try {
+      return sessionStorage.getItem('dw_loc_prompt_dismissed') === '1';
+    } catch {
+      return false;
+    }
+  }
+
+  private dismissLocationPromptLocal(): void {
+    this.locationBannerDismissed.set(true);
+    try { sessionStorage.setItem('dw_loc_prompt_dismissed', '1'); } catch {}
+  }
+
+  async onAllowUserLocation(): Promise<void> {
+    if (this.locationPromptBusy()) return;
+    this.locationPromptBusy.set(true);
+    const res = await this.locationService.captureLocation({ timeoutMs: 10000, highAccuracy: false });
+    if (res.granted && res.latitude !== undefined && res.longitude !== undefined) {
+      const saved = await this.locationService.saveUserLocation({
+        permission_status: 'granted',
+        event_type: 'user_login',
+        location: {
+          latitude: res.latitude,
+          longitude: res.longitude,
+          accuracy_meters: res.accuracy_meters ?? null
+        }
+      });
+      this.locationPromptBusy.set(false);
+      this.dismissLocationPromptLocal();
+      const area = saved?.location_label ? ` (${saved.location_label})` : '';
+      this.notificationService.showSuccess(`Location safety check turned on${area}.`);
+    } else {
+      await this.locationService.saveUserLocation({
+        permission_status: 'denied',
+        event_type: 'user_login'
+      });
+      this.locationPromptBusy.set(false);
+      this.dismissLocationPromptLocal();
+      this.notificationService.showInfo('No problem — you can keep using Watchdog without sharing your location.');
+    }
+  }
+
+  async onSkipUserLocation(): Promise<void> {
+    if (this.locationPromptBusy()) return;
+    this.locationPromptBusy.set(true);
+    await this.locationService.saveUserLocation({
+      permission_status: 'denied',
+      event_type: 'user_login'
+    });
+    this.locationPromptBusy.set(false);
+    this.dismissLocationPromptLocal();
+    this.notificationService.showInfo('Skipped — you can turn location on anytime in Profile.');
   }
 
   logout(): void {

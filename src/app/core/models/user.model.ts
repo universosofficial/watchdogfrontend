@@ -45,6 +45,9 @@ export interface User {
   biometric_verified_at?: string | null;
   kyc_tier?: 'tier_1' | 'tier_2' | 'tier_3';
   nin_hash?: string | null;
+  location_permission_status?: 'unknown' | 'granted' | 'denied';
+  last_location_label?: string | null;
+  last_location_at?: string | null;
   created_at?: string;
 }
 

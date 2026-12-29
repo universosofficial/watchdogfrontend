@@ -496,13 +496,30 @@ export class AuthService {
     );
   }
 
-  withdrawConsent(consentType: 'biometric_liveness' | 'government_id'): Observable<{ consent_type: string; status: string; deleted_files: string[]; message: string }> {
+  patchCurrentUser(partial: Partial<User>): void {
+    const cur = this.currentUser();
+    if (!cur) return;
+    const next = { ...cur, ...partial };
+    this.currentUser.set(next);
+    try { sessionStorage.setItem(USER_KEY, JSON.stringify(next)); } catch {}
+  }
+
+  withdrawConsent(consentType: 'biometric_liveness' | 'government_id' | 'device_location'): Observable<{ consent_type: string; status: string; deleted_files: string[]; message: string }> {
     return this.http.post<ApiResponse<any>>(`${this.apiUrl}/consents/withdraw`, { consent_type: consentType }).pipe(
       map(res => {
         if (!res.success || !res.data) {
           throw new Error(res.error?.message || 'Failed to withdraw consent');
         }
         return res.data;
+      }),
+      tap(() => {
+        if (consentType === 'device_location') {
+          this.patchCurrentUser({
+            location_permission_status: 'denied',
+            last_location_label: null,
+            last_location_at: null
+          });
+        }
       })
     );
   }
